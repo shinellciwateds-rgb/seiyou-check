@@ -820,7 +820,7 @@ function openStaffPicker(cb){
 function openAttPicker(){
   const d=dayStr(); const set=new Set(todayIds());
   sh.innerHTML=`<h3>本日の利用者を選ぶ</h3><div class="who">${cur.getMonth()+1}月${cur.getDate()}日に来られる方をタップ${S.plan&&S.plan[d]?'（予定表から入っています）':''}</div>
-    <label class="addph" style="margin:8px 0 12px">📅 ナーシングネットの利用月間予定表（Excel）を読み込む<input type="file" accept=".xlsm,.xlsx,.xls" id="planFile"></label>
+    <label class="addph" style="margin:8px 0 12px">📅 ナーシングネットの利用月間予定表（Excel）を読み込む${synced()?'（ほかの端末にも反映）':''}<input type="file" accept=".xlsm,.xlsx,.xls" id="planFile"></label>
     <div class="list-pick">${S.users.map(u=>`<button class="opt ${set.has(u.id)?'on':''}" data-id="${u.id}">${esc(u.n)}</button>`).join('')}</div>
     <div class="acts"><button class="btn primary" id="ok">決定</button></div>`;
   ov.classList.add('show');
@@ -853,25 +853,62 @@ async function importPlan(file){
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">読み込む</button></div>`;
   ov.classList.add('show');
   document.getElementById('cancel').onclick=closeSheet;
-  document.getElementById('ok').onclick=()=>{
-    if(S.demo){ S.users=[]; S.entries=[]; S.renraku={}; S.att={}; S.demo=false; }
-    S.plan=S.plan||{}; S.bathPlan=S.bathPlan||{};
-    const idOf={};
-    P.people.forEach((p,i)=>{ let u=S.users.find(u=>key(u.n)===key(p.n));
-      if(!u){ u={id:'u'+Date.now().toString(36)+i,n:p.n,lv:p.lv,warn:''}; S.users.push(u); } else if(p.lv) u.lv=p.lv;
-      idOf[p.n]=u.id; });
-    const last=new Date(P.y,P.m,0).getDate();
-    for(let dd=1; dd<=last; dd++){
-      const d=`${P.y}-${String(P.m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
-      const ids=P.people.filter(p=>p.days.includes(dd)).map(p=>idOf[p.n]);
-      S.plan[d]=ids; S.bathPlan[d]=P.people.filter(p=>p.bath.includes(dd)).map(p=>idOf[p.n]);
-      const had=[...new Set(S.entries.filter(e=>e.d===d).map(e=>e.uid))];
-      if(ids.length||had.length) S.att[d]=[...new Set(ids.concat(had))]; else delete S.att[d];
-    }
-    if(cur.getFullYear()!==P.y||cur.getMonth()+1!==P.m){ const f=Object.keys(S.plan).sort().find(d=>d.startsWith(`${P.y}-${String(P.m).padStart(2,'0')}`)&&S.plan[d].length); if(f) cur=new Date(f+'T00:00'); }
-    save(); closeSheet(); personId=null; tab='list'; render(); toast(`${P.m}月の予定を読み込みました（${P.people.length}名）`);
-    if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{});
+  document.getElementById('ok').onclick=async()=>{
+    applyPlan(P,true);
+    closeSheet(); personId=null; tab='list'; render();
+    if(!synced()){ toast(`${P.m}月の予定を読み込みました（${P.people.length}名）`); return; }
+    toast('管理アプリに予定表を送っています…');
+    try{
+      const r=await api('POST',{action:'savePlan',ym:ymOf(P.y,P.m),plan:{y:P.y,m:P.m,people:P.people}});
+      if(!r.ok) throw new Error(r.message);
+      S.planAt=S.planAt||{}; S.planAt[ymOf(P.y,P.m)]=r.at; save();
+      toast(`${P.m}月の予定を読み込み、ほかの端末にも反映しました（${P.people.length}名）`);
+    }catch(e){ toast('⚠ この端末には入りましたが、管理アプリに送れませんでした'); }
+    api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{});
   };
+}
+function ymOf(y,m){ return y+'-'+String(m).padStart(2,'0'); }
+/* 予定表をこの端末の名簿・「本日の利用者」に入れる。
+   fromFile=false（管理アプリから取ってきた時）は、その日に手で利用者を変えていたら、その変更を残す */
+function applyPlan(P,fromFile){
+  const key=n=>String(n).replace(/[\s　]/g,'');
+  if(S.demo){ S.users=[]; S.entries=[]; S.renraku={}; S.att={}; S.demo=false; }
+  S.plan=S.plan||{}; S.bathPlan=S.bathPlan||{};
+  const idOf={};
+  P.people.forEach((p,i)=>{ let u=S.users.find(u=>key(u.n)===key(p.n));
+    if(!u){ u={id:'u'+Date.now().toString(36)+i,n:p.n,lv:p.lv,warn:''}; S.users.push(u); } else if(p.lv) u.lv=p.lv;
+    idOf[p.n]=u.id; });
+  const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+  const last=new Date(P.y,P.m,0).getDate();
+  for(let dd=1; dd<=last; dd++){
+    const d=`${ymOf(P.y,P.m)}-${String(dd).padStart(2,'0')}`;
+    const ids=P.people.filter(p=>p.days.includes(dd)).map(p=>idOf[p.n]);
+    const oldPlan=S.plan[d], att=S.att[d];
+    const handEdited=!fromFile && att && !(oldPlan && same(att.filter(id=>!S.entries.some(e=>e.d===d&&e.uid===id)), oldPlan.filter(id=>!S.entries.some(e=>e.d===d&&e.uid===id))));
+    S.plan[d]=ids; S.bathPlan[d]=P.people.filter(p=>p.bath.includes(dd)).map(p=>idOf[p.n]);
+    if(handEdited) continue;
+    const had=[...new Set(S.entries.filter(e=>e.d===d).map(e=>e.uid))];
+    if(ids.length||had.length) S.att[d]=[...new Set(ids.concat(had))]; else delete S.att[d];
+  }
+  if(fromFile&&(cur.getFullYear()!==P.y||cur.getMonth()+1!==P.m)){ const f=Object.keys(S.plan).sort().find(d=>d.startsWith(ymOf(P.y,P.m))&&S.plan[d].length); if(f) cur=new Date(f+'T00:00'); }
+  save();
+}
+/* 管理アプリ（スプレッドシート）にある予定表を取ってくる。開いた時・月を移った時・アプリに戻った時 */
+let planBusy=false; const planChecked={};
+async function pullPlan(force){
+  if(!synced()||planBusy) return;
+  const ym=ymOf(cur.getFullYear(),cur.getMonth()+1);
+  if(!force&&planChecked[ym]&&Date.now()-planChecked[ym]<5*60000) return;
+  planBusy=true;
+  try{
+    const r=await api('GET',{action:'plan',ym});
+    planChecked[ym]=Date.now();
+    if(r.ok&&r.plan&&r.at){
+      S.planAt=S.planAt||{};
+      if(S.planAt[ym]!==r.at){ applyPlan(r.plan,false); S.planAt[ym]=r.at; save(); render(); toast(`${r.plan.m}月の予定表を管理アプリから反映しました`); }
+    }
+  }catch(e){}
+  planBusy=false;
 }
 function parsePlan(rows){
   let y=0,m=0;
@@ -914,13 +951,13 @@ function openSettings(){
     S.users=lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return {id:ex?ex.id:'u'+(++n)+Date.now().toString(36),n:nm,lv:lv||'',warn:w.join('、')};});
     if(!S.staff.includes(S.me)) S.me='';
     save(); closeSheet(); personId=null; render(); toast('保存しました');
-    if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>toast('⚠ 名簿をLINE連携に送れませんでした'));
+    if(synced()){ api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>toast('⚠ 名簿をLINE連携に送れませんでした')); pullPlan(true); }
   };
   document.getElementById('syncTest').onclick=async()=>{
     const m=document.getElementById('syncMsg'); const keep=S.sync;
     S.sync={url:document.getElementById('syncUrl').value.trim(),key:document.getElementById('syncKey').value.trim()};
     m.textContent='確認中…';
-    try{ const r=await api('GET',{action:'ping'}); m.textContent=r.ok?`✓ つながりました（LINEグループ：${r.group}）`:'✕ '+(r.error||'つながりません'); }
+    try{ const r=await api('GET',{action:'ping'}); m.textContent=r.ok?`✓ つながりました（LINEグループ：${r.group}）`:'✕ '+(r.message||r.error||'つながりません'); }
     catch(e){ m.textContent='✕ つながりません。URLを確認してください'; }
     S.sync=keep;
   };
@@ -1144,16 +1181,18 @@ document.getElementById('pvDrive').onclick=async()=>{
   b.disabled=false; b.textContent=t0;
 };
 // 設定用リンク（#sync=URL|合言葉）で一度だけ設定
-(function(){ const h=decodeURIComponent(location.hash||''); if(h.startsWith('#sync=')){ const [url,key]=h.slice(6).split('|'); S.sync={url,key}; save(); history.replaceState(null,'',location.pathname); setTimeout(()=>toast('連携の設定をしました'),300); } })();
+(function(){ const h=decodeURIComponent(location.hash||''); if(h.startsWith('#sync=')){ const [url,key]=h.slice(6).split('|'); S.sync={url,key}; save(); history.replaceState(null,'',location.pathname); setTimeout(()=>pullPlan(true),500); setTimeout(()=>toast('連携の設定をしました'),300); } })();
 
 /* ヘッダー */
-document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render()};
-document.getElementById('next').onclick=()=>{cur.setDate(cur.getDate()+1);render()};
-document.getElementById('dayLabel').onclick=()=>{cur=new Date();render()};
+document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render();pullPlan()};
+document.getElementById('next').onclick=()=>{cur.setDate(cur.getDate()+1);render();pullPlan()};
+document.getElementById('dayLabel').onclick=()=>{cur=new Date();render();pullPlan()};
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pullPlan(); });
 document.getElementById('staffBtn').onclick=()=>openStaffPicker();
 document.getElementById('gearBtn').onclick=openSettings;
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;personId=null;render();scrollTo(0,0)});
 render();
+pullPlan(true);
 </script>
 </body>
 </html>
