@@ -377,6 +377,7 @@ const KINDS = {
 const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カフェオレ',50],['ミルクティー',50],['ココア',50],['オレンジジュース',50],['りんごジュース',50],['ぶどうジュース',50],['コカコーラ',50],['三ツ矢サイダー',50],['ノンアルコールビール',200],['ノンアルコールビール(500ml)',250],['ノンアルコールカクテル',200],['ノンアルコール日本酒',500]];
 /* 排泄で使う諸費用（ナーシングネットの諸費用項目と同じ名前・単価） */
 const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100], cover:['オムツカバー(1枚)',100]};
+const STOOL = ['普通便','硬便','コロコロ便','やや軟便','軟便','泥状便','水様便','少量付着','血便','黒色便'];
 const FREE_DRINKS = ['お茶','水','牛乳','とろみ茶','その他'];
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
@@ -607,7 +608,7 @@ function describe(e){
     }
     case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.memo?'　'+esc(x.memo):'');
     case 'water': return `${esc(x.what||'水分')}${+x.cups>1?` ${esc(x.cups)}杯`:''} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
-    case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt)].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
+    case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'bath': return [x.how,x.how!=='中止'&&x.hair].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'med': return esc(x.when||'')+(x.how?'・'+(/拒否|持参なし/.test(x.how)?`<span class="bad">${esc(x.how)}</span>`:esc(x.how)):'')+(x.memo?'　'+esc(x.memo):'');
     case 'care': return [x.what,x.part&&('部位：'+x.part)].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
@@ -876,6 +877,7 @@ function openSheet(uid,kind,entry){
     body=`<div class="field"><label>種類</label>${opts('type',['尿','便','尿・便','なし'],x.type||'尿')}</div>
       <div class="field"><label>場所</label>${opts('where',['トイレ','Pトイレ','パッド','オムツ'],x.where||'トイレ')}</div>
       <div class="field"><label>量</label>${opts('amt',['少','中','多'],x.amt||'')}</div>
+      <div class="field" id="stoolF"><label>便の性状</label>${opts('stool',STOOL,x.stool||'')}</div>
       <div class="optsep" style="margin-top:14px">有料（諸費用に入ります）</div>
       <div class="field"><label>パット（1枚 50円）</label>${opts('pad',['なし','1枚','2枚','3枚'],x.pad||'なし')}</div>
       <div class="field"><label>リハビリパンツ（1枚 100円）</label>${opts('pants',['なし','1枚','2枚','3枚'],x.pants||'なし')}</div>
@@ -922,13 +924,16 @@ function openSheet(uid,kind,entry){
     ${body}
     <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
+  const stoolShow=()=>{ const f=document.getElementById('stoolF'); if(!f) return; const t=sh.querySelector('[data-name=type] .opt.on'); f.style.display=t&&/便/.test(t.dataset.v)?'':'none'; };
+  stoolShow();
   const cupShow=()=>{ const bar=document.getElementById('cupBar'); if(!bar) return; const on=sh.querySelector('.opt.paid.on');
     sh.querySelectorAll('.opt.paid').forEach(b=>{ const c=+b.dataset.cups; b.querySelector('.cups').textContent=b.classList.contains('on')&&c>1?` ×${c}杯`:''; });
     bar.style.display=on?'flex':'none'; if(on) document.getElementById('cupMsg').textContent=`${on.dataset.v} ${on.dataset.cups}杯・${on.dataset.cups*on.dataset.yen}円`; };
   sh.querySelectorAll('.opts').forEach(g=>g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const was=b.classList.contains('on');
     if(b.classList.contains('paid')){ if(was){ b.dataset.cups=+b.dataset.cups+1; cupShow(); return; } b.dataset.cups=1; }   // 有料の飲み物は、もう一度押すと1杯ふえる
-    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&(g.dataset.name==='amt'||g.dataset.name==='walk'))) b.classList.add('on');
+    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&(g.dataset.name==='amt'||g.dataset.name==='walk'||g.dataset.name==='stool'))) b.classList.add('on');
+    stoolShow();
     cupShow();
   }));
   if(document.getElementById('cupMinus')){ document.getElementById('cupMinus').onclick=()=>{ const on=sh.querySelector('.opt.paid.on'); if(on&&+on.dataset.cups>1){ on.dataset.cups=+on.dataset.cups-1; cupShow(); } }; cupShow(); }
@@ -952,7 +957,7 @@ function openSheet(uid,kind,entry){
     if(kind==='note'&&!data.text){toast('内容を入力してください');return;}
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='meal'&&!data.main&&!data.side){toast('割合を選んでください');return;}
-    if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; }
+    if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool; }
     if(kind==='water'){ const y=drinkYen(data.what), on=sh.querySelector('.opt.paid.on'), c=on?Math.max(1,+on.dataset.cups||1):1;
       if(y){ data.yen=String(y*c); if(c>1) data.cups=String(c); else delete data.cups; } else { delete data.yen; delete data.cups; } }
     const time=document.getElementById('etime').value||nowHM();
