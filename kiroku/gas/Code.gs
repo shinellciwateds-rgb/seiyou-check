@@ -15,7 +15,7 @@
  * 最初に1回だけ：関数「setup」を選んで実行 → 承認 → ウェブアプリとしてデプロイ
  */
 
-var KANRI_SHEET_ID    = '1CtFs6_x_5qvewd7n5TP6u9avfBG4hCSGdri0qlUfwoY';  // 管理アプリのスプレッドシート（読むだけ）
+var KANRI_SHEET_ID    = '1ZZTTcEyho9sXGW_3FvT-FFJ80uM-eKfFbtxAcFsWvhw';  // 管理アプリのスプレッドシート（読むだけ）
 var RENRAKU_FOLDER_ID = '1iWqFJBU4u_JghiSIzyerSZPCQ0owZFGZ';             // 今の連絡帳フォルダ
 var FAMILY_PAGE_URL   = 'https://script.google.com/macros/s/AKfycbwLCwQI3A2k08zaF-Xx_lGqsanJoLxq7TYw6DMGXrIuIOxHVPjGX4qkCuTzRHIRIfQDnQ/exec'; // ご家族のページ
 var PDF_ROOT          = '介護記録_経過記録PDF';
