@@ -627,7 +627,7 @@ function describe(e){
       if(x.o) p.push(`SpO2 <span class="${isBad('o',x.o)?'bad':''}">${esc(x.o)}%</span>`);
       return p.join('　')+(x.memo?'<br>'+esc(x.memo):'');
     }
-    case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.memo?'　'+esc(x.memo):'');
+    case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.soup?`　汁物 ${esc(x.soup)}割`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'water': return `${esc(x.what||'水分')}${+x.cups>1?` ${esc(x.cups)}杯`:''} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'bath': return [x.how,x.how!=='中止'&&x.hair].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
@@ -680,7 +680,7 @@ function statusChips(uid){
   const c=(k,label,on)=>`<span class="chip k-${k} ${on?'done':''}">${label}</span>`;
   const pk=es.filter(e=>e.kind==='pick'); const pin=pk.find(e=>e.data.dir==='お迎え'), pout=pk.find(e=>e.data.dir==='お送り');
   const fee=feesOf(uid).reduce((a,x)=>a+x.yen,0);
-  return (fee?`<span class="chip k-water done" style="background:var(--amber)">諸費用 ${fee}円</span>`:'')+c('pick',pout?`送迎 ${pin?pin.time+'〜':''}${pout.time}`:pin?`お迎え ${pin.time}`:'送迎',pk.length>0)+c('vital','バイタル',has('vital'))+c('meal',meal?`食事 ${meal.data.main||'-'}/${meal.data.side||'-'}`:'食事',!!meal)+c('water',ml?`水分 ${ml}ml`:'水分',ml>0)+c('toilet',tc?`排泄 ${tc}回`:'排泄',tc>0)+(bath||!bathPlanned(uid)?c('bath',bath?`入浴 ${bath.data.how}`:'入浴',!!bath):'<span class="chip plan">🛁 入浴予定</span>')+c('med','服薬',has('med'))+c('note','様子',has('note'));
+  return (fee?`<span class="chip k-water done" style="background:var(--amber)">諸費用 ${fee}円</span>`:'')+c('pick',pout?`送迎 ${pin?pin.time+'〜':''}${pout.time}`:pin?`お迎え ${pin.time}`:'送迎',pk.length>0)+c('vital','バイタル',has('vital'))+c('meal',meal?`食事 ${meal.data.main||'-'}/${meal.data.side||'-'}${meal.data.soup?'/'+meal.data.soup:''}`:'食事',!!meal)+c('water',ml?`水分 ${ml}ml`:'水分',ml>0)+c('toilet',tc?`排泄 ${tc}回`:'排泄',tc>0)+(bath||!bathPlanned(uid)?c('bath',bath?`入浴 ${bath.data.how}`:'入浴',!!bath):'<span class="chip plan">🛁 入浴予定</span>')+c('med','服薬',has('med'))+c('note','様子',has('note'));
 }
 function vitalAlert(uid){
   const v=entriesOf(uid).filter(e=>e.kind==='vital').pop(); if(!v) return '';
@@ -724,7 +724,7 @@ function viewPerson(uid){
     `</div><button class="btn" style="width:100%;margin-top:10px;min-height:56px" data-act="toRenraku">📒 連絡帳を書く ${renrakuStatus(uid)}</button></div><div class="panel">
     <div class="sumrow">
       <div class="sum"><div class="l">バイタル（最新）</div><div class="v">${v?describeShortVital(v.data):'—'}</div></div>
-      <div class="sum"><div class="l">食事 主食/副食</div><div class="v">${meal?`${meal.data.main||'-'} / ${meal.data.side||'-'} 割`:'—'}</div></div>
+      <div class="sum"><div class="l">食事 主食/副食/汁物</div><div class="v">${meal?`${meal.data.main||'-'} / ${meal.data.side||'-'} / ${meal.data.soup||'-'} 割`:'—'}</div></div>
       <div class="sum"><div class="l">水分 合計</div><div class="v">${ml?ml+' ml':'—'}</div></div>
       <div class="sum"><div class="l">排泄</div><div class="v">${tc?tc+' 回':'—'}</div></div>
     </div>${feeText(uid)?`<div class="feebar">💴 諸費用：${esc(feeText(uid))}</div>`:''}
@@ -749,7 +749,7 @@ function viewBulk(){
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「利用者一覧」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
-  if(bulkKind==='meal') h+='<th>主食（割）</th><th>副食（割）</th><th></th>';
+  if(bulkKind==='meal') h+='<th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
   if(bulkKind==='water') h+='<th>水分を追加（お茶）</th><th>本日合計</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
   if(bulkKind==='pick') h+='<th>お迎え（着いた時刻）</th><th>お送り（出発した時刻）</th>';
@@ -765,7 +765,7 @@ function viewBulk(){
     }
     if(bulkKind==='meal'){
       const sel=(f)=>`<td><div class="minis">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
-      h+=sel('main')+sel('side')+`<td class="saved">${first?'✓':''}</td>`;
+      h+=sel('main')+sel('side')+sel('soup')+`<td class="saved">${first?'✓':''}</td>`;
     }
     if(bulkKind==='water'){
       const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
@@ -903,6 +903,7 @@ function openSheet(uid,kind,entry){
     const w=['10','9','8','7','6','5','4','3','2','1','0'];
     body=`<div class="field"><label>主食（割）</label>${opts('main',w,x.main)}</div>
       <div class="field"><label>副食（割）</label>${opts('side',w,x.side)}</div>
+      <div class="field"><label>汁物（割）</label>${opts('soup',w,x.soup)}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('meal','memo')}</div>`;
   }
   if(kind==='water'){
@@ -1005,7 +1006,7 @@ function openSheet(uid,kind,entry){
     if(kind==='note'&&!data.text){toast('内容を入力してください');return;}
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
-    if(kind==='meal'&&!data.main&&!data.side){toast('割合を選んでください');return;}
+    if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
     if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool; }
     if(kind==='water'){ const y=drinkYen(data.what), on=sh.querySelector('.opt.paid.on'), c=on?Math.max(1,+on.dataset.cups||1):1;
       if(y){ data.yen=String(y*c); if(c>1) data.cups=String(c); else delete data.cups; } else { delete data.yen; delete data.cups; } }
@@ -1217,7 +1218,7 @@ function draftFor(uid){
   const x=daySummary(uid); const p=[];
   if(x.v){ const vs=[]; if(x.v.t) vs.push(`体温は${x.v.t}℃`); if(x.v.sys) vs.push(`血圧は${x.v.sys}/${x.v.dia}`); if(vs.length) p.push(`本日の${vs.join('、')}でした。`); }
   if(x.bath){ p.push(x.bath.how==='中止'?'本日の入浴はお休みしました。':`お風呂は${x.bath.how}で入られました。`); }
-  if(x.meal){ const m=+x.meal.main, s=+x.meal.side; p.push(m>=8&&s>=8?'昼食はほぼ全部召し上がりました。':`昼食は主食${x.meal.main||'-'}割、おかず${x.meal.side||'-'}割召し上がりました。`); }
+  if(x.meal){ const m=+x.meal.main, s=+x.meal.side; p.push(m>=8&&s>=8?'昼食はほぼ全部召し上がりました。':`昼食は主食${x.meal.main||'-'}割、おかず${x.meal.side||'-'}割${x.meal.soup?`、汁物${x.meal.soup}割`:''}召し上がりました。`); }
   if(x.train) p.push('機能訓練にも取り組まれました。');
   x.notes.forEach(n=>p.push(n));
   if(!p.length) p.push('今日も元気にお過ごしになりました。');
@@ -1253,7 +1254,7 @@ function bookHTML(uid){
   const vt=x.v?[x.v.t&&`体温 ${esc(x.v.t)}℃`,x.v.sys&&`血圧 ${esc(x.v.sys)}/${esc(x.v.dia)}`,x.v.p&&`脈拍 ${esc(x.v.p)}`].filter(Boolean).join('　'):'—';
   return `<div class="book"><div class="bt"><div><h4>デイサービスシャイン　連絡帳</h4><b>${esc(u.n)} 様</b></div><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div>
     <table><tr><td>健康チェック</td><td>${vt}</td></tr>
-    <tr><td>お食事</td><td>${x.meal?`主食 ${esc(x.meal.main||'-')}割　おかず ${esc(x.meal.side||'-')}割`:'—'}</td></tr>
+    <tr><td>お食事</td><td>${x.meal?`主食 ${esc(x.meal.main||'-')}割　おかず ${esc(x.meal.side||'-')}割`+(x.meal.soup?`　汁物 ${esc(x.meal.soup)}割`:''):'—'}</td></tr>
     <tr><td>お風呂</td><td>${x.bath?esc(x.bath.how):'—'}</td></tr>
     <tr><td>水分</td><td>${x.ml?x.ml+' ml':'—'}</td></tr>
     <tr><td>お手洗い</td><td>${x.tc?x.tc+' 回':'—'}</td></tr></table>
