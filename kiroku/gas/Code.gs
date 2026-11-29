@@ -54,6 +54,7 @@ function doGet(e){
   var d = deny_(p.key); if (d) return d;
   if (p.action === 'ping') return json_({status:'ok', group:'未使用', line: PropertiesService.getScriptProperties().getProperty('LINE_TOKEN') ? '通知あり' : '通知なし'});
   if (p.action === 'photos') return json_({status:'ok', photos: []});      // LINEの写真取り込みは今は使わない
+  if (p.action === 'plan') return json_(getPlan_(p.ym));
   return json_({status:'error', message:'不明な操作です'});
 }
 
@@ -62,6 +63,7 @@ function doPost(e){
   var b; try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({status:'error', message:'形式が違います'}); }
   var d = deny_(b.key); if (d) return d;
   try {
+    if (b.action === 'savePlan') return json_(savePlan_(b.ym, b.plan));
     if (b.action === 'uploadPdf') return json_(b.kind === '連絡帳' ? uploadReport_(b) : uploadOther_(b));
     if (b.action === 'roster') {
       var sh = sheet_('介護記録_名簿', ['名前']);
@@ -72,6 +74,27 @@ function doPost(e){
     }
   } catch (err) { return json_({status:'error', message: String(err)}); }
   return json_({status:'error', message:'不明な操作です'});
+}
+
+/* ===== 月間予定表（1か月1行。A:年月 B:予定のJSON C:更新日時）。パソコンで読み込んだ予定をiPadが取ってくる ===== */
+function planSheet_(){ return sheet_('介護記録_予定', ['年月','予定（JSON・介護記録アプリが書き込み）','更新日時']); }
+function getPlan_(ym){
+  if (!/^\d{4}-\d{2}$/.test(String(ym || ''))) return {status:'error', message:'年月がありません'};
+  var rows = planSheet_().getDataRange().getDisplayValues();
+  for (var i = 1; i < rows.length; i++) if (rows[i][0] === ym) return {status:'ok', plan: JSON.parse(rows[i][1]), at: rows[i][2]};
+  return {status:'ok', plan: null};
+}
+function savePlan_(ym, plan){
+  if (!/^\d{4}-\d{2}$/.test(String(ym || '')) || !plan || !plan.people || !plan.people.length) return {status:'error', message:'予定表が空です'};
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = planSheet_(), rows = sh.getDataRange().getDisplayValues(), row = 0;
+    for (var i = 1; i < rows.length; i++) if (rows[i][0] === ym) { row = i + 1; break; }
+    if (!row) row = sh.getLastRow() + 1;
+    var at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss');
+    sh.getRange(row, 1, 1, 3).setNumberFormat('@').setValues([[ym, JSON.stringify({y: plan.y, m: plan.m, people: plan.people}), at]]);
+    return {status:'ok', at: at};
+  } finally { lock.releaseLock(); }
 }
 
 // 連絡帳PDF：自動アップロードツールと同じ置き場所・名前（名前は空白だけ取る。（障）・髙はそのまま）
