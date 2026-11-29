@@ -134,6 +134,8 @@ main{padding-top:16px}
 .minis{display:flex;gap:4px;flex-wrap:wrap}
 .mini{border:2px solid var(--line);background:var(--bg);border-radius:10px;min-width:46px;height:44px;padding:0 8px;font-weight:700}
 .mini.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pkcell{display:flex;flex-direction:column;gap:6px;min-width:250px}.pkrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pklab{font-size:14px;font-weight:700;color:var(--sub,#666)}
+.pktime{height:44px;font-size:18px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:inherit;width:140px}.pktime.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r)}
 
 /* sheet */
@@ -738,6 +740,7 @@ function describeShortVital(x){
 }
 
 /* 一括入力 */
+const PICK_IN=[['',['09:00','09:30','10:30']]], PICK_OUT=[['午前利用',['12:00','12:30']]];
 function viewBulk(){
   const ids=todayIds();
   const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['bath','入浴']];
@@ -749,7 +752,7 @@ function viewBulk(){
   if(bulkKind==='meal') h+='<th>主食（割）</th><th>副食（割）</th><th></th>';
   if(bulkKind==='water') h+='<th>水分を追加（お茶）</th><th>本日合計</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
-  if(bulkKind==='pick') h+='<th>お迎え（到着）</th><th>お送り（出発）</th>';
+  if(bulkKind==='pick') h+='<th>お迎え（着いた時刻）</th><th>お送り（出発した時刻）</th>';
   h+='</tr></thead><tbody>';
   ids.forEach(id=>{
     const u=userById(id); const es=entriesOf(id);
@@ -769,8 +772,11 @@ function viewBulk(){
       h+=`<td><div class="minis">${['100','150','200','250'].map(v=>`<button class="mini" data-act="bw" data-v="${v}">＋${v}</button>`).join('')}</div></td><td style="font-weight:800;font-size:18px">${ml} ml</td>`;
     }
     if(bulkKind==='pick'){
-      const pc=dir=>{const e=es.find(e=>e.kind==='pick'&&e.data.dir===dir); return `<td>${e?`<span class="saved" style="font-size:18px">✓ ${e.time}</span> <button class="mini" data-act="bp" data-v="${dir}" data-undo="1">取消</button>`:`<button class="mini" data-act="bp" data-v="${dir}">${dir==='お迎え'?'🚐 着いた':'🚐 出発'}</button>`}</td>`};
-      h+=pc('お迎え')+pc('お送り');
+      const pc=(dir,groups)=>{const e=es.find(e=>e.kind==='pick'&&e.data.dir===dir), t=e?e.time:'';
+        return `<td><div class="pkcell">${groups.map(([lab,ts])=>`<div class="pkrow">${lab?`<span class="pklab">${lab}</span>`:''}${ts.map(v=>`<button class="mini pkt ${t===v?'on':''}" data-act="bp" data-v="${dir}" data-t="${v}">${+v.slice(0,2)}:${v.slice(3)}</button>`).join('')}</div>`).join('')}
+          <div class="pkrow"><input type="time" class="pktime ${e&&!groups.some(g=>g[1].includes(t))?'on':''}" data-bpt="${dir}" value="${esc(t)}" aria-label="${dir}の時刻"><button class="mini" data-act="bp" data-v="${dir}" data-t="now">今</button>${e?`<button class="mini" data-act="bp" data-v="${dir}" data-undo="1">取消</button>`:''}</div>
+          ${e?`<div class="saved">✓ ${dir} ${t}</div>`:''}</div></td>`};
+      h+=pc('お迎え',PICK_IN)+pc('お送り',PICK_OUT);
     }
     if(bulkKind==='bath'){
       h+=`<td><div class="minis">${['一般浴','リフト浴','シャワー浴','清拭','中止','なし'].map(v=>`<button class="mini ${(first?x.how:'')===v?'on':''}" data-act="bb" data-v="${v}">${v}</button>`).join('')}</div></td><td class="saved">${first?'✓ '+first.time:''}</td>`;
@@ -779,7 +785,7 @@ function viewBulk(){
   });
   h+='</tbody></table></div>';
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力すると自動で保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
-  if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">押した時刻で送迎の記録が入ります（送迎車）。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
+  if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
   if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">ボタンを押すたびに、その時刻で水分の記録が1件追加されます。間違えたら利用者の画面から削除できます。</div>`;
   return h;
 }
@@ -825,6 +831,9 @@ function bindMain(){
       else if(a==='bm'||a==='bb'||a==='bw'||a==='bp'){ bulkTap(el,a); }
     };
   });
+  document.querySelectorAll('#main input[data-bpt]').forEach(inp=>{
+    inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setPick(inp.closest('tr').dataset.uid,inp.dataset.bpt,inp.value); render(); }); };
+  });
   document.querySelectorAll('#main input[data-bv]').forEach(inp=>{
     inp.onchange=()=>bulkVital(inp);
     inp.oninput=()=>inp.classList.toggle('bad',isBad(inp.dataset.bv,inp.value));
@@ -846,6 +855,12 @@ function bulkVital(inp){
     inp.closest('tr').querySelector('.saved').textContent='✓ '+e.time;
   });
 }
+function setPick(uid,dir,time){
+  const d=dayStr(); let e=S.entries.find(x=>x.d===d&&x.uid===uid&&x.kind==='pick'&&x.data.dir===dir);
+  if(e){ e.time=time; e.by=S.me; e.ts=Date.now(); }
+  else S.entries.push({id:uid+'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,uid,time,kind:'pick',data:{dir,how:'送迎車'},by:S.me,ts:Date.now()});
+  save(); toast(`${userById(uid).n} 様 ${dir} ${time}`);
+}
 function bulkTap(el,a){
   needStaff(()=>{
     const uid=el.closest('tr').dataset.uid;
@@ -858,7 +873,7 @@ function bulkTap(el,a){
     if(a==='bp'){
       const d=dayStr(), dir=el.dataset.v;
       if(el.dataset.undo){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='pick'&&x.data.dir===dir)); save(); }
-      else { S.entries.push({id:uid+'p'+Date.now().toString(36),d,uid,time:nowHM(),kind:'pick',data:{dir,how:'送迎車'},by:S.me,ts:Date.now()}); save(); toast(`${userById(uid).n} 様 ${dir} ${nowHM()}`); }
+      else setPick(uid,dir,el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
     }
     if(a==='bw'){ S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:{ml:el.dataset.v,what:'お茶'},by:S.me,ts:Date.now()}); save(); toast(`${userById(uid).n} 様 水分 ${el.dataset.v}ml`); }
     render();
