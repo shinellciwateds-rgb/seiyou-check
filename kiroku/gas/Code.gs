@@ -1,5 +1,5 @@
 /**
- * 介護記録アプリ 専用の受け口（新しいスプレッドシート「介護記録アプリ（連携用）」のApps Scriptに貼る）
+ * 介護記録アプリ 専用の受け口（「介護記録アプリ（連携用）」のApps Script、または script.google.com の単独プロジェクトに貼る）
  *
  * 管理アプリのスプレッドシートとコードには書き込みません。
  *  1. 連絡帳PDFを、今の連絡帳フォルダに「YYYYMMDD/連絡帳YYYYMMDD_名前様.pdf」で保存する
@@ -15,6 +15,7 @@
  * 最初に1回だけ：関数「setup」を選んで実行 → 承認 → ウェブアプリとしてデプロイ
  */
 
+var DATA_SHEET_ID     = '1WTGc92lHdtT4wCwyjnGHUaL6XGOWVrCBF_eubR5pjQI';  // 介護記録アプリ（連携用）
 var KANRI_SHEET_ID    = '1ZZTTcEyho9sXGW_3FvT-FFJ80uM-eKfFbtxAcFsWvhw';  // 管理アプリのスプレッドシート（読むだけ）
 var RENRAKU_FOLDER_ID = '1iWqFJBU4u_JghiSIzyerSZPCQ0owZFGZ';             // 今の連絡帳フォルダ
 var FAMILY_PAGE_URL   = 'https://script.google.com/macros/s/AKfycbwLCwQI3A2k08zaF-Xx_lGqsanJoLxq7TYw6DMGXrIuIOxHVPjGX4qkCuTzRHIRIfQDnQ/exec'; // ご家族のページ
@@ -39,7 +40,7 @@ function deny_(key){
   return (!k || key === k) ? null : json_({status:'error', message:'合言葉が違います'});
 }
 function sheet_(name, header){
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
+  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(DATA_SHEET_ID), sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(header); sh.setFrozenRows(1); }
   return sh;
 }
