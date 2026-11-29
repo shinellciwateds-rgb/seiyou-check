@@ -7,6 +7,8 @@
  *  2. 公式アカウントをスタッフのグループLINEに入れておくと、「名前」→「写真」で写真をドライブに保存し、
  *     介護記録アプリの連絡帳に取り込めるようにする
  *  3. 合言葉（スクリプト プロパティ ADMIN_KEY）を入れると、管理用の機能を合言葉なしでは使えなくする
+ *  4. パソコンで読み込んだナーシングネットの月間予定表を「介護記録_予定」シートに置き、
+ *     ほかの端末（iPad）は開いたときにそこから予定を取ってくる
  *
  * 使う設定（スクリプト プロパティ）
  *  ADMIN_KEY : 管理アプリ・介護記録アプリと共通の合言葉。空のあいだは今まで通り誰でも使える状態
@@ -37,6 +39,8 @@ function kirokuKey_(s){ return String(s||'').replace(/[\s　]/g,'').replace(/(�
 /* ===== GET（管理アプリの doGet から呼ばれる。介護記録用でなければ null） ===== */
 function kirokuGet_(e){
   var p = e.parameter;
+  if (['ping','photos','photo','plan'].indexOf(p.action) >= 0) { var deny = adminDeny_(p.key); if (deny) return deny; }
+  if (p.action === 'plan') return kirokuJson_(kirokuGetPlan_(p.ym));
   if (p.action === 'ping') return kirokuJson_({status:'ok', group: PropertiesService.getScriptProperties().getProperty('KIROKU_GROUP_ID') ? '登録済み' : '未登録'});
   if (p.action === 'photos') {
     var rows = kirokuSheet_('連絡帳写真', ['受信日時','日付','利用者名','ファイルID','送信者']).getDataRange().getValues().slice(1);
@@ -55,6 +59,11 @@ function kirokuGet_(e){
 
 /* ===== POST（管理アプリの doPost から呼ばれる。介護記録用でなければ null） ===== */
 function kirokuPost_(json){
+  if (['uploadPdf','roster','savePlan'].indexOf(json.action) >= 0) { var deny = adminDeny_(json.key); if (deny) return deny; }
+  if (json.action === 'savePlan') {
+    try { return kirokuJson_(kirokuSavePlan_(json.ym, json.plan)); }
+    catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
+  }
   if (json.action === 'uploadPdf') {
     try { return kirokuJson_(json.kind === '連絡帳' ? kirokuUploadReport_(json) : kirokuUploadOther_(json)); }
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
@@ -67,6 +76,27 @@ function kirokuPost_(json){
     return kirokuJson_({status:'ok', count: names.length});
   }
   return null;
+}
+
+/* ===== 月間予定表（1か月1行。A:年月 B:予定のJSON C:更新日時） ===== */
+function kirokuPlanSheet_(){ return kirokuSheet_('介護記録_予定', ['年月','予定（JSON・介護記録アプリが書き込み）','更新日時']); }
+function kirokuGetPlan_(ym){
+  if (!/^\d{4}-\d{2}$/.test(String(ym || ''))) return {status:'error', message:'年月がありません'};
+  var rows = kirokuPlanSheet_().getDataRange().getDisplayValues();
+  for (var i = 1; i < rows.length; i++) if (rows[i][0] === ym) return {status:'ok', plan: JSON.parse(rows[i][1]), at: rows[i][2]};
+  return {status:'ok', plan: null};
+}
+function kirokuSavePlan_(ym, plan){
+  if (!/^\d{4}-\d{2}$/.test(String(ym || '')) || !plan || !plan.people || !plan.people.length) return {status:'error', message:'予定表が空です'};
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = kirokuPlanSheet_(), rows = sh.getDataRange().getDisplayValues(), row = 0;
+    for (var i = 1; i < rows.length; i++) if (rows[i][0] === ym) { row = i + 1; break; }
+    if (!row) row = sh.getLastRow() + 1;
+    var at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss');
+    sh.getRange(row, 1, 1, 3).setNumberFormat('@').setValues([[ym, JSON.stringify({y: plan.y, m: plan.m, people: plan.people}), at]]);
+    return {status:'ok', at: at};
+  } finally { lock.releaseLock(); }
 }
 
 // 連絡帳PDF：今の自動アップロードツールと同じ置き場所・名前。シートにもすぐ登録する
