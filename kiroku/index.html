@@ -403,13 +403,149 @@ const DEMO_USERS = ['青木 ハナ','石川 正男','上田 キヨ','遠藤 勝'
 const DEMO_LV = ['要介護1','要介護2','要支援2','要介護3','要介護1','要介護2','要介護4','要介護1','要介護2','要支援1','要介護1','要介護3','要介護2','要介護1','要介護5','要介護2','要介護1','要介護3','要介護2','要介護1'];
 const DEMO_STAFF = ['施設長','相談員','看護 A','看護 B','介護 A','介護 B','介護 C'];
 
-const KEY='kaigo-kiroku-v1';
+/* ===== 保存のしくみ =====
+   記録・連絡帳・写真・名簿は、管理アプリ（Googleスプレッドシート・ドライブ）にだけ保存する。
+   この端末に残すのは「つなぎ先URL・合言葉・記録者の名前」だけ。つながっていない間はサンプル表示で、何も保存しない。 */
+const KEY='kaigo-kiroku-v1';          // 以前この端末に保存していた場所（管理アプリへ移したら消す）
+const CONN='kaigo-kiroku-conn';
+function connGet(){ try{ return JSON.parse(localStorage.getItem(CONN))||{}; }catch(e){ return {}; } }
+function connSet(c){ try{ localStorage.setItem(CONN,JSON.stringify(c)); }catch(e){} }
+let OLD=null; try{ OLD=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+if(OLD&&OLD.sync&&OLD.sync.url&&!connGet().url) connSet({url:OLD.sync.url,key:OLD.sync.key||'',me:OLD.me||''});
 let S = load();
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.users) return s;}catch(e){}
-  return demoState();
+  const c=connGet();
+  if(c.url&&c.key) return {users:[],staff:[],me:c.me||'',att:{},entries:[],renraku:{},plan:{},bathPlan:{},planAt:{},lineDone:{},myTpl:[],sync:{url:c.url,key:c.key},demo:false,remote:true};
+  const st=demoState(); st.sync={url:c.url||'',key:c.key||''}; st.me=c.me||''; return st;
 }
-function save(){ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠ 保存できませんでした')} }
+function save(){
+  const c=connGet(); if(c.url!==S.sync.url||c.key!==S.sync.key||c.me!==S.me) connSet({url:S.sync.url,key:S.sync.key,me:S.me});
+  if(S.remote) queueSync();
+}
+/* 名前から決まるID（どの端末で名簿に足しても同じIDになる） */
+function nameId(n){ let h=0x811c9dc5; for(const ch of String(n).replace(/[\s　]/g,'')){ h^=ch.codePointAt(0); h=Math.imul(h,0x01000193)>>>0; } return 'u'+h.toString(36); }
+
+let ready=false, loadErr='';
+const SNAP=new Map();            // 管理アプリに保存済みの中身　't|キー' → {j:JSON, d:日付}
+const loadedDays=new Set(), dayLoading={};
+function rowsOfState(){
+  const m=new Map(); const put=(t,k,d,v)=>m.set(t+'|'+k,{t,k,d,v,j:JSON.stringify(v)});
+  S.entries.forEach(e=>{ if(loadedDays.has(e.d)) put('e',e.id,e.d,e); });
+  Object.keys(S.att).forEach(d=>{ if(loadedDays.has(d)) put('a',d,d,S.att[d]); });
+  Object.keys(S.renraku||{}).forEach(k=>{ const d=k.split('|')[0]; if(loadedDays.has(d)) put('r',k,d,S.renraku[k]); });
+  S.users.forEach(u=>put('u',u.id,'',u));
+  put('c','staff','',S.staff); put('c','myTpl','',S.myTpl||[]);
+  Object.keys(S.lineDone||{}).forEach(id=>put('l',id,'',1));
+  return m;
+}
+function snapRow(r){ SNAP.set(r.t+'|'+r.k,{j:JSON.stringify(r.v),d:r.d||''}); }
+let syncTimer=null, syncing=false, pendingN=0, failN=0;
+function queueSync(ms=400){ clearTimeout(syncTimer); syncTimer=setTimeout(flushSync,ms); }
+function diffOps(){
+  const now=rowsOfState(), ops=[];
+  now.forEach((r,key)=>{ const o=SNAP.get(key); if(!o||o.j!==r.j) ops.push(r); });
+  SNAP.forEach((o,key)=>{ if(!now.has(key)){ const i=key.indexOf('|'); ops.push({t:key.slice(0,i),k:key.slice(i+1),d:o.d,v:null,j:null}); } });
+  return ops;
+}
+async function flushSync(){
+  if(!S.remote||!ready) return;
+  if(syncing){ queueSync(); return; }
+  syncing=true;
+  try{
+    await uploadPhotos();
+    const ops=diffOps(); pendingN=ops.length; showSync();
+    if(ops.length){
+      const r=await api('POST',{action:'kSync',ops:ops.map(o=>({t:o.t,k:o.k,d:o.d,v:o.v}))});
+      if(!r.ok) throw new Error(r.message||'保存できませんでした');
+      ops.forEach(o=>{ const key=o.t+'|'+o.k; if(o.v===null) SNAP.delete(key); else SNAP.set(key,{j:o.j,d:o.d}); });
+      if(OLD&&OLD.migrating){ try{ localStorage.removeItem(KEY); }catch(e){} OLD=null; }
+    }
+    failN=0; syncing=false; pendingN=diffOps().length; showSync();
+    if(pendingN) queueSync();
+  }catch(e){
+    syncing=false; failN++; showSync(true); queueSync(15000);
+    if(failN===1||failN%4===0) toast('⚠ 管理アプリに保存できていません。通信を確認してください（自動でもう一度送ります）');
+  }
+}
+function showSync(err){
+  let el=document.getElementById('syncSt');
+  if(!el){ el=document.createElement('div'); el.id='syncSt'; el.className='noprint'; el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:95;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:var(--shadow)'; document.body.appendChild(el); }
+  const busy=syncing||pendingN>0;
+  el.style.display=(busy||err)?'block':'none';
+  el.style.background=err?'#c0392b':'var(--card)'; el.style.color=err?'#fff':'var(--ink,#333)';
+  el.textContent=err?`⚠ 未保存 ${pendingN||''}件（再送します）`:'☁ 保存中…';
+}
+window.addEventListener('beforeunload',e=>{ if(S.remote&&(syncing||pendingN>0||diffOps().length)){ e.preventDefault(); e.returnValue=''; } });
+
+/* 管理アプリから読む */
+async function loadConfig(){
+  const r=await api('GET',{action:'kConfig'}); if(!r.ok) throw new Error(r.message||'読み込めませんでした');
+  S.users=r.users||[]; S.staff=r.conf.staff||DEMO_STAFF.slice(); S.myTpl=r.conf.myTpl||[];
+  S.lineDone={}; (r.line||[]).forEach(id=>S.lineDone[id]=1);
+  S.users.forEach(u=>snapRow({t:'u',k:u.id,v:u})); if(r.conf.staff) snapRow({t:'c',k:'staff',v:S.staff}); if(r.conf.myTpl) snapRow({t:'c',k:'myTpl',v:S.myTpl});
+  (r.line||[]).forEach(id=>snapRow({t:'l',k:id,v:1}));
+  if(S.me&&!S.staff.includes(S.me)) S.me='';
+}
+function datesBetween(a,b){ const out=[]; for(let t=new Date(a+'T00:00');ymd(t)<=b;t.setDate(t.getDate()+1)) out.push(ymd(t)); return out; }
+async function loadDays(from,to){
+  const r=await api('GET',{action:'kDays',from,to}); if(!r.ok) throw new Error(r.message||'読み込めませんでした');
+  const days=datesBetween(from,to), inR=d=>d>=from&&d<=to;
+  // まだ送っていない変更がある日は、その分を残す
+  const keep=new Set(diffOps().filter(o=>o.d&&inR(o.d)).map(o=>o.t+'|'+o.k));
+  S.entries=S.entries.filter(e=>!inR(e.d)||keep.has('e|'+e.id));
+  days.forEach(d=>{ if(!keep.has('a|'+d)) delete S.att[d]; });
+  Object.keys(S.renraku).forEach(k=>{ if(inR(k.split('|')[0])&&!keep.has('r|'+k)) delete S.renraku[k]; });
+  r.rows.forEach(x=>{ snapRow(x); const key=x.t+'|'+x.k; if(keep.has(key)) return;
+    if(x.t==='e') S.entries.push(x.v); else if(x.t==='a') S.att[x.k]=x.v; else if(x.t==='r') S.renraku[x.k]=x.v; });
+  days.forEach(d=>loadedDays.add(d));
+}
+function ensureDay(d){
+  if(!S.remote||loadedDays.has(d)) return Promise.resolve();
+  return dayLoading[d]||(dayLoading[d]=loadDays(d,d).finally(()=>delete dayLoading[d]));
+}
+async function ensureMonth(ym){
+  if(!S.remote) return; const days=datesBetween(ym+'-01',ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0'));
+  if(days.every(d=>loadedDays.has(d))) return; await loadDays(days[0],days[days.length-1]);
+}
+/* 写真：管理アプリ（ドライブ）に置き、記録にはそのIDだけを持つ */
+const photoCache={}, photoLoading={};
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+function phAttr(p){ p=String(p); if(p.startsWith('data:')) return `src="${p}"`; if(photoCache[p]) return `src="${photoCache[p]}"`; if(S.remote) loadPhoto(p); return `src="${BLANK}" data-pid="${esc(p)}"`; }
+function loadPhoto(id){
+  if(photoLoading[id]) return photoLoading[id];
+  return photoLoading[id]=api('GET',{action:'photo',id}).then(r=>{ if(!r.ok) throw 0; photoCache[id]=`data:${r.type};base64,${r.data}`;
+    document.querySelectorAll('img[data-pid]').forEach(i=>{ if(i.dataset.pid===id){ i.src=photoCache[id]; i.removeAttribute('data-pid'); } }); }).catch(()=>{ delete photoLoading[id]; });
+}
+async function ensurePhotos(root){ await Promise.all([...root.querySelectorAll('img[data-pid]')].map(i=>loadPhoto(i.dataset.pid))); }
+async function uploadPhotos(){
+  for(const k of Object.keys(S.renraku||{})){
+    const d=k.split('|')[0]; if(!loadedDays.has(d)) continue; const r=S.renraku[k]; if(!r||!r.photos) continue;
+    for(let i=0;i<r.photos.length;i++){ const src=r.photos[i]; if(!String(src).startsWith('data:')) continue;
+      const u=userById(k.split('|')[1]);
+      const res=await api('POST',{action:'kPhoto',date:d,name:u?u.n:'',data:src.split(',')[1]});
+      if(!res.ok) throw new Error(res.message||'写真を保存できませんでした');
+      photoCache[res.id]=src; const j=r.photos.indexOf(src); if(j>=0) r.photos[j]=res.id; }
+  }
+}
+/* 以前この端末に保存していた記録があれば、管理アプリへ移す（名簿は名前で照らし合わせる） */
+async function migrateOld(){
+  if(!OLD) return;
+  if(OLD.demo||!((OLD.entries||[]).length||Object.keys(OLD.renraku||{}).length)){ try{ localStorage.removeItem(KEY); }catch(e){} OLD=null; return; }
+  const idMap={}; (OLD.users||[]).forEach(u=>{ let nu=S.users.find(x=>x.n.replace(/[\s　]/g,'')===u.n.replace(/[\s　]/g,''));
+    if(!nu){ nu={id:nameId(u.n),n:u.n,lv:u.lv||'',warn:u.warn||''}; S.users.push(nu); } idMap[u.id]=nu.id; });
+  const months=new Set((OLD.entries||[]).map(e=>e.d.slice(0,7)).concat(Object.keys(OLD.renraku||{}).map(k=>k.slice(0,7))));
+  for(const ym of months) await ensureMonth(ym);
+  (OLD.entries||[]).forEach(e=>{ const uid=idMap[e.uid]; if(!uid||S.entries.some(x=>x.id===e.id)) return; S.entries.push({...e,uid}); });
+  Object.keys(OLD.renraku||{}).forEach(k=>{ const [d,uid]=k.split('|'); const nk=d+'|'+idMap[uid]; if(idMap[uid]&&!S.renraku[nk]) S.renraku[nk]=OLD.renraku[k]; });
+  Object.keys(OLD.att||{}).forEach(d=>{ if(!loadedDays.has(d)) return; const ids=OLD.att[d].map(id=>idMap[id]).filter(Boolean); S.att[d]=[...new Set((S.att[d]||[]).concat(ids))]; });
+  OLD.migrating=true; save(); toast('この端末に残っていた記録を管理アプリに移しています');
+}
+async function boot(){
+  render(); if(!S.remote) return;
+  try{ await loadConfig(); await ensureDay(dayStr()); ready=true; await migrateOld(); loadErr=''; }
+  catch(e){ loadErr=String(e.message||e); render(); return; }
+  render(); pullPlan(true);
+}
 function canStore(){ try{ localStorage.setItem('kk_t','1'); localStorage.removeItem('kk_t'); return true; }catch(e){ return false; } }
 function demoState(){
   const users = DEMO_USERS.map((n,i)=>({id:'u'+(i+1),n,lv:DEMO_LV[i],warn:i===3?'降圧剤服用中・血圧注意':i===6?'嚥下注意（とろみ）':i===14?'皮膚剥離しやすい':''}));
@@ -449,7 +585,7 @@ const W='日月火水木金土';
 function dayStr(){return ymd(cur)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function userById(id){return S.users.find(u=>u.id===id)}
-function todayIds(){const d=dayStr(); if(!S.att[d]){ S.att[d]= (S.plan&&S.plan[d])?S.plan[d].slice():S.demo?attDefault(d,S.users):[]; save(); } return S.att[d].filter(id=>userById(id));}
+function todayIds(){const d=dayStr(); if(S.remote&&!loadedDays.has(d)) return []; if(!S.att[d]){ S.att[d]= (S.plan&&S.plan[d])?S.plan[d].slice():S.demo?attDefault(d,S.users):[]; save(); } return S.att[d].filter(id=>userById(id));}
 function bathPlanned(uid){ const b=S.bathPlan&&S.bathPlan[dayStr()]; return !!(b&&b.includes(uid)); }
 function entriesOf(uid,d=dayStr()){return S.entries.filter(e=>e.d===d&&e.uid===uid).sort((a,b)=>a.time.localeCompare(b.time))}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
@@ -494,6 +630,12 @@ function render(){
   sb.innerHTML = S.me?`👤 ${esc(S.me)}`:'👤 記録者を選ぶ'; sb.className='pill'+(S.me?'':' warn');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   const m=document.getElementById('main');
+  if(S.remote&&(!ready||!loadedDays.has(dayStr()))){
+    if(loadErr){ m.innerHTML=`<div class="panel" style="margin-top:16px"><b>⚠ 管理アプリから読み込めませんでした</b><div class="hint" style="margin:8px 0">${esc(loadErr)}</div><div class="rbtns"><button class="btn primary" onclick="location.reload()">もう一度読み込む</button><button class="btn ghost" onclick="openSettings()">設定を開く</button></div></div>`; return; }
+    m.innerHTML='<div class="empty">管理アプリから読み込んでいます…</div>';
+    if(ready){ const d=dayStr(); ensureDay(d).then(()=>{ if(dayStr()===d) render(); }).catch(e=>{ loadErr=String(e.message||e); render(); }); }
+    return;
+  }
   if(tab==='renraku'&&!personId) lineImport(false);
   if(tab==='renraku'){ m.innerHTML= personId?viewRenrakuEdit(personId):viewRenrakuList(); bindMain(); if(personId) bindRenraku(personId); return; }
   if(tab==='list' && personId) m.innerHTML=viewPerson(personId);
@@ -504,7 +646,8 @@ function render(){
   bindMain();
 }
 function banner(){
-  return `<div class="note-banner noprint">ℹ️ <div><b>試作版です。</b>記録はこのiPadの中だけに保存されます（他のiPadとは共有されません）。${S.demo?'名前はサンプルです。':''}</div></div>`;
+  if(S.remote) return '';
+  return `<div class="note-banner noprint">ℹ️ <div><b>管理アプリにつながっていません。</b>⚙ 設定で管理アプリのURLと合言葉を入れると、記録が管理アプリ（Googleスプレッドシート）に保存され、どの端末でも同じ記録が見られます。今は${S.demo?'サンプル表示で、':''}何も保存されません。</div></div>`;
 }
 function statusChips(uid){
   const es=entriesOf(uid); const has=k=>es.some(e=>e.kind===k);
@@ -878,7 +1021,7 @@ function applyPlan(P,fromFile){
   S.plan=S.plan||{}; S.bathPlan=S.bathPlan||{};
   const idOf={};
   P.people.forEach((p,i)=>{ let u=S.users.find(u=>key(u.n)===key(p.n));
-    if(!u){ u={id:'u'+Date.now().toString(36)+i,n:p.n,lv:p.lv,warn:''}; S.users.push(u); } else if(p.lv) u.lv=p.lv;
+    if(!u){ u={id:nameId(p.n),n:p.n,lv:p.lv,warn:''}; S.users.push(u); } else if(p.lv&&u.lv!==p.lv) u.lv=p.lv;
     idOf[p.n]=u.id; });
   const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
   const last=new Date(P.y,P.m,0).getDate();
@@ -898,18 +1041,21 @@ function applyPlan(P,fromFile){
 /* 管理アプリ（スプレッドシート）にある予定表を取ってくる。開いた時・月を移った時・アプリに戻った時 */
 let planBusy=false; const planChecked={};
 async function pullPlan(force){
-  if(!synced()||planBusy) return;
-  const ym=ymOf(cur.getFullYear(),cur.getMonth()+1);
-  if(!force&&planChecked[ym]&&Date.now()-planChecked[ym]<5*60000) return;
+  if(!synced()||planBusy||(S.remote&&!ready)) return;
+  const nx=new Date(cur.getFullYear(),cur.getMonth()+1,1);   // 表示中の月と、その翌月
+  const yms=[ymOf(cur.getFullYear(),cur.getMonth()+1), ymOf(nx.getFullYear(),nx.getMonth()+1)];
   planBusy=true;
-  try{
-    const r=await api('GET',{action:'plan',ym});
-    planChecked[ym]=Date.now();
-    if(r.ok&&r.plan&&r.at){
-      S.planAt=S.planAt||{};
-      if(S.planAt[ym]!==r.at){ applyPlan(r.plan,false); S.planAt[ym]=r.at; save(); render(); toast(`${r.plan.m}月の予定表を管理アプリから反映しました`); }
-    }
-  }catch(e){}
+  for(const ym of yms){
+    if(!force&&planChecked[ym]&&Date.now()-planChecked[ym]<5*60000) continue;
+    try{
+      const r=await api('GET',{action:'plan',ym});
+      planChecked[ym]=Date.now();
+      if(r.ok&&r.plan&&r.at){
+        S.planAt=S.planAt||{};
+        if(S.planAt[ym]!==r.at){ const had=S.planAt[ym]; applyPlan(r.plan,false); S.planAt[ym]=r.at; save(); render(); if(had) toast(`${r.plan.m}月の予定表が更新されたので反映しました`); }
+      }
+    }catch(e){}
+  }
   planBusy=false;
 }
 function parsePlan(rows){
@@ -939,18 +1085,19 @@ function openSettings(){
       <input class="tsearch" id="syncKey" placeholder="合言葉（管理アプリと同じ ADMIN_KEY）" value="${esc((S.sync||{}).key||'')}" style="margin-top:8px">
       <div class="rbtns"><button class="btn ghost" id="syncTest" type="button">接続テスト</button><span class="hint" id="syncMsg"></span></div>
       <div class="hint">保存すると、名簿の名前がLINE連携にも送られます（LINEで名前を送ったときに照合するため）。</div></div>
-    <div class="field"><label>保存の仕組みについて</label><div class="hint" style="font-size:15px">今は試作のため、このiPadの中だけに保存しています。本番ではGoogleスプレッドシートに保存して、どのiPad・パソコンからでも同じ記録を見られるようにする予定です。</div></div>
-    <div class="acts"><button class="btn danger" id="reset">サンプルに戻す</button><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+    <div class="field"><label>保存の仕組みについて</label><div class="hint" style="font-size:15px">記録・連絡帳・写真・名簿は管理アプリ（Googleスプレッドシート・ドライブ）に保存し、この端末には残しません。この端末に残るのは、つなぎ先のURL・合言葉・記録者の名前だけです。</div></div>
+    <div class="acts">${S.remote?'':'<button class="btn danger" id="reset">サンプルに戻す</button>'}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
   document.getElementById('cancel').onclick=closeSheet;
-  document.getElementById('reset').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと戻します';return;} S=demoState(); save(); closeSheet(); personId=null; render(); toast('サンプルに戻しました'); };
+  if(document.getElementById('reset')) document.getElementById('reset').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと戻します';return;} S=demoState(); save(); closeSheet(); personId=null; render(); toast('サンプルに戻しました'); };
   document.getElementById('ok').onclick=()=>{
-    S.sync={url:document.getElementById('syncUrl').value.trim(),key:document.getElementById('syncKey').value.trim()};
+    const ns={url:document.getElementById('syncUrl').value.trim(),key:document.getElementById('syncKey').value.trim()};
+    if(ns.url!==S.sync.url||ns.key!==S.sync.key){ S.sync=ns; save(); toast('つなぎ先を保存しました。読み込み直します'); setTimeout(()=>location.reload(),600); return; }
     S.myTpl=document.getElementById('mytpl').value.split('\n').map(s=>s.trim()).filter(Boolean);
     S.staff=document.getElementById('stf').value.split('\n').map(s=>s.trim()).filter(Boolean);
     const lines=document.getElementById('usr').value.split('\n').map(s=>s.trim()).filter(Boolean);
     const old=S.users; let n=old.length;
-    S.users=lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return {id:ex?ex.id:'u'+(++n)+Date.now().toString(36),n:nm,lv:lv||'',warn:w.join('、')};});
+    S.users=lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return {id:ex?ex.id:nameId(nm),n:nm,lv:lv||'',warn:w.join('、')};});
     if(!S.staff.includes(S.me)) S.me='';
     save(); closeSheet(); personId=null; render(); toast('保存しました');
     if(synced()){ api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>toast('⚠ 名簿をLINE連携に送れませんでした')); pullPlan(true); }
@@ -1019,7 +1166,7 @@ function viewRenrakuList(){
   let h=banner()+`<div class="bar"><h2>連絡帳</h2><span class="count">完成 ${n} / ${ids.length}名</span><div class="sp" style="flex:1"></div><button class="btn" data-act="lineImport">📥 LINEの写真を取り込む</button><button class="btn primary" data-act="prBookAll" ${n?'':'disabled'}>🖨 完成分をまとめて印刷・PDF</button></div>`;
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
   h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0];
-    return `<button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img src="${ph}" alt="">`:'📒'}</div><div><div class="nm">${esc(u.n)}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button>`}).join('')+'</div>';
+    return `<button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(u.n)}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button>`}).join('')+'</div>';
   return h;
 }
 function viewRenrakuEdit(uid){
@@ -1047,7 +1194,7 @@ function bookHTML(uid){
     <tr><td>水分</td><td>${x.ml?x.ml+' ml':'—'}</td></tr>
     <tr><td>お手洗い</td><td>${x.tc?x.tc+' 回':'—'}</td></tr></table>
     <div class="sub">今日のご様子</div><div class="msg">${esc(r.msg||'')}</div>
-    ${(r.photos||[]).length?`<div class="sub">今日の一枚</div><div class="bph">${r.photos.map(p=>`<img src="${p}" alt="">`).join('')}</div>`:''}
+    ${(r.photos||[]).length?`<div class="sub">今日の一枚</div><div class="bph">${r.photos.map(p=>`<img ${phAttr(p)} alt="">`).join('')}</div>`:''}
     ${r.family?`<div class="sub">ご家族からの連絡</div><div class="msg">${esc(r.family)}</div>`:''}
     <div class="by">記入：${esc(r.by||S.me||'')}</div></div>`;
 }
@@ -1055,7 +1202,7 @@ function bindRenraku(uid){
   S.renraku=S.renraku||{}; const k=rkey(uid);
   const get=()=>S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false});
   const prev=()=>{document.getElementById('rprev').innerHTML=bookHTML(uid); document.getElementById('rst').innerHTML=renrakuStatus(uid);};
-  const drawPh=()=>{const r=get(); document.getElementById('rphotos').innerHTML=r.photos.map((p,i)=>`<div class="ph"><img src="${p}" alt=""><button data-i="${i}" aria-label="写真を消す">✕</button></div>`).join('');
+  const drawPh=()=>{const r=get(); document.getElementById('rphotos').innerHTML=r.photos.map((p,i)=>`<div class="ph"><img ${phAttr(p)} alt=""><button data-i="${i}" aria-label="写真を消す">✕</button></div>`).join('');
     document.querySelectorAll('#rphotos button').forEach(b=>b.onclick=()=>{get().photos.splice(+b.dataset.i,1);save();drawPh();prev();});};
   const msg=document.getElementById('rmsg'), fam=document.getElementById('rfam');
   msg.oninput=()=>{const r=get(); r.msg=msg.value; r.by=S.me; save(); prev();};
@@ -1067,10 +1214,7 @@ function bindRenraku(uid){
     let ok=0, bad=0;
     for(const f of files){ try{ get().photos.push(await shrink(f)); ok++; }catch(err){ bad++; } }
     if(bad) toast(`写真を${bad}枚読み込めませんでした（HEIC形式はiPad・iPhone以外では開けないことがあります）`);
-    if(ok){ let stored=true; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(err){ stored=false; }
-      // 保存できなくても写真は画面に残す（消さない）
-      if(!stored) toast(canStore()?'⚠ iPadの保存容量がいっぱいです。写真は表示していますが、閉じると消えます':'写真を入れました（この確認用ページでは、閉じると消えます）');
-      else if(!bad) toast(`写真を${ok}枚入れました`); }
+    if(ok){ save(); if(!bad) toast(S.remote?`写真を${ok}枚入れました`:`写真を${ok}枚入れました（管理アプリにつながっていないので保存されません）`); }
     drawPh(); prev();
   };
   document.getElementById('rdone').onclick=()=>needStaff(()=>{const r=get(); r.done=!r.done; r.by=S.me; save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
@@ -1093,7 +1237,7 @@ function recordPage(uid,d=dayStr()){
   <div class="who2"><b>${esc(u.n)} 様</b><span>${esc(u.lv||'')}</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
   (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describe(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
-  `</tbody></table>${feeText(uid,d)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid,d))}</div>`:''}<div class="stamp"><table><tr><td>施設長</td><td>相談員</td><td>看護</td></tr><tr><td></td><td></td><td></td></tr></table></div></div>`;
+  `</tbody></table>${feeText(uid,d)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid,d))}</div>`:''}</div>`;
 }
 /* 1か月分（1人ずつ。行が多いときは何枚かに分ける） */
 function daysOfMonth(ym){ const [y,m]=ym.split('-').map(Number); const n=new Date(y,m,0).getDate(); return Array.from({length:n},(_,i)=>`${ym}-${String(i+1).padStart(2,'0')}`); }
@@ -1111,12 +1255,13 @@ function monthPages(uid,ym){
   return pages.map((r,pi)=>`<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${y}年${m}月分${pages.length>1?`（${pi+1}/${pages.length}枚目）`:''}</div></div>
   <div class="who2"><b>${esc(u.n)} 様</b><span>${esc(u.lv||'')}</span><span>利用 ${visits}日</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>日付</th><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>${r.join('')||'<tr><td colspan="5">記録なし</td></tr>'}</tbody></table>
-  ${pi===pages.length-1?`${yen?`<div style="margin-top:8px;font-size:12px"><b>諸費用（${m}月合計）</b>　${yen}円</div>`:''}<div class="stamp"><table><tr><td>施設長</td><td>相談員</td><td>看護</td></tr><tr><td></td><td></td><td></td></tr></table></div>`:''}</div>`).join('');
+  ${pi===pages.length-1?`${yen?`<div style="margin-top:8px;font-size:12px"><b>諸費用（${m}月合計）</b>　${yen}円</div>`:''}`:''}</div>`).join('');
 }
 /* 記録をPDFにする：だれ（全員・1人）といつ（この日・この月）を選ぶ */
 let pdfWho='all', pdfSpan='day';
-function openPdfPicker(){
+async function openPdfPicker(){
   const d=dayStr(), ym=d.slice(0,7), m=cur.getMonth()+1;
+  if(pdfSpan==='month'&&S.remote){ try{ toast('1か月分の記録を読み込んでいます…'); await ensureMonth(ym); }catch(e){ toast('⚠ 記録を読み込めませんでした'); return; } }
   const days=pdfSpan==='day'?[d]:daysOfMonth(ym);
   const withRec=S.users.filter(u=>hasRecordsIn(u.id,days));
   if(pdfWho!=='all'&&!userById(pdfWho)) pdfWho='all';
@@ -1219,6 +1364,7 @@ document.getElementById('pvDl').onclick=async()=>{
   const b=document.getElementById('pvDl'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
   try{
     await pdfLibs();
+    await ensurePhotos(document.getElementById('pvPages'));
     const pdf=await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],(i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
     const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=PV.file||'記録.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
     toast('PDFをダウンロードしました');
@@ -1229,7 +1375,7 @@ document.getElementById('pvDrive').onclick=async()=>{
   if(!synced()){ syncInfo('drive'); return; }
   const b=document.getElementById('pvDrive'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
   try{
-    await pdfLibs(); const els=[...document.querySelectorAll('#pvPages .pg')]; const d=dayStr(); let n=0;
+    await pdfLibs(); await ensurePhotos(document.getElementById('pvPages')); const els=[...document.querySelectorAll('#pvPages .pg')]; const d=dayStr(); let n=0;
     if(PV.kind==='連絡帳'){
       for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); b.textContent=`保存中 ${i+1}/${els.length}`;
         const r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); if(r.ok) n++; }
@@ -1243,7 +1389,7 @@ document.getElementById('pvDrive').onclick=async()=>{
   b.disabled=false; b.textContent=t0;
 };
 // 設定用リンク（#sync=URL|合言葉）で一度だけ設定
-(function(){ const h=decodeURIComponent(location.hash||''); if(h.startsWith('#sync=')){ const [url,key]=h.slice(6).split('|'); S.sync={url,key}; save(); history.replaceState(null,'',location.pathname); setTimeout(()=>pullPlan(true),500); setTimeout(()=>toast('連携の設定をしました'),300); } })();
+(function(){ const h=decodeURIComponent(location.hash||''); if(h.startsWith('#sync=')){ const [url,key]=h.slice(6).split('|'); S.sync={url,key}; save(); history.replaceState(null,'',location.pathname); location.reload(); setTimeout(()=>toast('連携の設定をしました'),300); } })();
 
 /* ヘッダー */
 document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render();pullPlan()};
@@ -1253,8 +1399,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 document.getElementById('staffBtn').onclick=()=>openStaffPicker();
 document.getElementById('gearBtn').onclick=openSettings;
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;personId=null;render();scrollTo(0,0)});
-render();
-pullPlan(true);
+boot();
 </script>
 </body>
 </html>
