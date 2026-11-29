@@ -237,6 +237,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .pg table.rt th{background:#eef0f2;font-weight:700;font-size:12px}
 .pg table.rt td.c{white-space:nowrap;width:1%}
 .pg .bad{color:#c0392b}
+.pg table.rt tr.dtop td{border-top:2px solid #333}
 .pg .stamp{display:flex;justify-content:flex-end;margin-top:14px}
 .pg .stamp table{border-collapse:collapse}
 .pg .stamp td{border:1px solid #888;width:64px;text-align:center;font-size:11px;padding:2px}
@@ -282,7 +283,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 
 <div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
 <div class="overlay" id="ov2"><div class="sheet" id="sheet2"></div></div>
-<div id="pv"><div class="pvbar"><b id="pvTitle">印刷プレビュー</b><span class="hint" id="pvHint"></span><button class="btn ghost" id="pvClose">閉じる</button><button class="btn" id="pvDrive">☁ ドライブに保存</button><button class="btn primary" id="pvGo">🖨 印刷・PDF保存</button></div><div class="pvpages" id="pvPages"></div></div>
+<div id="pv"><div class="pvbar"><b id="pvTitle">印刷プレビュー</b><span class="hint" id="pvHint"></span><button class="btn ghost" id="pvClose">閉じる</button><button class="btn" id="pvDrive">☁ ドライブに保存</button><button class="btn" id="pvDl">⬇ PDFダウンロード</button><button class="btn primary" id="pvGo">🖨 印刷・PDF保存</button></div><div class="pvpages" id="pvPages"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -378,13 +379,13 @@ const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カ�
 const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100]};
 const FREE_DRINKS = ['お茶','水','牛乳','とろみ茶','その他'];
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
-function feesOf(uid){ const f=[]; entriesOf(uid).forEach(e=>{
+function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
   if(e.kind==='water'&&+e.data.yen>0) f.push({n:e.data.what,yen:+e.data.yen});
   if(e.kind==='toilet'&&e.data.fees) e.data.fees.forEach(([n,y])=>f.push({n,yen:+y}));
 }); return f; }
 function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
   for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
-function feeText(uid){ const f=feesOf(uid); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
+function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
 const KORDER = ['pick','vital','meal','water','toilet','bath','med','care','nap','train','note'];
 const PHRASES = {
   note:['笑顔で過ごされる','他利用者と会話を楽しまれる','レクに参加される','穏やかに過ごされる','落ち着かない様子あり','眠そうにされている','ご家族へ連絡済み','特変なし'],
@@ -623,7 +624,7 @@ function viewBulk(){
 /* 経過記録（介護経過表のような一覧） */
 function viewReport(){
   const ids=todayIds();
-  let h=banner()+`<div class="bar noprint"><h2>${cur.getMonth()+1}月${cur.getDate()}日の経過記録</h2><div class="sp" style="flex:1"></div><button class="btn primary" data-act="prRecAll">🖨 全員分を印刷・PDF</button></div>`;
+  let h=banner()+`<div class="bar noprint"><h2>${cur.getMonth()+1}月${cur.getDate()}日の経過記録</h2><div class="sp" style="flex:1"></div><button class="btn" data-act="pdfPick">📄 PDFダウンロード（日・月・利用者を選ぶ）</button><button class="btn primary" data-act="prRecAll">🖨 全員分を印刷・PDF</button></div>`;
   let any=false;
   ids.forEach(id=>{
     const es=entriesOf(id); if(!es.length) return; any=true;
@@ -650,6 +651,7 @@ function bindMain(){
       else if(a==='bk'){ bulkKind=el.dataset.kind; render(); }
       else if(a==='print'){ window.print(); }
       else if(a==='lineImport'){ lineImport(true); }
+      else if(a==='pdfPick'){ openPdfPicker(); }
       else if(a==='prRecAll'){ printRecords(todayIds()); }
       else if(a==='prRec'){ printRecords([el.dataset.id]); }
       else if(a==='prBookAll'){ printBooks(todayIds().filter(id=>{const r=getR(id);return r&&r.done})); }
@@ -1084,24 +1086,71 @@ function shrink(file){ return new Promise((res,rej)=>{ const url=URL.createObjec
 
 /* ===== 印刷・PDF ===== */
 function dateJP(){return `${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）`}
-function recordPage(uid){
-  const u=userById(uid); const es=entriesOf(uid);
-  return `<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${dateJP()}</div></div>
+function dateJPof(d){ const t=new Date(d+'T00:00'); return `${t.getFullYear()}年${t.getMonth()+1}月${t.getDate()}日（${W[t.getDay()]}）`; }
+function recordPage(uid,d=dayStr()){
+  const u=userById(uid); const es=entriesOf(uid,d);
+  return `<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${dateJPof(d)}</div></div>
   <div class="who2"><b>${esc(u.n)} 様</b><span>${esc(u.lv||'')}</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
   (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describe(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
-  `</tbody></table>${feeText(uid)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid))}</div>`:''}<div class="stamp"><table><tr><td>施設長</td><td>相談員</td><td>看護</td></tr><tr><td></td><td></td><td></td></tr></table></div></div>`;
+  `</tbody></table>${feeText(uid,d)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid,d))}</div>`:''}<div class="stamp"><table><tr><td>施設長</td><td>相談員</td><td>看護</td></tr><tr><td></td><td></td><td></td></tr></table></div></div>`;
+}
+/* 1か月分（1人ずつ。行が多いときは何枚かに分ける） */
+function daysOfMonth(ym){ const [y,m]=ym.split('-').map(Number); const n=new Date(y,m,0).getDate(); return Array.from({length:n},(_,i)=>`${ym}-${String(i+1).padStart(2,'0')}`); }
+function hasRecordsIn(uid,days){ return days.some(d=>entriesOf(uid,d).length); }
+function monthPages(uid,ym){
+  const u=userById(uid), days=daysOfMonth(ym), [y,m]=ym.split('-').map(Number);
+  const rows=[]; let yen=0, visits=0;
+  days.forEach(d=>{ const es=entriesOf(uid,d); if(!es.length) return; visits++;
+    feesOf(uid,d).forEach(f=>yen+=f.yen);
+    const t=new Date(d+'T00:00'), dl=`${t.getMonth()+1}/${t.getDate()}（${W[t.getDay()]}）`;
+    es.forEach((e,i)=>rows.push(`<tr${i===0?' class="dtop"':''}><td class="c">${i===0?dl:''}</td><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describe(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`)); });
+  const PER=30, pages=[];
+  for(let i=0;i<rows.length;i+=PER) pages.push(rows.slice(i,i+PER));
+  if(!pages.length) pages.push([]);
+  return pages.map((r,pi)=>`<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${y}年${m}月分${pages.length>1?`（${pi+1}/${pages.length}枚目）`:''}</div></div>
+  <div class="who2"><b>${esc(u.n)} 様</b><span>${esc(u.lv||'')}</span><span>利用 ${visits}日</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
+  <table class="rt"><thead><tr><th>日付</th><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>${r.join('')||'<tr><td colspan="5">記録なし</td></tr>'}</tbody></table>
+  ${pi===pages.length-1?`${yen?`<div style="margin-top:8px;font-size:12px"><b>諸費用（${m}月合計）</b>　${yen}円</div>`:''}<div class="stamp"><table><tr><td>施設長</td><td>相談員</td><td>看護</td></tr><tr><td></td><td></td><td></td></tr></table></div>`:''}</div>`).join('');
+}
+/* 記録をPDFにする：だれ（全員・1人）といつ（この日・この月）を選ぶ */
+let pdfWho='all', pdfSpan='day';
+function openPdfPicker(){
+  const d=dayStr(), ym=d.slice(0,7), m=cur.getMonth()+1;
+  const days=pdfSpan==='day'?[d]:daysOfMonth(ym);
+  const withRec=S.users.filter(u=>hasRecordsIn(u.id,days));
+  if(pdfWho!=='all'&&!userById(pdfWho)) pdfWho='all';
+  sh.innerHTML=`<h3>📄 記録をPDFでダウンロード</h3>
+    <div class="field"><label>① いつの記録？</label><div class="rbtns">
+      <button class="opt ${pdfSpan==='day'?'on':''}" data-span="day">${m}月${cur.getDate()}日の分</button>
+      <button class="opt ${pdfSpan==='month'?'on':''}" data-span="month">${m}月の1か月分</button></div>
+      <div class="hint">ちがう日・月にするときは、いったん閉じて画面上の ← → で日付を変えてください。</div></div>
+    <div class="field"><label>② だれの記録？</label>
+      <div class="rbtns"><button class="opt ${pdfWho==='all'?'on':''}" data-who="all">全員（${withRec.length}名）</button></div>
+      <div class="list-pick" style="max-height:34vh;overflow:auto;margin-top:8px">${withRec.map(u=>`<button class="opt ${pdfWho===u.id?'on':''}" data-who="${u.id}">${esc(u.n)}</button>`).join('')||'<div class="hint">この期間の記録はまだありません。</div>'}</div></div>
+    <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok" ${withRec.length?'':'disabled'}>③ PDFを作る</button></div>`;
+  ov.classList.add('show');
+  sh.querySelectorAll('[data-span]').forEach(b=>b.onclick=()=>{ pdfSpan=b.dataset.span; openPdfPicker(); });
+  sh.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ pdfWho=b.dataset.who; openPdfPicker(); });
+  document.getElementById('cancel').onclick=closeSheet;
+  document.getElementById('ok').onclick=()=>{
+    const ids=pdfWho==='all'?withRec.map(u=>u.id):[pdfWho];
+    const who=pdfWho==='all'?'全員':userById(pdfWho).n.replace(/[\s　]/g,'');
+    closeSheet();
+    if(pdfSpan==='day'){ PV={kind:'経過記録',ids,date:d,file:`経過記録_${d}_${who}.pdf`}; openPreview(`経過記録　${dateJPof(d)}　${who}`,ids.map(id=>recordPage(id,d)).join(''),ids.length); }
+    else { const html=ids.map(id=>monthPages(id,ym)).join(''); PV={kind:'経過記録',ids,date:ym+'-01',file:`経過記録_${ym}_${who}.pdf`}; openPreview(`経過記録　${cur.getFullYear()}年${m}月分　${who}`,html,(html.match(/class="pg"/g)||[]).length); }
+  };
 }
 function openPreview(title,html,count){
   if(!count){toast('印刷する記録がありません');return;}
   document.getElementById('pvTitle').textContent=title;
-  document.getElementById('pvHint').textContent=`A4・${count}枚。iPadでは印刷画面の「共有」→「ファイルに保存」でPDFになります。パソコンでは送信先を「PDFに保存」に。`;
+  document.getElementById('pvHint').textContent=`A4・${count}枚。「⬇ PDFダウンロード」を押すとPDFファイルで保存できます。`;
   document.getElementById('pvPages').innerHTML=html;
   document.getElementById('pv').classList.add('show'); document.getElementById('pv').scrollTop=0;
 }
 let PV={};
-function printRecords(ids){ ids=ids.filter(id=>entriesOf(id).length); PV={kind:'経過記録',ids}; openPreview(`経過記録　${dateJP()}`,ids.map(recordPage).join(''),ids.length); }
-function printBooks(ids){ PV={kind:'連絡帳',ids}; openPreview(`連絡帳　${dateJP()}`,ids.map(id=>`<div class="pg">${bookHTML(id)}</div>`).join(''),ids.length); }
+function printRecords(ids){ ids=ids.filter(id=>entriesOf(id).length); PV={kind:'経過記録',ids,date:dayStr(),file:`経過記録_${dayStr()}_${ids.length===1?userById(ids[0]).n.replace(/[\s　]/g,''):'全員'}.pdf`}; openPreview(`経過記録　${dateJP()}`,ids.map(recordPage).join(''),ids.length); }
+function printBooks(ids){ PV={kind:'連絡帳',ids,date:dayStr(),file:`連絡帳_${dayStr()}${ids.length===1?'_'+userById(ids[0]).n.replace(/[\s　]/g,''):''}.pdf`}; openPreview(`連絡帳　${dateJP()}`,ids.map(id=>`<div class="pg">${bookHTML(id)}</div>`).join(''),ids.length); }
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').classList.remove('show');
 document.getElementById('pvGo').onclick=()=>{
   if(window.top!==window){ toast('この確認用ページでは印刷できません。iPadのアプリ版で印刷できます'); return; }
@@ -1154,15 +1203,28 @@ async function pdfLibs(){
   if(!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
   if(!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 }
-async function pagesToPdf(els){
+async function pagesToPdfDoc(els,onPage){
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const sc=els.length>20?1.5:2;   // 枚数が多いときはiPadのメモリに合わせて少し軽く
   for(let i=0;i<els.length;i++){
-    const c=await window.html2canvas(els[i],{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    if(onPage) onPage(i+1,els.length);
+    const c=await window.html2canvas(els[i],{scale:sc,backgroundColor:'#ffffff',useCORS:true});
     let w=210, h=w*c.height/c.width; if(h>297){ h=297; w=h*c.width/c.height; }
     if(i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.85),'JPEG',(210-w)/2,0,w,h);
   }
-  return pdf.output('datauristring').split(',')[1];
+  return pdf;
 }
+async function pagesToPdf(els){ return (await pagesToPdfDoc(els)).output('datauristring').split(',')[1]; }
+document.getElementById('pvDl').onclick=async()=>{
+  const b=document.getElementById('pvDl'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
+  try{
+    await pdfLibs();
+    const pdf=await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],(i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
+    const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=PV.file||'記録.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast('PDFをダウンロードしました');
+  }catch(e){ toast('⚠ PDFを作れませんでした'); }
+  b.disabled=false; b.textContent=t0;
+};
 document.getElementById('pvDrive').onclick=async()=>{
   if(!synced()){ syncInfo('drive'); return; }
   const b=document.getElementById('pvDrive'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
@@ -1174,7 +1236,7 @@ document.getElementById('pvDrive').onclick=async()=>{
     }else{
       const name=PV.ids.length===1?userById(PV.ids[0]).n.replace(/[\s　]/g,''):'全員';
       b.textContent='保存中…';
-      const r=await api('POST',{action:'uploadPdf',kind:'経過記録',date:d,filename:`経過記録_${d}_${name}.pdf`,data:await pagesToPdf(els)}); if(r.ok) n++;
+      const r=await api('POST',{action:'uploadPdf',kind:'経過記録',date:PV.date||d,filename:PV.file||`経過記録_${d}_${name}.pdf`,data:await pagesToPdf(els)}); if(r.ok) n++;
     }
     toast(n?`Googleドライブに保存しました（${n}件）`:'⚠ 保存できませんでした');
   }catch(e){ toast('⚠ 保存できませんでした。通信を確認してください'); }
