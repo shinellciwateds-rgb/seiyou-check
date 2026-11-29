@@ -376,15 +376,15 @@ const KINDS = {
 /* 有料の飲み物（ナーシングネットの諸費用項目と同じ名前・単価） */
 const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カフェオレ',50],['ミルクティー',50],['ココア',50],['オレンジジュース',50],['りんごジュース',50],['ぶどうジュース',50],['コカコーラ',50],['三ツ矢サイダー',50],['ノンアルコールビール',200],['ノンアルコールビール(500ml)',250],['ノンアルコールカクテル',200],['ノンアルコール日本酒',500]];
 /* 排泄で使う諸費用（ナーシングネットの諸費用項目と同じ名前・単価） */
-const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100]};
+const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100], cover:['オムツカバー(1枚)',100]};
 const FREE_DRINKS = ['お茶','水','牛乳','とろみ茶','その他'];
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
-  if(e.kind==='water'&&+e.data.yen>0) f.push({n:e.data.what,yen:+e.data.yen});
+  if(e.kind==='water'&&+e.data.yen>0){ const c=Math.max(1,parseInt(e.data.cups)||1), y=+e.data.yen/c; for(let i=0;i<c;i++) f.push({n:e.data.what,yen:y}); }
   if(e.kind==='toilet'&&e.data.fees) e.data.fees.forEach(([n,y])=>f.push({n,yen:+y}));
 }); return f; }
 function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
-  for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
+  for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); for(let i=0;i<cnt(x.cover);i++) f.push(SUPPLIES.cover); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
 function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
 const KORDER = ['pick','vital','meal','water','toilet','bath','med','care','nap','train','note'];
 const PHRASES = {
@@ -606,8 +606,8 @@ function describe(e){
       return p.join('　')+(x.memo?'<br>'+esc(x.memo):'');
     }
     case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.memo?'　'+esc(x.memo):'');
-    case 'water': return `${esc(x.what||'水分')} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
-    case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt)].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
+    case 'water': return `${esc(x.what||'水分')}${+x.cups>1?` ${esc(x.cups)}杯`:''} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
+    case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt)].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'bath': return [x.how,x.how!=='中止'&&x.hair].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'med': return esc(x.when||'')+(x.how?'・'+(/拒否|持参なし/.test(x.how)?`<span class="bad">${esc(x.how)}</span>`:esc(x.how)):'')+(x.memo?'　'+esc(x.memo):'');
     case 'care': return [x.what,x.part&&('部位：'+x.part)].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
@@ -869,7 +869,8 @@ function openSheet(uid,kind,entry){
   if(kind==='water'){
     body=`<div class="field"><label>量（ml）</label>${opts('ml',['50','100','150','200','250','300'],x.ml||'150')}</div>
       <div class="field"><label>種類</label><div class="opts" data-name="what">${FREE_DRINKS.map(v=>`<button type="button" class="opt ${(x.what||'お茶')===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}
-        <div class="optsep">有料（諸費用に入ります）</div>${DRINKS.map(([v,y])=>`<button type="button" class="opt ${x.what===v?'on':''}" data-v="${esc(v)}">${esc(v)}<small class="yen">${y}円</small></button>`).join('')}</div></div>`;
+        <div class="optsep">有料（諸費用に入ります。押した回数が杯数になります）</div>${DRINKS.map(([v,y])=>{ const c=x.what===v?Math.max(1,parseInt(x.cups)||1):0; return `<button type="button" class="opt paid ${c?'on':''}" data-v="${esc(v)}" data-yen="${y}" data-cups="${c||1}">${esc(v)}<small class="yen">${y}円<b class="cups">${c>1?` ×${c}杯`:''}</b></small></button>`; }).join('')}</div>
+        <div class="rbtns" id="cupBar" style="display:none;align-items:center"><span class="hint" id="cupMsg"></span><button type="button" class="btn ghost" id="cupMinus" style="min-height:40px">1杯へらす</button></div></div>`;
   }
   if(kind==='toilet'){
     body=`<div class="field"><label>種類</label>${opts('type',['尿','便','尿・便','なし'],x.type||'尿')}</div>
@@ -878,6 +879,7 @@ function openSheet(uid,kind,entry){
       <div class="optsep" style="margin-top:14px">有料（諸費用に入ります）</div>
       <div class="field"><label>パット（1枚 50円）</label>${opts('pad',['なし','1枚','2枚','3枚'],x.pad||'なし')}</div>
       <div class="field"><label>リハビリパンツ（1枚 100円）</label>${opts('pants',['なし','1枚','2枚','3枚'],x.pants||'なし')}</div>
+      <div class="field"><label>オムツカバー（1枚 100円）</label>${opts('cover',['なし','1枚','2枚','3枚'],x.cover||'なし')}</div>
       <div class="field"><label>洗濯代（1回 100円）</label>${opts('wash',['なし','あり'],x.wash||'なし')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('toilet','memo')}</div>`;
   }
@@ -920,9 +922,16 @@ function openSheet(uid,kind,entry){
     ${body}
     <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
+  const cupShow=()=>{ const bar=document.getElementById('cupBar'); if(!bar) return; const on=sh.querySelector('.opt.paid.on');
+    sh.querySelectorAll('.opt.paid').forEach(b=>{ const c=+b.dataset.cups; b.querySelector('.cups').textContent=b.classList.contains('on')&&c>1?` ×${c}杯`:''; });
+    bar.style.display=on?'flex':'none'; if(on) document.getElementById('cupMsg').textContent=`${on.dataset.v} ${on.dataset.cups}杯・${on.dataset.cups*on.dataset.yen}円`; };
   sh.querySelectorAll('.opts').forEach(g=>g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-    const was=b.classList.contains('on'); g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&(g.dataset.name==='amt'||g.dataset.name==='walk'))) b.classList.add('on');
+    const was=b.classList.contains('on');
+    if(b.classList.contains('paid')){ if(was){ b.dataset.cups=+b.dataset.cups+1; cupShow(); return; } b.dataset.cups=1; }   // 有料の飲み物は、もう一度押すと1杯ふえる
+    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&(g.dataset.name==='amt'||g.dataset.name==='walk'))) b.classList.add('on');
+    cupShow();
   }));
+  if(document.getElementById('cupMinus')){ document.getElementById('cupMinus').onclick=()=>{ const on=sh.querySelector('.opt.paid.on'); if(on&&+on.dataset.cups>1){ on.dataset.cups=+on.dataset.cups-1; cupShow(); } }; cupShow(); }
   sh.querySelectorAll('.phr').forEach(p=>p.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const ta=sh.querySelector(`[data-f="${p.dataset.target}"]`); appendText(ta,b.textContent); ta.focus();
   }));
@@ -944,7 +953,8 @@ function openSheet(uid,kind,entry){
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='meal'&&!data.main&&!data.side){toast('割合を選んでください');return;}
     if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; }
-    if(kind==='water'){ const y=drinkYen(data.what); if(y) data.yen=String(y); else delete data.yen; }
+    if(kind==='water'){ const y=drinkYen(data.what), on=sh.querySelector('.opt.paid.on'), c=on?Math.max(1,+on.dataset.cups||1):1;
+      if(y){ data.yen=String(y*c); if(c>1) data.cups=String(c); else delete data.cups; } else { delete data.yen; delete data.cups; } }
     const time=document.getElementById('etime').value||nowHM();
     if(entry){ Object.assign(entry,{time,data,ts:Date.now()}); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:S.me,ts:Date.now()});
