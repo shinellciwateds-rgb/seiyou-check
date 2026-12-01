@@ -9,6 +9,11 @@
  *  3. 合言葉（スクリプト プロパティ ADMIN_KEY）を入れると、管理用の機能を合言葉なしでは使えなくする
  *  4. パソコンで読み込んだナーシングネットの月間予定表を「介護記録_予定」シートに置き、
  *     ほかの端末（iPad）は開いたときにそこから予定を取ってくる
+ *  5. 介護記録アプリの記録・連絡帳・名簿をこのスプレッドシートに保存する（iPadには残さない）
+ *       介護記録_設定      … 利用者名簿・記録者・マイテンプレート・LINE写真の取り込み済み印
+ *       介護記録_YYYY-MM   … その月の記録・本日の利用者・連絡帳（1件1行）
+ *     連絡帳の写真は マイドライブ/介護記録_連絡帳写真/日付 に保存する
+ *     ※ 利用者の情報を扱うので、合言葉（ADMIN_KEY）を設定するまでは使えない
  *
  * 使う設定（スクリプト プロパティ）
  *  ADMIN_KEY : 管理アプリ・介護記録アプリと共通の合言葉。空のあいだは今まで通り誰でも使える状態
@@ -41,6 +46,10 @@ function kirokuGet_(e){
   var p = e.parameter;
   if (['ping','photos','photo','plan'].indexOf(p.action) >= 0) { var deny = adminDeny_(p.key); if (deny) return deny; }
   if (p.action === 'plan') return kirokuJson_(kirokuGetPlan_(p.ym));
+  if (p.action === 'kConfig' || p.action === 'kDays') {
+    var need = kirokuNeedKey_(p.key); if (need) return need;
+    return kirokuJson_(p.action === 'kConfig' ? kirokuConfig_() : kirokuDays_(p.from, p.to));
+  }
   if (p.action === 'ping') return kirokuJson_({status:'ok', group: PropertiesService.getScriptProperties().getProperty('KIROKU_GROUP_ID') ? '登録済み' : '未登録'});
   if (p.action === 'photos') {
     var rows = kirokuSheet_('連絡帳写真', ['受信日時','日付','利用者名','ファイルID','送信者']).getDataRange().getValues().slice(1);
@@ -60,6 +69,13 @@ function kirokuGet_(e){
 /* ===== POST（管理アプリの doPost から呼ばれる。介護記録用でなければ null） ===== */
 function kirokuPost_(json){
   if (['uploadPdf','roster','savePlan'].indexOf(json.action) >= 0) { var deny = adminDeny_(json.key); if (deny) return deny; }
+  if (json.action === 'kSync' || json.action === 'kPhoto') {
+    var need = kirokuNeedKey_(json.key); if (need) return need;
+    var lock = LockService.getScriptLock(); lock.waitLock(25000);
+    try { return kirokuJson_(json.action === 'kSync' ? kirokuSync_(json.ops || []) : kirokuSavePhoto_(json)); }
+    catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
+    finally { lock.releaseLock(); }
+  }
   if (json.action === 'savePlan') {
     try { return kirokuJson_(kirokuSavePlan_(json.ym, json.plan)); }
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
@@ -76,6 +92,83 @@ function kirokuPost_(json){
     return kirokuJson_({status:'ok', count: names.length});
   }
   return null;
+}
+
+/* ===== 記録の保存（1件1行。A:キー B:種類 C:日付 D:中身のJSON E:更新日時） =====
+   種類 e=記録 a=本日の利用者 r=連絡帳（月ごとのシート） / u=利用者 c=設定 l=LINE写真の取り込み済み（設定シート） */
+function kirokuNeedKey_(key){
+  var k = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY') || '';
+  if (!k) return kirokuJson_({status:'error', message:'管理アプリに合言葉（ADMIN_KEY）が設定されていません'});
+  if (key !== k) return kirokuJson_({status:'error', message:'合言葉が違います'});
+  return null;
+}
+var KIROKU_HEAD = ['キー','種類','日付','内容（JSON・介護記録アプリが書き込み）','更新日時'];
+function kirokuDataSheet_(t, d){
+  var name = (t === 'e' || t === 'a' || t === 'r') ? '介護記録_' + String(d).slice(0, 7) : '介護記録_設定';
+  var sh = kirokuSheet_(name, KIROKU_HEAD);
+  if (sh.getRange(1, 1).getNumberFormat() !== '@') sh.getRange('A:C').setNumberFormat('@');
+  return sh;
+}
+function kirokuRows_(sh){
+  var n = sh.getLastRow(); if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, 5).getDisplayValues();
+}
+function kirokuConfig_(){
+  var rows = kirokuRows_(kirokuDataSheet_('c')), out = {status:'ok', users:[], conf:{}, line:[]};
+  rows.forEach(function(r){
+    var v; try { v = JSON.parse(r[3]); } catch (e) { return; }
+    if (r[1] === 'u') out.users.push(v);
+    else if (r[1] === 'c') out.conf[r[0].slice(2)] = v;
+    else if (r[1] === 'l') out.line.push(r[0].slice(2));
+  });
+  return out;
+}
+function kirokuDays_(from, to){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(to))) return {status:'error', message:'日付がありません'};
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), out = [], months = {};
+  var y = +from.slice(0, 4), m = +from.slice(5, 7), ym;
+  while ((ym = y + '-' + ('0' + m).slice(-2)) <= to.slice(0, 7) && Object.keys(months).length < 13) { months[ym] = true; if (++m > 12) { m = 1; y++; } }
+  Object.keys(months).forEach(function(ym){
+    var sh = ss.getSheetByName('介護記録_' + ym); if (!sh) return;
+    kirokuRows_(sh).forEach(function(r){
+      if (r[2] < from || r[2] > to) return;
+      try { out.push({t: r[1], k: r[0].slice(2), d: r[2], v: JSON.parse(r[3])}); } catch (e) {}
+    });
+  });
+  return {status:'ok', rows: out};
+}
+// ops: [{t, k, d, v}]。v が null なら消す
+function kirokuSync_(ops){
+  var groups = {};
+  ops.forEach(function(o){
+    if (!/^[eaurcl]$/.test(o.t) || !o.k) return;
+    if (/^[ear]$/.test(o.t) && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.d))) return;
+    var sh = kirokuDataSheet_(o.t, o.d), name = sh.getName();
+    (groups[name] = groups[name] || {sh: sh, ops: []}).ops.push(o);
+  });
+  var at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'), n = 0;
+  Object.keys(groups).forEach(function(name){
+    var g = groups[name], sh = g.sh, rows = kirokuRows_(sh), rowOf = {}, add = [], del = [];
+    rows.forEach(function(r, i){ rowOf[r[0]] = i + 2; });
+    g.ops.forEach(function(o){
+      var key = o.t + ':' + o.k, row = rowOf[key];
+      if (o.v === null || o.v === undefined) { if (row) { del.push(row); delete rowOf[key]; } }
+      else {
+        var vals = [[key, o.t, o.d || '', JSON.stringify(o.v), at]];
+        if (row) sh.getRange(row, 1, 1, 5).setValues(vals); else { add.push(vals[0]); rowOf[key] = -1; }
+      }
+      n++;
+    });
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 5).setValues(add);
+    del.sort(function(a, b){ return b - a; }).forEach(function(r){ sh.deleteRow(r); });
+  });
+  return {status:'ok', count: n, at: at};
+}
+function kirokuSavePhoto_(b){
+  var d = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date)) ? b.date : kirokuToday_();
+  var folder = kirokuFolder_(kirokuRoot_(KIROKU_PHOTO_ROOT), d);
+  var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), 'image/jpeg', d + '_' + String(b.name || '写真').replace(/[\s　\/]/g, '') + '_' + Date.now() + '.jpg'));
+  return {status:'ok', id: file.getId()};
 }
 
 /* ===== 月間予定表（1か月1行。A:年月 B:予定のJSON C:更新日時） ===== */
