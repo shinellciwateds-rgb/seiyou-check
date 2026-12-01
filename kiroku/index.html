@@ -221,8 +221,9 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .book .bt{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #eadfca;padding-bottom:8px;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .book .bt b{font-size:22px}
 .book .bhead{text-align:center;margin-bottom:10px}
-.book .blogo{display:block;height:80px;width:auto;margin:0 auto 6px}
-.book .bhead h4{font-size:22px;color:#3a3226;letter-spacing:.15em}
+.book .bdate{text-align:right;margin-left:auto}
+.book .blogo{display:block;height:64px;width:auto;margin:0 0 4px auto}
+.book .bhead h4{font-size:30px;color:#3a3226;letter-spacing:.15em}
 .book .bt span{font-size:17px}
 .book table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:12px}
 .book td{border:1px solid #eadfca;padding:6px 8px}
@@ -1257,7 +1258,7 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgYAAACWCAYAAAClxkDKAA
 function bookHTML(uid){
   const u=userById(uid); const r=getR(uid)||{}; const x=daySummary(uid);
   const vt=x.v?[x.v.t&&`体温 ${esc(x.v.t)}℃`,x.v.sys&&`血圧 ${esc(x.v.sys)}/${esc(x.v.dia)}`,x.v.p&&`脈拍 ${esc(x.v.p)}`].filter(Boolean).join('　'):'—';
-  return `<div class="book"><div class="bhead"><img class="blogo" src="${LOGO}" alt="デイサービスシャイン"><h4>デイサービスシャイン　連絡帳</h4></div><div class="bt"><b>${esc(u.n)} 様</b><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div>
+  return `<div class="book"><div class="bhead"><h4>デイサービスシャイン　連絡帳</h4></div><div class="bt"><b>${esc(u.n)} 様</b><div class="bdate"><img class="blogo" src="${LOGO}" alt="デイサービスシャイン"><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div></div>
     <table><tr><td>健康チェック</td><td>${vt}</td></tr>
     <tr><td>お食事</td><td>${x.meal?`主食 ${esc(x.meal.main||'-')}割　おかず ${esc(x.meal.side||'-')}割`+(x.meal.soup?`　汁物 ${esc(x.meal.soup)}割`:''):'—'}</td></tr>
     <tr><td>お風呂</td><td>${x.bath?esc(x.bath.how):'—'}</td></tr>
