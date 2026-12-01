@@ -218,9 +218,13 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .field>label.addph{display:flex;font-size:17px;color:var(--accent);margin:0}
 .book{background:#fffdf7;color:#3a3226;border-radius:18px;box-shadow:var(--shadow);padding:20px;border:1px solid #eadfca}
 .book h4{margin:0;font-size:13px;color:#9a7b4f;letter-spacing:.08em}
-.book .bt{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #eadfca;padding-bottom:8px;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.book .bt{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #eadfca;padding-bottom:8px;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .book .bt b{font-size:22px}
-.book .blogo{display:block;height:64px;width:auto;margin:0 0 6px}
+.book .bhead{text-align:center;margin-bottom:10px}
+.book .bdate{text-align:right;margin-left:auto}
+.book .blogo{display:block;height:64px;width:auto;margin:0 0 4px auto}
+.book .bhead h4{font-size:30px;color:#3a3226;letter-spacing:.15em}
+.book .bt span{font-size:17px}
 .book table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:12px}
 .book td{border:1px solid #eadfca;padding:6px 8px}
 .book td:first-child{background:#f7efe0;width:84px;font-weight:700;white-space:nowrap}
@@ -229,6 +233,10 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .book .bph img{width:100%;border-radius:10px;display:block;max-width:100%}
 .book .sub{font-size:13px;font-weight:800;color:#9a7b4f;margin:14px 0 4px}
 .book .by{text-align:right;font-size:13px;color:#8a7a62;margin-top:10px}
+.book .next{margin-top:14px;font-size:17px;border:2px solid #eadfca;border-radius:10px;padding:8px 12px;background:#fff}
+.book .next b{font-size:20px;margin-left:4px}
+.book .msg.fam{min-height:120px}
+.book .lines{display:block;height:110px;background:repeating-linear-gradient(transparent 0 35px,#e6dcc8 35px 36px)}
 .rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 /* 印刷プレビュー */
 #pv{position:fixed;inset:0;z-index:90;background:#8a949e;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
@@ -1245,7 +1253,8 @@ function viewRenrakuEdit(uid){
     <div class="field"><label>写真</label>
       <label class="addph">📷 写真を撮る・選ぶ<input type="file" accept="image/*" multiple id="rph"></label>
       <div class="photos" id="rphotos"></div></div>
-    <div class="field"><label>ご家族からの連絡（連絡帳に書いてあった内容など）</label><textarea id="rfam" style="min-height:70px">${esc(r.family||'')}</textarea></div>
+    <div class="field"><label>ご家族からのコメント（連絡帳の一番下に出ます。空欄なら書き込み用の線が出ます）</label><textarea id="rfam" style="min-height:70px">${esc(r.family||'')}</textarea></div>
+    <div class="field"><label>次回のご利用日</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="rnext" class="tsearch" style="max-width:220px"><button type="button" class="btn ghost" id="rnextauto">予定表の日に戻す</button></div><div class="hint" id="rnexthint" style="margin-top:4px"></div></div>
     <div class="acts" style="position:static"><button class="btn ${r.done?'ghost':'primary'}" id="rdone">${r.done?'作成中に戻す':'✓ 完成にする'}</button></div>
   </div>
   <div><div class="hint noprint" style="margin-bottom:6px">ご家族に渡す連絡帳のイメージ　<button class="btn" data-act="prBook" data-id="${uid}" style="min-height:38px;padding:4px 12px">🖨 この連絡帳を印刷・PDF</button></div><div id="rprev"></div></div></div>`;
@@ -1254,7 +1263,7 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgYAAACWCAYAAAClxkDKAA
 function bookHTML(uid){
   const u=userById(uid); const r=getR(uid)||{}; const x=daySummary(uid);
   const vt=x.v?[x.v.t&&`体温 ${esc(x.v.t)}℃`,x.v.sys&&`血圧 ${esc(x.v.sys)}/${esc(x.v.dia)}`,x.v.p&&`脈拍 ${esc(x.v.p)}`].filter(Boolean).join('　'):'—';
-  return `<div class="book"><div class="bt"><div><img class="blogo" src="${LOGO}" alt="デイサービスシャイン"><h4>デイサービスシャイン　連絡帳</h4><b>${esc(u.n)} 様</b></div><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div>
+  return `<div class="book"><div class="bhead"><h4>連絡帳</h4></div><div class="bt"><b>${esc(u.n)} 様</b><div class="bdate"><img class="blogo" src="${LOGO}" alt="デイサービスシャイン"><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div></div>
     <table><tr><td>健康チェック</td><td>${vt}</td></tr>
     <tr><td>お食事</td><td>${x.meal?`主食 ${esc(x.meal.main||'-')}割　おかず ${esc(x.meal.side||'-')}割`+(x.meal.soup?`　汁物 ${esc(x.meal.soup)}割`:''):'—'}</td></tr>
     <tr><td>お風呂</td><td>${x.bath?esc(x.bath.how):'—'}</td></tr>
@@ -1262,9 +1271,17 @@ function bookHTML(uid){
     <tr><td>お手洗い</td><td>${x.tc?x.tc+' 回':'—'}</td></tr></table>
     <div class="sub">今日のご様子</div><div class="msg">${esc(r.msg||'')}</div>
     ${(r.photos||[]).length?`<div class="sub">今日の一枚</div><div class="bph">${r.photos.map(p=>`<img ${phAttr(p)} alt="">`).join('')}</div>`:''}
-    ${r.family?`<div class="sub">ご家族からの連絡</div><div class="msg">${esc(r.family)}</div>`:''}
-    <div class="by">記入：${esc(r.by||S.me||'')}</div></div>`;
+    <div class="next">次回のご利用日：<b>${nextVisitText(uid)}</b></div>
+    <div class="by">記入：${esc(r.by||S.me||'')}</div>
+    <div class="sub">ご家族からのコメント</div><div class="msg fam">${r.family?esc(r.family):'<span class="lines"></span>'}</div></div>`;
 }
+// 次回利用日：手で直した日 → なければ予定表（その日の利用者の変更も反映）から自動
+function nextVisitAuto(uid){
+  const today=dayStr(); const days=new Set([...Object.keys(S.plan||{}),...Object.keys(S.att||{})]);
+  return [...days].filter(d=>d>today).sort().find(d=>((S.att||{})[d]||(S.plan||{})[d]||[]).includes(uid))||'';
+}
+function nextVisitOf(uid){ const r=getR(uid)||{}; return r.next||nextVisitAuto(uid); }
+function nextVisitText(uid){ const d=nextVisitOf(uid); if(!d) return '　　月　　日（　）'; const t=new Date(d+'T00:00'); return `${t.getMonth()+1}月${t.getDate()}日（${W[t.getDay()]}）`; }
 function bindRenraku(uid){
   S.renraku=S.renraku||{}; const k=rkey(uid);
   const get=()=>S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false});
@@ -1274,6 +1291,11 @@ function bindRenraku(uid){
   const msg=document.getElementById('rmsg'), fam=document.getElementById('rfam');
   msg.oninput=()=>{const r=get(); r.msg=msg.value; r.by=S.me; save(); prev();};
   fam.oninput=()=>{get().family=fam.value; save(); prev();};
+  const nx=document.getElementById('rnext'), nxa=document.getElementById('rnextauto');
+  const drawNx=()=>{ const r=get(); nx.value=nextVisitOf(uid); nxa.style.display=r.next?'':'none'; document.getElementById('rnexthint').textContent=r.next?'手で直した日です':(nextVisitAuto(uid)?'予定表から自動で入っています':'予定表に次の利用がありません。日付を選んでください'); };
+  nx.onchange=()=>{ const r=get(); r.next=(nx.value&&nx.value!==nextVisitAuto(uid))?nx.value:''; save(); drawNx(); prev(); };
+  nxa.onclick=()=>{ get().next=''; save(); drawNx(); prev(); };
+  drawNx();
   document.getElementById('rdraft').onclick=()=>{ if(msg.value.trim()&&!msg.dataset.sure){msg.dataset.sure=1;toast('もう一度押すと、今の文章を下書きで置きかえます');return;} delete msg.dataset.sure; msg.value=draftFor(uid); msg.oninput(); toast('下書きを作りました。直してから完成にしてください'); };
   document.getElementById('rtpl').onclick=()=>openTpl('renraku',msg);
   document.getElementById('rph').onchange=async e=>{
