@@ -9,6 +9,7 @@
  *  3. 合言葉（スクリプト プロパティ ADMIN_KEY）を入れると、管理用の機能を合言葉なしでは使えなくする
  *  4. パソコンで読み込んだナーシングネットの月間予定表を「介護記録_予定」シートに置き、
  *     ほかの端末（iPad）は開いたときにそこから予定を取ってくる
+ *  6. 写真やスキャンのレク予定・献立表を、Googleドライブの文字認識で読む（kOcr。一時ファイルはすぐ消す）
  *  5. 介護記録アプリの記録・連絡帳・名簿をこのスプレッドシートに保存する（iPadには残さない）
  *       介護記録_設定      … 利用者名簿・記録者・マイテンプレート・LINE写真の取り込み済み印
  *       介護記録_YYYY-MM   … その月の記録・本日の利用者・連絡帳（1件1行）
@@ -75,6 +76,11 @@ function kirokuPost_(json){
     try { return kirokuJson_(json.action === 'kSync' ? kirokuSync_(json.ops || []) : kirokuSavePhoto_(json)); }
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
     finally { lock.releaseLock(); }
+  }
+  if (json.action === 'kOcr') {
+    var needO = kirokuNeedKey_(json.key); if (needO) return needO;
+    try { return kirokuJson_(kirokuOcr_(json)); }
+    catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
   }
   if (json.action === 'savePlan') {
     try { return kirokuJson_(kirokuSavePlan_(json.ym, json.plan)); }
@@ -214,6 +220,29 @@ function kirokuUploadOther_(b){
   var old = folder.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
   var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), 'application/pdf', name));
   return {status:'ok', fileId: file.getId(), name: name};
+}
+
+/* ===== 写真・スキャンの予定表から文字を読む（Googleドライブの文字認識を使う） =====
+   画像を一時的にGoogleドキュメントとして取り込み、文字だけ取り出してすぐ消す */
+function kirokuOcr_(b){
+  if (!b.data) return {status:'error', message:'画像がありません'};
+  var token = ScriptApp.getOAuthToken(), bd = 'kiroku' + Date.now();
+  var meta = JSON.stringify({name:'介護記録_読み取り用（自動で消えます）', mimeType:'application/vnd.google-apps.document'});
+  var head = Utilities.newBlob('--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + bd + '\r\nContent-Type: ' + (b.mime || 'image/jpeg') + '\r\n\r\n').getBytes();
+  var tail = Utilities.newBlob('\r\n--' + bd + '--').getBytes();
+  var body = head.concat(Utilities.base64Decode(b.data), tail);
+  var res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=ja&fields=id', {
+    method:'post', contentType:'multipart/related; boundary=' + bd, payload: body,
+    headers:{Authorization:'Bearer ' + token}, muteHttpExceptions:true});
+  if (res.getResponseCode() >= 300) return {status:'error', message:'文字の読み取りに失敗しました（' + res.getResponseCode() + '）' + res.getContentText().slice(0, 300)};
+  var id = JSON.parse(res.getContentText()).id;
+  try {
+    var t = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text/plain', {headers:{Authorization:'Bearer ' + token}, muteHttpExceptions:true});
+    if (t.getResponseCode() >= 300) return {status:'error', message:'文字の読み取りに失敗しました（' + t.getResponseCode() + '）'};
+    return {status:'ok', text: t.getContentText('UTF-8')};
+  } finally {
+    try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {}
+  }
 }
 
 /* ===== グループLINE（管理アプリの processEvent の先頭から呼ばれる） ===== */
