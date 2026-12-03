@@ -19,7 +19,7 @@
   --accent:#3b7fb0; --accent-bg:#e1eef8; --accent-ink:#ffffff;
   --red:#d55a4a; --red-bg:#fde7e3; --amber:#c98a1d; --amber-bg:#fcf0d6; --ok:#3f9a74; --ok-bg:#e0f2e9;
   --gray-bg:#eef1f4; --shadow:0 2px 12px rgba(30,55,80,.08); --r:16px;
-  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8;
+  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-rec:#c9772e;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -78,7 +78,7 @@ main{padding-top:16px}
 .chip.done{color:#fff}
 .chip.k-vital.done{background:var(--c-vital)} .chip.k-meal.done{background:var(--c-meal)} .chip.k-water.done{background:var(--c-water)}
 .chip.k-toilet.done{background:var(--c-toilet)} .chip.k-bath.done{background:var(--c-bath)} .chip.k-note.done{background:var(--c-note)}
-.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)}
+.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)}
 .ucard .last{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{background:var(--card);border-radius:var(--r);padding:40px 20px;text-align:center;color:var(--sub)}
 
@@ -98,7 +98,7 @@ main{padding-top:16px}
 .kbtn small{font-weight:600;font-size:12px;opacity:.9}
 .kbtn:active{filter:brightness(.92)}
 .k-vital.kbtn{background:var(--c-vital)} .k-meal.kbtn{background:var(--c-meal)} .k-water.kbtn{background:var(--c-water)} .k-toilet.kbtn{background:var(--c-toilet)}
-.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-care.kbtn{background:var(--c-care)}
+.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)}
 .feebar{background:var(--amber-bg);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;font-weight:700;font-size:15px}
 .sumrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 @media (max-width:620px){.sumrow{grid-template-columns:repeat(2,1fr)}}
@@ -116,7 +116,7 @@ main{padding-top:16px}
 .tl .by{width:90px;color:var(--sub);font-size:14px}
 .tag{display:inline-block;color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .tag.k-vital{background:var(--c-vital)} .tag.k-meal{background:var(--c-meal)} .tag.k-water{background:var(--c-water)} .tag.k-toilet{background:var(--c-toilet)}
-.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-care{background:var(--c-care)}
+.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)}
 .bad{color:var(--red);font-weight:800}
 
 /* bulk */
@@ -278,6 +278,24 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
   .panel{box-shadow:none;border:1px solid #999;break-inside:avoid;margin-bottom:10px}
   .tag{color:#000!important;background:none!important;border:1px solid #000;padding:0 4px}
 }
+.daybox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 14px;margin-bottom:10px}
+.daybox b{white-space:nowrap}.daybox input{flex:1;min-width:200px;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.menuline{font-size:14px;color:var(--sub);margin:-2px 0 8px}
+.calgrid{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;max-height:46vh;overflow:auto;padding:2px}
+.calgrid .cd{font-weight:800;white-space:nowrap;font-size:15px}.calgrid .cd.su{color:var(--red)}.calgrid .cd.sa{color:var(--accent)}
+.calgrid input{width:100%;font-size:16px;padding:7px 9px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.calgrid input:focus{border-color:var(--accent);outline:0}
+.chipbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chipbtns button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}
+.chipbtns button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.stfpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stfpick button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:15px;min-height:38px}
+.stfpick button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+table.ulist{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+table.ulist th,table.ulist td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
+table.ulist th{font-size:13px;color:var(--sub);background:var(--gray-bg)}
+table.ulist tr.row{cursor:pointer}table.ulist tr.row:active{background:var(--accent-bg)}
+.book table.brec td:first-child{width:52px;text-align:center;background:#fff;font-weight:600}
+.book table.brec td.bk{width:64px;white-space:nowrap;background:#f7efe0;font-weight:700;text-align:center}
+.book table.brec{font-size:13px}
 </style>
 </head>
 <body>
@@ -291,10 +309,11 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
       <button class="gear" id="gearBtn" aria-label="設定">⚙</button>
     </div>
     <nav class="tabs" id="tabs">
-      <button data-tab="list" class="on">利用者一覧</button>
+      <button data-tab="list" class="on">本日の利用者</button>
       <button data-tab="bulk">一括入力</button>
       <button data-tab="renraku">連絡帳</button>
       <button data-tab="report">経過記録</button>
+      <button data-tab="users">利用者一覧</button>
     </nav>
   </div>
 </header>
@@ -342,7 +361,7 @@ const TPL = [
   '個別機能訓練を実施する。','集団体操に参加される。','歩行訓練を実施する。','平行棒内歩行訓練を実施する。','マシントレーニングを実施する。','立ち上がり訓練を実施する。','下肢筋力訓練を実施する。',
   '口腔体操に参加される。','嚥下体操に参加される。','脳トレに取り組まれる。','意欲的に取り組まれる。','声掛けで参加される。','疲労の訴えあり、休憩を入れながら実施する。','痛みの訴えあり、無理のない範囲で実施する。',
   '訓練への参加を拒否される。','前回より歩行が安定している。','歩行時ふらつきあり、見守りで実施する。','杖歩行にて実施する。','歩行器使用にて実施する。']},
- {c:'レク・活動', k:['note'], t:[
+ {c:'レク・活動', k:['note','rec'], t:[
   'レクリエーションに参加される。','レクに積極的に参加され、笑顔が多く見られる。','見学で参加される。','カラオケで歌を披露される。','歌に合わせて手拍子される。','風船バレーに参加される。','ボーリングゲームに参加される。',
   '輪投げに参加される。','ちぎり絵に取り組まれる。','塗り絵に集中して取り組まれる。','書道に取り組まれる。','脳トレプリントに取り組まれる。','計算ドリルに取り組まれる。','将棋を楽しまれる。','囲碁を楽しまれる。',
   'トランプを楽しまれる。','麻雀を楽しまれる。','おやつ作りに参加される。','季節の壁飾り作りに参加される。','お手玉で遊ばれる。','洗濯物たたみを手伝ってくださる。','テーブル拭きを手伝ってくださる。','新聞を読んで過ごされる。','テレビを観て過ごされる。']},
@@ -390,6 +409,7 @@ const KINDS = {
   care:{n:'処置',i:'🩹',short:'処置'},
   nap:{n:'午睡',i:'💤',short:'午睡'},
   train:{n:'機能訓練',i:'💪',short:'訓練'},
+  rec:{n:'レク',i:'🎲',short:'レク'},
   note:{n:'様子',i:'📝',short:'様子'}
 };
 /* 有料の飲み物（ナーシングネットの諸費用項目と同じ名前・単価） */
@@ -397,7 +417,7 @@ const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カ�
 /* 排泄で使う諸費用（ナーシングネットの諸費用項目と同じ名前・単価） */
 const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100], cover:['オムツカバー(1枚)',100]};
 const STOOL = ['普通便','硬便','コロコロ便','やや軟便','軟便','泥状便','水様便','少量付着','血便','黒色便'];
-const FREE_DRINKS = ['お茶','水','牛乳','とろみ茶','その他'];
+const FREE_DRINKS = ['お茶','水','牛乳','スポーツドリンク','とろみ茶','その他'];
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
   if(e.kind==='water'&&+e.data.yen>0){ const c=Math.max(1,parseInt(e.data.cups)||1), y=+e.data.yen/c; for(let i=0;i<c;i++) f.push({n:e.data.what,yen:y}); }
@@ -406,7 +426,24 @@ function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
 function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
   for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); for(let i=0;i<cnt(x.cover);i++) f.push(SUPPLIES.cover); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
 function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
-const KORDER = ['pick','vital','meal','water','toilet','bath','med','care','nap','train','note'];
+const KORDER = ['pick','vital','meal','water','toilet','bath','med','care','nap','train','rec','note'];
+/* レクの項目（月間カレンダーから読み込んだレクは recTpl に貯まり、ここに足されて出ます） */
+const REC_ITEMS = ['集団体操','口腔体操','脳トレ','カラオケ','歌の会','風船バレー','ボーリング','輪投げ','玉入れ','的当て','ビンゴ','クイズ','しりとり','トランプ','オセロ','将棋','麻雀','塗り絵','ちぎり絵','貼り絵','書道','折り紙','手工芸','季節の壁飾り作り','おやつ作り','調理レク','園芸','散歩','外出レク','映画鑑賞','音楽療法','誕生日会','季節行事'];
+const REC_JOIN = ['参加','一部参加','見学','不参加'];
+const REC_TIMES = ['14:30'];
+function recItems(){ return [...new Set((S.recTpl||[]).concat(REC_ITEMS))]; }
+/* （障）の利用者は画面・連絡帳・PDFでは（生活介護）と出す（名簿のデータは予定表と合わせるため、そのまま） */
+function dn(n){ return String(n??'').replace(/[（(]\s*障\s*[）)]/g,'（生活介護）'); }
+/* 月間カレンダー（レク・献立）。S.cal['rec-2026-12'] = {'1':'カラオケ', ...} */
+function calKey(type,d){ return type+'-'+String(d).slice(0,7); }
+function calOf(type,d=dayStr()){ const c=(S.cal||{})[calKey(type,d)]; return (c&&c[String(+String(d).slice(8,10))])||''; }
+function setCal(type,d,text){ S.cal=S.cal||{}; const k=calKey(type,d), c={...(S.cal[k]||{})}; const dd=String(+String(d).slice(8,10)); text=String(text||'').trim();
+  if(text) c[dd]=text; else delete c[dd];
+  const o={}; Object.keys(c).map(Number).sort((a,b)=>a-b).forEach(n=>o[n]=c[n]);
+  if(Object.keys(o).length) S.cal[k]=o; else delete S.cal[k]; }
+function addRecTpl(texts){ S.recTpl=S.recTpl||[]; let n=0;
+  texts.forEach(t=>String(t||'').split(/[、,，・\/／\n]+/).map(x=>x.trim()).filter(x=>x&&x.length<=20&&!/^\d+$/.test(x)).forEach(x=>{ if(!S.recTpl.includes(x)&&!REC_ITEMS.includes(x)){ S.recTpl.push(x); n++; } }));
+  return n; }
 const PHRASES = {
   note:['笑顔で過ごされる','他利用者と会話を楽しまれる','レクに参加される','穏やかに過ごされる','落ち着かない様子あり','眠そうにされている','ご家族へ連絡済み','特変なし'],
   vital:['再検あり','ご本人より体調良好との事','看護師へ報告済み'],
@@ -417,7 +454,8 @@ const PHRASES = {
   med:['声掛けで服用','手渡しで自己服用','服用確認済み','看護師へ報告済み','ご家族へ連絡済み'],
   care:['異常なし','発赤あり','経過観察','看護師にて実施','ご家族へ連絡帳で報告'],
   pick:['ご家族へ申し送り済み','体調変化なし','車いすで乗降','手引き歩行で介助','ご家族不在・施錠確認','連絡帳をお渡し'],
-  train:['意欲的に取り組まれる','疲労の訴えあり','声掛けで実施']
+  train:['意欲的に取り組まれる','疲労の訴えあり','声掛けで実施'],
+  rec:['笑顔で参加される','積極的に参加される','声掛けで参加される','見学で参加される','他利用者と楽しまれる','途中で休憩される']
 };
 const DEMO_USERS = ['青木 ハナ','石川 正男','上田 キヨ','遠藤 勝','大野 トミ子','加藤 実','木村 ヨシ','工藤 清','佐々木 ミツ','鈴木 弘','高田 フミ','千葉 一郎','中村 サダ','西田 健二','橋本 タケ','藤原 茂','松本 ユキ','村上 進','山口 チヨ','渡辺 博'];
 const DEMO_LV = ['要介護1','要介護2','要支援2','要介護3','要介護1','要介護2','要介護4','要介護1','要介護2','要支援1','要介護1','要介護3','要介護2','要介護1','要介護5','要介護2','要介護1','要介護3','要介護2','要介護1'];
@@ -435,7 +473,7 @@ if(OLD&&OLD.sync&&OLD.sync.url&&!connGet().url) connSet({url:OLD.sync.url,key:OL
 let S = load();
 function load(){
   const c=connGet();
-  if(c.url&&c.key) return {users:[],staff:[],me:c.me||'',att:{},entries:[],renraku:{},plan:{},bathPlan:{},planAt:{},lineDone:{},myTpl:[],sync:{url:c.url,key:c.key},demo:false,remote:true};
+  if(c.url&&c.key) return {users:[],staff:[],me:c.me||'',att:{},entries:[],renraku:{},plan:{},bathPlan:{},planAt:{},lineDone:{},myTpl:[],recTpl:[],cal:{},sync:{url:c.url,key:c.key},demo:false,remote:true};
   const st=demoState(); st.sync={url:c.url||'',key:c.key||''}; st.me=c.me||''; return st;
 }
 function save(){
@@ -454,7 +492,8 @@ function rowsOfState(){
   Object.keys(S.att).forEach(d=>{ if(loadedDays.has(d)) put('a',d,d,S.att[d]); });
   Object.keys(S.renraku||{}).forEach(k=>{ const d=k.split('|')[0]; if(loadedDays.has(d)) put('r',k,d,S.renraku[k]); });
   S.users.forEach(u=>put('u',u.id,'',u));
-  put('c','staff','',S.staff); put('c','myTpl','',S.myTpl||[]);
+  put('c','staff','',S.staff); put('c','myTpl','',S.myTpl||[]); put('c','recTpl','',S.recTpl||[]);
+  Object.keys(S.cal||{}).forEach(k=>put('c',k,'',S.cal[k]));
   Object.keys(S.lineDone||{}).forEach(id=>put('l',id,'',1));
   return m;
 }
@@ -502,6 +541,8 @@ async function loadConfig(){
   const r=await api('GET',{action:'kConfig'}); if(!r.ok) throw new Error(r.message||'読み込めませんでした');
   S.users=r.users||[]; S.staff=r.conf.staff||DEMO_STAFF.slice(); S.myTpl=r.conf.myTpl||[];
   S.lineDone={}; (r.line||[]).forEach(id=>S.lineDone[id]=1);
+  S.recTpl=r.conf.recTpl||[]; if(r.conf.recTpl) snapRow({t:'c',k:'recTpl',v:S.recTpl});
+  S.cal={}; Object.keys(r.conf).forEach(k=>{ if(/^(rec|menu)-\d{4}-\d{2}$/.test(k)&&r.conf[k]){ S.cal[k]=r.conf[k]; snapRow({t:'c',k,v:r.conf[k]}); } });
   S.users.forEach(u=>snapRow({t:'u',k:u.id,v:u})); if(r.conf.staff) snapRow({t:'c',k:'staff',v:S.staff}); if(r.conf.myTpl) snapRow({t:'c',k:'myTpl',v:S.myTpl});
   (r.line||[]).forEach(id=>snapRow({t:'l',k:id,v:1}));
   if(S.me&&!S.staff.includes(S.me)) S.me='';
@@ -569,7 +610,7 @@ async function boot(){
 function canStore(){ try{ localStorage.setItem('kk_t','1'); localStorage.removeItem('kk_t'); return true; }catch(e){ return false; } }
 function demoState(){
   const users = DEMO_USERS.map((n,i)=>({id:'u'+(i+1),n,lv:DEMO_LV[i],warn:i===3?'降圧剤服用中・血圧注意':i===6?'嚥下注意（とろみ）':i===14?'皮膚剥離しやすい':''}));
-  const st = {users,staff:DEMO_STAFF.slice(),me:'',att:{},entries:[],demo:true};
+  const st = {users,staff:DEMO_STAFF.slice(),me:'',att:{},entries:[],recTpl:[],cal:{},demo:true};
   // 今日のサンプル記録
   const d=ymd(new Date());
   const ids = attDefault(d,users);
@@ -589,6 +630,8 @@ function demoState(){
   });
   add(ids[0],'13:30','note',{text:'昼食後、他利用者と会話を楽しまれる。笑顔多く見られる。'},'相談員');
   add(ids[3],'13:00','nap',{from:'13:00',to:'13:40',memo:'よく眠られる'},'介護 B');
+  st.cal[calKey('menu',d)]={[+d.slice(8)]:'ごはん・鶏の照り焼き・ほうれん草のおひたし・味噌汁'}; st.cal[calKey('rec',d)]={[+d.slice(8)]:'カラオケ'};
+  add(ids[1],'14:30','rec',{what:'カラオケ',join:'参加',memo:'笑顔で参加される'},'介護 B');
   st.renraku={}; st.renraku[d+'|'+ids[0]]={msg:'本日の体温は36.0℃、血圧は115/85でした。\nお風呂は一般浴で入られました。\n昼食はほぼ全部召し上がりました。\n昼食後、他の利用者さんとのおしゃべりを楽しまれていました。\n次回のご利用をお待ちしております。',photos:[],family:'',done:true,by:'相談員'};
   return st;
 }
@@ -645,6 +688,7 @@ function describe(e){
     case 'pick': return [x.dir,x.how,x.walk].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'nap': return `${esc(x.from||'')}〜${esc(x.to||'')}`+(x.memo?'　'+esc(x.memo):'');
     case 'train': return [x.what].filter(Boolean).map(esc).join('')+(x.memo?'　'+esc(x.memo):'');
+    case 'rec': return [x.what,x.join].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'note': return esc(x.text||'').replace(/\n/g,'<br>');
   }
   return '';
@@ -672,6 +716,7 @@ function render(){
   if(tab==='list' && personId) m.innerHTML=viewPerson(personId);
   else if(tab==='list') m.innerHTML=viewList();
   else if(tab==='bulk') m.innerHTML=viewBulk();
+  else if(tab==='users') m.innerHTML=viewUsers();
   else if(tab==='renraku') m.innerHTML= personId?viewRenrakuEdit(personId):viewRenrakuList();
   else m.innerHTML=viewReport();
   bindMain();
@@ -689,7 +734,7 @@ function statusChips(uid){
   const c=(k,label,on)=>`<span class="chip k-${k} ${on?'done':''}">${label}</span>`;
   const pk=es.filter(e=>e.kind==='pick'); const pin=pk.find(e=>e.data.dir==='お迎え'), pout=pk.find(e=>e.data.dir==='お送り');
   const fee=feesOf(uid).reduce((a,x)=>a+x.yen,0);
-  return (fee?`<span class="chip k-water done" style="background:var(--amber)">諸費用 ${fee}円</span>`:'')+c('pick',pout?`送迎 ${pin?pin.time+'〜':''}${pout.time}`:pin?`お迎え ${pin.time}`:'送迎',pk.length>0)+c('vital','バイタル',has('vital'))+c('meal',meal?`食事 ${meal.data.main||'-'}/${meal.data.side||'-'}${meal.data.soup?'/'+meal.data.soup:''}`:'食事',!!meal)+c('water',ml?`水分 ${ml}ml`:'水分',ml>0)+c('toilet',tc?`排泄 ${tc}回`:'排泄',tc>0)+(bath||!bathPlanned(uid)?c('bath',bath?`入浴 ${bath.data.how}`:'入浴',!!bath):'<span class="chip plan">🛁 入浴予定</span>')+c('med','服薬',has('med'))+c('note','様子',has('note'));
+  return (fee?`<span class="chip k-water done" style="background:var(--amber)">諸費用 ${fee}円</span>`:'')+c('pick',pout?`送迎 ${pin?pin.time+'〜':''}${pout.time}`:pin?`お迎え ${pin.time}`:'送迎',pk.length>0)+c('vital','バイタル',has('vital'))+c('meal',meal?`食事 ${meal.data.main||'-'}/${meal.data.side||'-'}${meal.data.soup?'/'+meal.data.soup:''}`:'食事',!!meal)+c('water',ml?`水分 ${ml}ml`:'水分',ml>0)+c('toilet',tc?`排泄 ${tc}回`:'排泄',tc>0)+(bath||!bathPlanned(uid)?c('bath',bath?`入浴 ${bath.data.how}`:'入浴',!!bath):'<span class="chip plan">🛁 入浴予定</span>')+c('med','服薬',has('med'))+c('rec','レク',has('rec'))+c('note','様子',has('note'));
 }
 function vitalAlert(uid){
   const v=entriesOf(uid).filter(e=>e.kind==='vital').pop(); if(!v) return '';
@@ -699,13 +744,13 @@ function vitalAlert(uid){
 }
 function viewList(){
   const ids=todayIds();
-  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${ids.length}名</span><div class="sp"></div><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`;
+  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${ids.length}名</span><div class="sp"></div><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`+todayLine();
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
   h+='<div class="grid">';
   ids.forEach(id=>{
     const u=userById(id); const es=entriesOf(id); const last=es[es.length-1];
     h+=`<button class="ucard" data-act="open" data-id="${id}">
-      <div class="nm">${esc(u.n)}<small>${esc(u.lv||'')}</small></div>
+      <div class="nm">${esc(dn(u.n))}<small>${esc(u.lv||'')}</small></div>
       ${vitalAlert(id)}
       ${u.warn?`<div class="hint">⚠ ${esc(u.warn)}</div>`:''}
       <div class="chips">${statusChips(id)}</div>
@@ -713,6 +758,10 @@ function viewList(){
     </button>`;
   });
   return h+'</div>';
+}
+function todayLine(){
+  const mn=calOf('menu'), rc=calOf('rec');
+  return `<div class="daybox noprint" style="padding:8px 14px"><span>🍚 <b>献立</b> ${mn?esc(mn):'<span class="hint">未入力</span>'}</span><span>🎲 <b>レク</b> ${rc?esc(rc):'<span class="hint">未入力</span>'}</span><span style="flex:1"></span><button class="btn ghost" data-act="cal" data-type="menu" style="min-height:38px">📅 献立</button><button class="btn ghost" data-act="cal" data-type="rec" style="min-height:38px">📅 レク</button></div>`;
 }
 function viewPerson(uid){
   const u=userById(uid); const es=entriesOf(uid);
@@ -723,7 +772,7 @@ function viewPerson(uid){
   const meal=es.find(e=>e.kind==='meal');
   const tc=es.filter(e=>e.kind==='toilet').length;
   let h=`<div class="phead noprint"><button class="back" data-act="back">‹ 一覧へ</button>
-    <h2>${esc(u.n)} 様</h2><span class="lv">${esc(u.lv||'')}</span><div class="sp" style="flex:1"></div>
+    <h2>${esc(dn(u.n))} 様</h2><span class="lv">${esc(u.lv||'')}</span><div class="sp" style="flex:1"></div>
     <button class="btn ghost" data-act="prRec" data-id="${uid}">🖨 印刷・PDF</button>
     <button class="btn ghost" data-act="open" data-id="${prevId||''}" ${prevId?'':'disabled'}>‹ 前の人</button>
     <button class="btn ghost" data-act="open" data-id="${nextId||''}" ${nextId?'':'disabled'}>次の人 ›</button></div>`;
@@ -733,7 +782,7 @@ function viewPerson(uid){
     `</div><button class="btn" style="width:100%;margin-top:10px;min-height:56px" data-act="toRenraku">📒 連絡帳を書く ${renrakuStatus(uid)}</button></div><div class="panel">
     <div class="sumrow">
       <div class="sum"><div class="l">バイタル（最新）</div><div class="v">${v?describeShortVital(v.data):'—'}</div></div>
-      <div class="sum"><div class="l">食事 主食/副食/汁物</div><div class="v">${meal?`${meal.data.main||'-'} / ${meal.data.side||'-'} / ${meal.data.soup||'-'} 割`:'—'}</div></div>
+      <div class="sum"><div class="l">食事 主食/副食/汁物</div><div class="v">${meal?`${meal.data.main||'-'} / ${meal.data.side||'-'} / ${meal.data.soup||'-'} 割`:'—'}</div>${calOf('menu')?`<div class="hint" style="font-size:12px;margin-top:2px">${esc(calOf('menu'))}</div>`:''}</div>
       <div class="sum"><div class="l">水分 合計</div><div class="v">${ml?ml+' ml':'—'}</div></div>
       <div class="sum"><div class="l">排泄</div><div class="v">${tc?tc+' 回':'—'}</div></div>
     </div>${feeText(uid)?`<div class="feebar">💴 諸費用：${esc(feeText(uid))}</div>`:''}
@@ -749,17 +798,22 @@ function describeShortVital(x){
 }
 
 /* 一括入力 */
-const PICK_IN=[['',['09:00','09:30','10:30']]], PICK_OUT=[['午前利用',['12:00','12:30']]];
+const PICK_IN=[['',['09:00','09:30','10:30']]], PICK_OUT=[['',['16:00']],['午前利用',['12:00','12:30']]];
+let bulkDrink='お茶';
 function viewBulk(){
   const ids=todayIds();
-  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['bath','入浴']];
+  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['bath','入浴'],['rec','レク']];
   let h=banner()+`<div class="bar"><div class="seg">${segs.map(([k,n])=>`<button data-act="bk" data-kind="${k}" class="${bulkKind===k?'on':''}">${KINDS[k].i} ${n}</button>`).join('')}</div>
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
-  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「利用者一覧」で選んでください。</div>`;
+  if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
+  if(bulkKind==='rec') h+=`<div class="daybox"><b>🎲 今日のレク</b><input id="recToday" list="recList" value="${esc(calOf('rec'))}" placeholder="例：カラオケ、風船バレー"><datalist id="recList">${recItems().map(v=>`<option value="${esc(v)}">`).join('')}</datalist><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
+  if(bulkKind==='water') h+=`<div class="daybox"><b>🥤 飲み物</b><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>`;
+  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の利用者」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
   if(bulkKind==='meal') h+='<th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
-  if(bulkKind==='water') h+='<th>水分を追加（お茶）</th><th>本日合計</th>';
+  if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}）</th><th>本日合計</th>`;
+  if(bulkKind==='rec') h+='<th>レク（参加した時刻）</th><th>参加の様子</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
   if(bulkKind==='pick') h+='<th>お迎え（着いた時刻）</th><th>お送り（出発した時刻）</th>';
   h+='</tr></thead><tbody>';
@@ -767,7 +821,7 @@ function viewBulk(){
     const u=userById(id); const es=entriesOf(id);
     const first=es.find(e=>e.kind===bulkKind);
     const x=first?first.data:{};
-    h+=`<tr data-uid="${id}"><td class="nm">${esc(u.n)}</td>`;
+    h+=`<tr data-uid="${id}"><td class="nm">${esc(dn(u.n))}</td>`;
     if(bulkKind==='vital'){
       const inp=(k,ph)=>`<td><input class="num ${isBad(k,x[k])?'bad':''}" inputmode="decimal" data-bv="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"></td>`;
       h+=inp('t','36.5')+inp('sys','120')+inp('dia','70')+inp('p','70')+inp('o','97')+`<td class="saved">${first?'✓ '+first.time:''}</td>`;
@@ -787,6 +841,12 @@ function viewBulk(){
           ${e?`<div class="saved">✓ ${dir} ${t}</div>`:''}</div></td>`};
       h+=pc('お迎え',PICK_IN)+pc('お送り',PICK_OUT);
     }
+    if(bulkKind==='rec'){
+      const e=es.find(e=>e.kind==='rec'), t=e?e.time:'';
+      h+=`<td><div class="pkcell"><div class="pkrow">${REC_TIMES.map(v=>`<button class="mini pkt ${t===v?'on':''}" data-act="br" data-t="${v}">${+v.slice(0,2)}:${v.slice(3)}</button>`).join('')}<input type="time" class="pktime ${e&&!REC_TIMES.includes(t)?'on':''}" data-brt="1" value="${esc(t)}" aria-label="レクの時刻"><button class="mini" data-act="br" data-t="now">今</button>${e?`<button class="mini" data-act="br" data-undo="1">取消</button>`:''}</div>
+        ${e?`<div class="saved">✓ ${t} ${esc(e.data.what||'')}</div>`:''}</div></td>
+        <td><div class="minis">${REC_JOIN.map(v=>`<button class="mini ${e&&e.data.join===v?'on':''}" data-act="brj" data-v="${v}">${v}</button>`).join('')}</div></td>`;
+    }
     if(bulkKind==='bath'){
       h+=`<td><div class="minis">${['一般浴','リフト浴','シャワー浴','清拭','中止','なし'].map(v=>`<button class="mini ${(first?x.how:'')===v?'on':''}" data-act="bb" data-v="${v}">${v}</button>`).join('')}</div></td><td class="saved">${first?'✓ '+first.time:''}</td>`;
     }
@@ -794,8 +854,9 @@ function viewBulk(){
   });
   h+='</tbody></table></div>';
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力すると自動で保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
-  if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
-  if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">ボタンを押すたびに、その時刻で水分の記録が1件追加されます。間違えたら利用者の画面から削除できます。</div>`;
+  if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日自動で出ます。</div>`;
+  if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
+  if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">上で飲み物を選んでからボタンを押すと、そのたびに、その時刻で水分の記録が1件追加されます。間違えたら利用者の画面から削除できます。</div>`;
   return h;
 }
 
@@ -807,7 +868,7 @@ function viewReport(){
   ids.forEach(id=>{
     const es=entriesOf(id); if(!es.length) return; any=true;
     const u=userById(id);
-    h+=`<div class="panel" style="margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px"><b style="font-size:19px">${esc(u.n)} 様</b><span class="hint">${esc(u.lv||'')}</span><span style="flex:1"></span><button class="btn ghost noprint" data-act="prRec" data-id="${id}" style="min-height:38px;padding:4px 12px">🖨 この方だけ</button></div>
+    h+=`<div class="panel" style="margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px"><b style="font-size:19px">${esc(dn(u.n))} 様</b><span class="hint">${esc(u.lv||'')}</span><span style="flex:1"></span><button class="btn ghost noprint" data-act="prRec" data-id="${id}" style="min-height:38px;padding:4px 12px">🖨 この方だけ</button></div>
     <table class="tl"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
     es.map(e=>`<tr><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describe(e)}</td><td class="by">${esc(e.by||'')}</td></tr>`).join('')+'</tbody></table></div>';
   });
@@ -837,12 +898,25 @@ function bindMain(){
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
-      else if(a==='bm'||a==='bb'||a==='bw'||a==='bp'){ bulkTap(el,a); }
+      else if(a==='bm'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'){ bulkTap(el,a); }
+      else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
+      else if(a==='cal'){ openCal(el.dataset.type); }
+      else if(a==='uopen'){ openUserEdit(el.dataset.id); }
+      else if(a==='uadd'){ openUserEdit(''); }
     };
   });
   document.querySelectorAll('#main input[data-bpt]').forEach(inp=>{
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setPick(inp.closest('tr').dataset.uid,inp.dataset.bpt,inp.value); render(); }); };
   });
+  document.querySelectorAll('#main input[data-brt]').forEach(inp=>{
+    inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setRec(inp.closest('tr').dataset.uid,{},inp.value); render(); }); };
+  });
+  const rt=document.getElementById('recToday');
+  if(rt) rt.onchange=()=>{ const v=rt.value.trim(); setCal('rec',dayStr(),v); if(v) addRecTpl([v]);
+    // その日のレク記録で、内容がまだ前のレクのままのものを新しい内容にそろえる
+    S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=v; }); save(); render(); toast(v?`今日のレク：${v}`:'今日のレクを消しました'); };
+  const uqi=document.getElementById('uq'); if(uqi) uqi.oninput=()=>{ uq=uqi.value; document.getElementById('ulist').innerHTML=userRows(); document.querySelectorAll('#ulist [data-act]').forEach(r=>r.onclick=()=>openUserEdit(r.dataset.id)); };
+  const up=document.getElementById('uPdf'); if(up) up.onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) importUsersFile(f); };
   document.querySelectorAll('#main input[data-bv]').forEach(inp=>{
     inp.onchange=()=>bulkVital(inp);
     inp.oninput=()=>inp.classList.toggle('bad',isBad(inp.dataset.bv,inp.value));
@@ -857,7 +931,7 @@ function upsertFirst(uid,kind,patch){
 function bulkVital(inp){
   const err=vitalErr(inp.dataset.bv,inp.value);
   inp.classList.toggle('err',!!err);
-  if(err){ errAlert([userById(inp.closest('tr').dataset.uid).n+' 様の'+err]); inp.focus(); inp.select&&inp.select(); return; }
+  if(err){ errAlert([dn(userById(inp.closest('tr').dataset.uid).n)+' 様の'+err]); inp.focus(); inp.select&&inp.select(); return; }
   needStaff(()=>{
     const uid=inp.closest('tr').dataset.uid;
     const e=upsertFirst(uid,'vital',{[inp.dataset.bv]:inp.value.trim()});
@@ -868,7 +942,17 @@ function setPick(uid,dir,time){
   const d=dayStr(); let e=S.entries.find(x=>x.d===d&&x.uid===uid&&x.kind==='pick'&&x.data.dir===dir);
   if(e){ e.time=time; e.by=S.me; e.ts=Date.now(); }
   else S.entries.push({id:uid+'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,uid,time,kind:'pick',data:{dir,how:'送迎車'},by:S.me,ts:Date.now()});
-  save(); toast(`${userById(uid).n} 様 ${dir} ${time}`);
+  save(); toast(`${dn(userById(uid).n)} 様 ${dir} ${time}`);
+}
+/* レクの記録（1日1件）。time=null なら時刻は変えない（新しく作るときは14:30） */
+function setRec(uid,patch,time){
+  const d=dayStr(); let e=S.entries.find(x=>x.d===d&&x.uid===uid&&x.kind==='rec');
+  const today=calOf('rec',d);
+  if(!e){ e={id:uid+'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,uid,time:time||REC_TIMES[0],kind:'rec',data:{what:today,join:'参加',auto:1},by:S.me,ts:Date.now()}; S.entries.push(e); }
+  else if(time) e.time=time;
+  if(e.data.auto&&today) e.data.what=today;
+  Object.assign(e.data,patch); e.by=S.me; e.ts=Date.now(); save();
+  toast(`${dn(userById(uid).n)} 様 レク ${e.time}${e.data.what?' '+e.data.what:''}（${e.data.join}）`); return e;
 }
 function bulkTap(el,a){
   needStaff(()=>{
@@ -884,7 +968,12 @@ function bulkTap(el,a){
       if(el.dataset.undo){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='pick'&&x.data.dir===dir)); save(); }
       else setPick(uid,dir,el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
     }
-    if(a==='bw'){ S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:{ml:el.dataset.v,what:'お茶'},by:S.me,ts:Date.now()}); save(); toast(`${userById(uid).n} 様 水分 ${el.dataset.v}ml`); }
+    if(a==='bw'){ S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:{ml:el.dataset.v,what:bulkDrink},by:S.me,ts:Date.now()}); save(); toast(`${dn(userById(uid).n)} 様 ${bulkDrink} ${el.dataset.v}ml`); }
+    if(a==='br'){
+      if(el.dataset.undo){ const d=dayStr(); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='rec')); save(); }
+      else setRec(uid,{},el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
+    }
+    if(a==='brj'){ setRec(uid,{join:el.dataset.v},null); }
     render();
   });
 }
@@ -910,7 +999,8 @@ function openSheet(uid,kind,entry){
   }
   if(kind==='meal'){
     const w=['10','9','8','7','6','5','4','3','2','1','0'];
-    body=`<div class="field"><label>主食（割）</label>${opts('main',w,x.main)}</div>
+    body=`${calOf('menu')?`<div class="note-banner" style="margin:4px 0 0">🍚 <div><b>今日の献立：</b>${esc(calOf('menu'))}</div></div>`:''}
+      <div class="field"><label>主食（割）</label>${opts('main',w,x.main)}</div>
       <div class="field"><label>副食（割）</label>${opts('side',w,x.side)}</div>
       <div class="field"><label>汁物（割）</label>${opts('soup',w,x.soup)}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('meal','memo')}</div>`;
@@ -963,11 +1053,20 @@ function openSheet(uid,kind,entry){
     body=`<div class="field"><label>内容</label>${opts('what',['個別機能訓練','集団体操','歩行訓練','マシン','口腔体操'],x.what||'個別機能訓練')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('train','memo')}</div>`;
   }
+  if(kind==='rec'){
+    const today=calOf('rec');
+    body=`<div class="field"><label>レクの内容${today?`（今日のレク：${esc(today)}）`:''}</label><input data-f="what" class="tsearch" value="${esc(entry?x.what||'':today)}" placeholder="例：カラオケ">
+      <div class="chipbtns" id="recChips">${recItems().map(v=>`<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>
+      <div class="hint">ボタンを押すと内容に入ります（続けて押すと足されます）。</div></div>
+      <div class="field"><label>参加</label>${opts('join',REC_JOIN,x.join||'参加')}</div>
+      <div class="field"><label>メモ（様子など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('rec','memo')}</div>`;
+  }
   if(kind==='note'){
     body=`<div class="field"><label>様子・特記事項</label><textarea data-f="text" style="min-height:150px">${esc(x.text||'')}</textarea>${phr('note','text')}<div class="hint" style="margin-top:6px">定型文をタップすると追加されます。iPadのマイク（音声入力）も使えます。</div></div>`;
   }
   sh.innerHTML=`<h3><span class="tag k-${kind}" style="font-size:16px">${KINDS[kind].i} ${KINDS[kind].n}</span>${entry?'の修正':''}</h3>
-    <div class="who">${esc(u.n)} 様　／　記録者：${esc(entry?entry.by:S.me)}</div>
+    <div class="who">${esc(dn(u.n))} 様</div>
+    <div class="field" style="margin-top:6px"><label>記録者（タップで変えられます）</label><div class="stfpick" id="byPick">${[...new Set(S.staff.concat(entry&&entry.by&&!S.staff.includes(entry.by)?[entry.by]:[]))].map(n=>`<button type="button" class="${n===(entry?entry.by:S.me)?'on':''}" data-by="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:nowHM()}"></div>
     ${body}
     <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
@@ -988,6 +1087,7 @@ function openSheet(uid,kind,entry){
   sh.querySelectorAll('.phr').forEach(p=>p.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const ta=sh.querySelector(`[data-f="${p.dataset.target}"]`); appendText(ta,b.textContent); ta.focus();
   }));
+  sh.querySelectorAll('#recChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=what]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
   sh.querySelectorAll('.tplbtn').forEach(b=>b.onclick=()=>openTpl(b.dataset.kind,sh.querySelector(`[data-f="${b.dataset.target}"]`)));
   const vcheck=(all)=>{ const x={}; sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>x[i.dataset.f]=i.value.trim());
     sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>{ const box=i.dataset.f==='sys'||i.dataset.f==='dia'?document.getElementById('bpbox'):i.closest('.vbox'); box.classList.remove('err'); });
@@ -1006,6 +1106,8 @@ function openSheet(uid,kind,entry){
     sh.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>vcheck(false));
     setTimeout(()=>{const f=sh.querySelector('[data-f=t]'); if(f&&!entry) f.focus();},150);
   }
+  let by=entry?entry.by:S.me;
+  sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); });
   document.getElementById('cancel').onclick=closeSheet;
   if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
   document.getElementById('ok').onclick=()=>{
@@ -1016,12 +1118,13 @@ function openSheet(uid,kind,entry){
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
+    if(kind==='rec'){ if(!data.what&&!data.memo){toast('レクの内容を入れてください');return;} if(data.what&&addRecTpl([data.what])) {} }
     if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool; }
     if(kind==='water'){ const y=drinkYen(data.what), on=sh.querySelector('.opt.paid.on'), c=on?Math.max(1,+on.dataset.cups||1):1;
       if(y){ data.yen=String(y*c); if(c>1) data.cups=String(c); else delete data.cups; } else { delete data.yen; delete data.cups; } }
     const time=document.getElementById('etime').value||nowHM();
-    if(entry){ Object.assign(entry,{time,data,ts:Date.now()}); }
-    else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:S.me,ts:Date.now()});
+    if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
+    else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
     save(); closeSheet(); render(); toast('保存しました');
   };
   });
@@ -1031,8 +1134,23 @@ function openSheet(uid,kind,entry){
 function openStaffPicker(cb){
   sh.innerHTML=`<h3>👤 記録者を選んでください</h3><div class="who">記録に名前が残ります。次からは選び直すまでこのままです。</div>
     <div class="list-pick">${S.staff.map(n=>`<button class="opt ${S.me===n?'on':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="field"><button type="button" class="btn ghost" id="stfEdit">✎ 記録者の名前を追加・直す</button>
+      <div id="stfBox" style="display:none;margin-top:8px"><div class="hint">1行に1人。名前を直したり、行を足したり消したりして「名前を保存」を押します。</div><textarea id="stfTa" style="min-height:160px">${esc(S.staff.join('\n'))}</textarea>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:15px"><input type="checkbox" id="stfRen" checked style="width:22px;height:22px">名前を直した人は、今までの記録の記録者名も直す</label>
+      <div class="rbtns"><button type="button" class="btn primary" id="stfSave">名前を保存</button></div></div></div>
     <div class="acts"><button class="btn ghost" id="cancel">閉じる</button></div>`;
   ov.classList.add('show');
+  document.getElementById('stfEdit').onclick=()=>{ const b=document.getElementById('stfBox'); b.style.display=b.style.display==='none'?'':'none'; };
+  document.getElementById('stfSave').onclick=()=>{
+    const old=S.staff.slice(), nw=document.getElementById('stfTa').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!nw.length){ toast('名前を1人以上入れてください'); return; }
+    // 同じ行の名前が変わっていて、前の名前が新しい一覧にないものは「名前を直した」とみなす
+    const ren={}; if(old.length===nw.length) old.forEach((o,i)=>{ if(o!==nw[i]&&!nw.includes(o)) ren[o]=nw[i]; });
+    let n=0; if(document.getElementById('stfRen').checked&&Object.keys(ren).length){
+      S.entries.forEach(e=>{ if(ren[e.by]){ e.by=ren[e.by]; n++; } }); Object.values(S.renraku||{}).forEach(r=>{ if(r&&ren[r.by]) r.by=ren[r.by]; }); }
+    if(ren[S.me]) S.me=ren[S.me]; S.staff=nw; if(!S.staff.includes(S.me)) S.me='';
+    save(); openStaffPicker(cb); render(); toast('記録者の名前を保存しました'+(n?`（読み込み済みの記録 ${n}件の名前も直しました）`:''));
+  };
   sh.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.me=b.dataset.n;save();closeSheet();render();toast(`記録者：${S.me}`); if(cb) setTimeout(cb,50);});
   document.getElementById('cancel').onclick=closeSheet;
 }
@@ -1040,7 +1158,7 @@ function openAttPicker(){
   const d=dayStr(); const set=new Set(todayIds());
   sh.innerHTML=`<h3>本日の利用者を選ぶ</h3><div class="who">${cur.getMonth()+1}月${cur.getDate()}日に来られる方をタップ${S.plan&&S.plan[d]?'（予定表から入っています）':''}</div>
     <label class="addph" style="margin:8px 0 12px">📅 ナーシングネットの利用月間予定表（Excel）を読み込む${synced()?'（ほかの端末にも反映）':''}<input type="file" accept=".xlsm,.xlsx,.xls" id="planFile"></label>
-    <div class="list-pick">${S.users.map(u=>`<button class="opt ${set.has(u.id)?'on':''}" data-id="${u.id}">${esc(u.n)}</button>`).join('')}</div>
+    <div class="list-pick">${S.users.map(u=>`<button class="opt ${set.has(u.id)?'on':''}" data-id="${u.id}">${esc(dn(u.n))}</button>`).join('')}</div>
     <div class="acts"><button class="btn primary" id="ok">決定</button></div>`;
   ov.classList.add('show');
   sh.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
@@ -1068,7 +1186,7 @@ async function importPlan(file){
   sh.innerHTML=`<h3>📅 ${P.y}年${P.m}月の予定表</h3>
     <div class="who">${P.people.length}名・延べ${visits}回（入浴の予定 ${baths}回）</div>
     <div class="hint" style="font-size:15px;line-height:1.7">${S.demo?'<b>サンプルの名前と記録は消えて、予定表の名前に入れ替わります。</b><br>':''}${add?`名簿にない${add}名を名簿に足します。<br>`:''}毎日の「本日の利用者」が予定表から自動で入ります。すでに記録がある日は、記録のある人も残します。</div>
-    <div class="list-pick" style="max-height:38vh;overflow:auto;margin-top:10px">${P.people.map(p=>`<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(p.n)} <small class="hint">${esc(p.lv)}</small></span><small class="hint">${p.days.length}回${p.bath.length?'・入浴'+p.bath.length:''}</small></div>`).join('')}</div>
+    <div class="list-pick" style="max-height:38vh;overflow:auto;margin-top:10px">${P.people.map(p=>`<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(dn(p.n))} <small class="hint">${esc(p.lv)}</small></span><small class="hint">${p.days.length}回${p.bath.length?'・入浴'+p.bath.length:''}</small></div>`).join('')}</div>
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">読み込む</button></div>`;
   ov.classList.add('show');
   document.getElementById('cancel').onclick=closeSheet;
@@ -1186,6 +1304,258 @@ function openSettings(){
   };
 }
 
+/* ===== 利用者一覧（名簿） ===== */
+let uq='';
+const nkey=t=>String(t||'').replace(/[\s　]/g,'');
+const nkey2=t=>nkey(t).replace(/^[（(]障[）)]/,'').replace(/様$/,'');
+function planCount(uid,ym){ return Object.keys(S.plan||{}).filter(d=>d.startsWith(ym)&&(S.plan[d]||[]).includes(uid)).length; }
+function shortDate(d){ if(!d) return ''; const t=new Date(d+'T00:00'); return `${t.getMonth()+1}/${t.getDate()}（${W[t.getDay()]}）`; }
+function userRows(){
+  const ym=dayStr().slice(0,7), q=nkey(uq);
+  const list=S.users.filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')).includes(q));
+  if(!list.length) return `<tr><td colspan="5" class="hint" style="text-align:center;padding:24px">${S.users.length?'見つかりませんでした。':'名簿がまだありません。「📄 PDFから読み込む」か「＋ 利用者を追加」で入れてください。'}</td></tr>`;
+  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td><b>${esc(dn(u.n))}</b></td><td>${esc(u.lv||'')}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td>${planCount(u.id,ym)||''}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
+}
+function viewUsers(){
+  const m=cur.getMonth()+1;
+  return banner()+`<div class="bar"><h2>利用者一覧</h2><span class="count">${S.users.length}名</span><div class="sp" style="flex:1"></div>
+    <label class="btn" style="cursor:pointer">📄 PDFから読み込む<input type="file" id="uPdf" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt" style="display:none"></label><button class="btn primary" data-act="uadd">＋ 利用者を追加</button></div>
+    <input class="tsearch" id="uq" placeholder="🔍 名前・介護度で探す" value="${esc(uq)}" style="margin-bottom:10px">
+    <div class="scrollx"><table class="ulist"><thead><tr><th>名前</th><th>介護度</th><th>注意事項</th><th>${m}月の利用予定</th><th>次回の利用日</th></tr></thead><tbody id="ulist">${userRows()}</tbody></table></div>
+    <div class="hint" style="margin-top:8px">名前をタップすると、介護度・注意事項を直したり、名簿から外したりできます。利用予定・次回の利用日は予定表から出ています。</div>`;
+}
+function openUserEdit(id){
+  const u=id?userById(id):null; const LV=['要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','事業対象者'];
+  sh.innerHTML=`<h3>${u?'👤 利用者の情報':'＋ 利用者を追加'}</h3>${u&&dn(u.n)!==u.n?`<div class="who">画面では「${esc(dn(u.n))}」と表示されます</div>`:''}
+    <div class="field"><label>名前</label><input class="tsearch" id="uN" value="${esc(u?u.n:'')}" placeholder="例：山田 花子"><div class="hint">予定表と同じ書き方にしてください（（障）が付く方は（障）のまま入れると、画面では（生活介護）と出ます）。</div></div>
+    <div class="field"><label>介護度</label>${opts('lv',LV,u?u.lv:'')}<input class="tsearch" id="uLv" value="${esc(u&&!LV.includes(u.lv)?u.lv||'':'')}" placeholder="ほかの区分はここに（例：区分3）" style="margin-top:6px"></div>
+    <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
+    <div class="acts">${u?'<button class="btn danger" id="del">名簿から外す</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+  ov.classList.add('show');
+  sh.querySelectorAll('.opts .opt').forEach(b=>b.onclick=()=>{ const was=b.classList.contains('on'); sh.querySelectorAll('.opts .opt').forEach(o=>o.classList.remove('on')); if(!was){ b.classList.add('on'); document.getElementById('uLv').value=''; } });
+  document.getElementById('cancel').onclick=closeSheet;
+  const done=m=>{ save(); closeSheet(); render(); toast(m); if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{}); };
+  if(u) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと外します（記録は残ります）';return;}
+    S.users=S.users.filter(x=>x.id!==u.id); done('名簿から外しました'); };
+  document.getElementById('ok').onclick=()=>{
+    const n=document.getElementById('uN').value.trim().replace(/[ 　]+/g,' '); if(!n){ toast('名前を入れてください'); return; }
+    const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim();
+    const dup=S.users.find(x=>x!==u&&nkey(x.n)===nkey(n)); if(dup){ toast('同じ名前の方がもう名簿にいます'); return; }
+    if(u){ Object.assign(u,{n,lv,warn}); done('保存しました'); }
+    else { S.users.push({id:nameId(n),n,lv,warn}); done(`${dn(n)} 様を名簿に追加しました`); }
+  };
+}
+
+/* ===== PDF・Excel を読む（PDFは pdf.js で文字と位置を取り出す） ===== */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+async function pdfPages(file){
+  if(!window.pdfjsLib) await loadScript(PDFJS+'build/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise;
+  const pages=[];
+  for(let i=1;i<=Math.min(doc.numPages,30);i++){
+    const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), tc=await pg.getTextContent();
+    const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{ const t=it.transform, h=Math.hypot(t[2],t[3])||10, [x,y]=vp.convertToViewportPoint(t[4],t[5]); return {s:it.str,x,y:y-h,w:Math.abs(it.width)||h*it.str.length,h}; });
+    pages.push(mergeCells(items));
+  }
+  return pages;
+}
+// 同じ行で近くにある文字をひとまとまり（セル）にする
+function mergeCells(items){
+  const its=items.slice().sort((a,b)=>a.y-b.y||a.x-b.x), lines=[];
+  its.forEach(it=>{ const ln=lines.find(l=>Math.abs(l.y-it.y)<Math.max(l.h,it.h)*0.5); if(ln){ ln.its.push(it); ln.h=Math.max(ln.h,it.h); } else lines.push({y:it.y,h:it.h,its:[it]}); });
+  const cells=[];
+  lines.sort((a,b)=>a.y-b.y).forEach(l=>{ let c=null; l.its.sort((a,b)=>a.x-b.x).forEach(it=>{
+    if(c&&it.x-(c.x+c.w)<l.h*0.6){ c.s+=(it.x-(c.x+c.w)>l.h*0.25&&/[\w　-鿿]$/.test(c.s)?' ':'')+it.s; c.w=Math.max(c.w,it.x+it.w-c.x); c.h=Math.max(c.h,it.h); }
+    else { c={s:it.s,x:it.x,y:l.y,w:it.w,h:it.h}; cells.push(c); } }); });
+  cells.forEach(c=>{ c.s=c.s.replace(/\s+/g,' ').trim(); c.cx=c.x+c.w/2; });
+  return cells.filter(c=>c.s);
+}
+function cellsToRows(cells){ const rows=[]; cells.forEach(c=>{ const r=rows.find(r=>Math.abs(r.y-c.y)<c.h*0.5); if(r) r.c.push(c); else rows.push({y:c.y,c:[c]}); });
+  return rows.sort((a,b)=>a.y-b.y).map(r=>r.c.sort((a,b)=>a.x-b.x).map(c=>c.s)); }
+async function sheetRows(file){
+  if(/\.txt$/i.test(file.name)) return (await file.text()).split(/\r?\n/).map(l=>{ l=l.trim(); if(/[\t,]/.test(l)) return l.split(/[\t,]/).map(s=>s.trim()); const i=l.search(/\s/); return i<0?[l]:[l.slice(0,i),l.slice(i+1).trim()]; });
+  if(!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}); const out=[];
+  wb.SheetNames.slice(0,5).forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:false}).forEach(r=>out.push(r.map(v=>String(v).trim()))));
+  return out;
+}
+const isPdf=f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+const zen2han=s=>String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+
+/* 名簿PDF：行ごとに「名前」と「介護度」らしい所を探す */
+const LV_RE=/(要介護|要支援)\s*[1-5]|事業対象者|区分\s*[1-6]|非該当/;
+const NG_RE=/氏名|名前|利用者|介護度|ふりがな|フリガナ|住所|電話|生年月日|性別|年齢|備考|担当|事業所|一覧|合計|ページ|作成|印刷|保険|番号|月日|曜日|予定|実績|サービス|デイ|通所|介護|支援|居宅|ケアマネ|看護/;
+const JA='\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}々〆ヶー';
+const NAME_RE=new RegExp(`([（(]障[）)])?\\s*([\\p{sc=Han}々ヶ][${JA}]{0,4})[\\s　]+([${JA}]{1,6})(?:\\s*様)?`,'u');
+function parseRoster(rows){
+  const out=[], seen=new Set();
+  rows.forEach(r=>{
+    const cells=r.map(c=>zen2han(String(c||'').trim())).filter(Boolean); if(!cells.length) return;
+    const line=cells.join('  '); const lvm=line.match(LV_RE); const lv=lvm?lvm[0].replace(/\s/g,''):'';
+    let name='';
+    for(let i=0;i<cells.length&&!name;i++){
+      let c=cells[i];
+      // 姓と名が別のセルになっている
+      if(new RegExp(`^[\\p{sc=Han}々ヶ]{1,4}$`,'u').test(c)&&cells[i+1]&&new RegExp(`^[${JA}]{1,6}$`,'u').test(cells[i+1])&&!NG_RE.test(c+cells[i+1])) c=c+' '+cells[i+1];
+      const m=c.match(NAME_RE); if(!m||NG_RE.test(m[2]+m[3])) continue;
+      if(c.replace(/\s/g,'').length>m[0].replace(/\s/g,'').length+12) continue;   // 長い文の一部は名前ではない
+      name=(m[1]?'（障）':'')+m[2]+' '+m[3];
+    }
+    if(!name||seen.has(nkey2(name))) return; seen.add(nkey2(name)); out.push({n:name,lv});
+  });
+  return out;
+}
+async function importUsersFile(file){
+  toast('読み込んでいます…'); let list=[];
+  try{
+    const rows=isPdf(file)?(await pdfPages(file)).flatMap(cellsToRows):await sheetRows(file);
+    if(!rows.length){ toast('文字が読み取れませんでした（写真やスキャンのPDFは読めません）'); return; }
+    list=parseRoster(rows);
+  }catch(e){ toast('⚠ ファイルを読み込めませんでした'); return; }
+  if(!list.length){ toast('名前が見つかりませんでした。「＋ 利用者を追加」から入れてください'); return; }
+  const fam=S.demo?[]:S.users;
+  const draw=()=>{ const lines=document.getElementById('rosTa').value.split('\n').map(l=>l.trim()).filter(Boolean);
+    const add=lines.filter(l=>!fam.some(u=>nkey2(u.n)===nkey2(l.split(/[,，\t]/)[0]))).length;
+    document.getElementById('rosMsg').textContent=`${lines.length}名（名簿にない方 ${add}名・すでにいる方 ${lines.length-add}名）`; };
+  sh.innerHTML=`<h3>📄 ${esc(file.name)} から読み込み</h3>
+    <div class="who" id="rosMsg"></div>
+    <div class="hint" style="font-size:15px;line-height:1.7">読み取った名前です。1行に1人「名前,介護度」。違う行は直すか消してから「名簿に入れる」を押してください。${S.demo?'<br><b>サンプルの名前は消えて、この名簿に入れ替わります。</b>':''}<br>名簿にいない方は足し、すでにいる方は介護度だけ新しくします（名簿から消す方はいません）。</div>
+    <textarea id="rosTa" style="min-height:260px;margin-top:8px">${esc(list.map(x=>x.n+(x.lv?','+x.lv:'')).join('\n'))}</textarea>
+    <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">名簿に入れる</button></div>`;
+  ov.classList.add('show'); draw();
+  document.getElementById('rosTa').oninput=draw;
+  document.getElementById('cancel').onclick=closeSheet;
+  document.getElementById('ok').onclick=()=>{
+    if(S.demo){ S.users=[]; S.entries=[]; S.renraku={}; S.att={}; S.demo=false; }
+    let add=0, upd=0;
+    document.getElementById('rosTa').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+      const [n0,lv0]=l.split(/[,，\t]/).map(s=>s.trim()); const n=(n0||'').replace(/[ 　]+/g,' '); if(!n) return; const lv=lv0||'';
+      const u=S.users.find(u=>nkey2(u.n)===nkey2(n));
+      if(u){ if(lv&&u.lv!==lv){ u.lv=lv; upd++; } } else { S.users.push({id:nameId(n),n,lv,warn:''}); add++; }
+    });
+    save(); closeSheet(); tab='users'; personId=null; render(); toast(`名簿に${add}名を足しました${upd?`・${upd}名の介護度を直しました`:''}`);
+    if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{});
+  };
+}
+
+/* ===== 月間カレンダー（レク予定・献立） ===== */
+let calDraft=null;
+function ymShift(ym,n){ const [y,m]=ym.split('-').map(Number), t=new Date(y,m-1+n,1); return ymOf(t.getFullYear(),t.getMonth()+1); }
+function openCal(type,ym){
+  ym=ym||dayStr().slice(0,7);
+  const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), isRec=type==='rec';
+  if(!(calDraft&&calDraft.type===type&&calDraft.ym===ym)) calDraft={type,ym,v:{...((S.cal||{})[type+'-'+ym]||{})},dirty:false};
+  const v=calDraft.v;
+  sh.innerHTML=`<h3>📅 ${y}年${m}月の${isRec?'レク予定':'献立'}</h3>
+    <div class="rbtns" style="align-items:center;flex-wrap:wrap"><button class="btn ghost" id="calPrev">‹ 前の月</button><button class="btn ghost" id="calNext">次の月 ›</button>
+      <label class="btn" style="cursor:pointer">📄 PDF・Excelから読み込む<input type="file" id="calFile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt" style="display:none"></label>
+      ${isRec?'<button class="btn ghost" id="calCopy">前の月と同じ曜日で入れる</button>':''}</div>
+    <div class="hint" style="margin:8px 0;font-size:15px;line-height:1.6">${isRec?'毎月のレク予定表（カレンダー）を読み込むと、日ごとのレクが入ります。読み込んだレクの名前は「レクのテンプレート」に貯まり、記録のときにボタンで選べます。一括入力の「レク」で14:30を押すと、その日のレクで記録されます。':'毎月の献立表（カレンダー）を読み込むと、日ごとの献立が入り、食事の記録・一括入力・連絡帳に出ます。'}読み込んだ後は、違う所を直してから「保存」を押してください。</div>
+    ${isRec?`<div class="hint">日付の欄を押してから下のボタンを押すと、その日に入ります。</div><div class="chipbtns" id="calChips">${recItems().map(x=>`<button type="button" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+    <div class="calgrid">${Array.from({length:n},(_,i)=>{ const d=i+1, w=new Date(y,m-1,d).getDay(); return `<div class="cd ${w===0?'su':w===6?'sa':''}">${m}/${d}（${W[w]}）</div><input data-d="${d}" value="${esc(v[d]||'')}" placeholder="${w===0?'（休み）':''}">`; }).join('')}</div>
+    <div class="acts"><button class="btn ghost" id="calClear">全部消す</button><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+  ov.classList.add('show');
+  let last=null;
+  const fill=(map,over)=>{ Object.keys(map).forEach(d=>{ if(+d<1||+d>n) return; if(over||!v[d]) v[d]=map[d]; }); calDraft.dirty=true; openCal(type,ym); };
+  sh.querySelectorAll('.calgrid input').forEach(i=>{ i.onfocus=()=>last=i; i.oninput=()=>{ v[i.dataset.d]=i.value; calDraft.dirty=true; }; });
+  sh.querySelectorAll('#calChips button').forEach(b=>b.onclick=()=>{ const i=last||sh.querySelector('.calgrid input'); const t=i.value.trim();
+    i.value=t&&!t.split('・').includes(b.dataset.v)?t+'・'+b.dataset.v:b.dataset.v; v[i.dataset.d]=i.value; calDraft.dirty=true; i.focus(); });
+  const go=k=>{ if(calDraft.dirty&&!sh.dataset.sure){ sh.dataset.sure=1; toast('保存していない変更があります。もう一度押すと月を変えます'); return; } delete sh.dataset.sure; calDraft=null; openCal(type,ymShift(ym,k)); };
+  document.getElementById('calPrev').onclick=()=>go(-1); document.getElementById('calNext').onclick=()=>go(1);
+  if(isRec) document.getElementById('calCopy').onclick=()=>{
+    const pm=ymShift(ym,-1), pv=(S.cal||{})['rec-'+pm]||{}, [py,pmm]=pm.split('-').map(Number), map={};
+    if(!Object.keys(pv).length){ toast('前の月のレク予定がありません'); return; }
+    for(let d=1;d<=n;d++){ const w=new Date(y,m-1,d).getDay(), k=Math.ceil(d/7);   // 第k○曜日 → 前の月の第k○曜日
+      for(let pd=1;pd<=31;pd++){ const t=new Date(py,pmm-1,pd); if(t.getMonth()!==pmm-1) break; if(t.getDay()===w&&Math.ceil(pd/7)===k){ if(pv[pd]) map[d]=pv[pd]; break; } } }
+    fill(map,false); toast('前の月の同じ曜日のレクを、空いている日に入れました');
+  };
+  document.getElementById('calFile').onchange=async e=>{
+    const f=e.target.files[0]; e.target.value=''; if(!f) return; toast('読み込んでいます…');
+    let r; try{ r=await parseCalFile(f); }catch(err){ toast('⚠ ファイルを読み込めませんでした'); return; }
+    if(!r||!Object.keys(r.days).length){ toast('日付と内容が見つかりませんでした（写真やスキャンのPDFは読めません）。手で入れてください'); return; }
+    let tym=ym; if(r.m){ const ry=r.y||(r.m<m-6?y+1:r.m>m+6?y-1:y); tym=ymOf(ry,r.m); }
+    if(tym!==ym){ calDraft={type,ym:tym,v:{...((S.cal||{})[type+'-'+tym]||{})},dirty:true}; }
+    calDraft.dirty=true; Object.keys(r.days).forEach(d=>calDraft.v[d]=r.days[d]);
+    openCal(type,tym); toast(`${+tym.slice(5)}月の${Object.keys(r.days).length}日分を読み込みました。確かめて「保存」を押してください`);
+  };
+  document.getElementById('calClear').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと全部消します';return;} for(let d=1;d<=n;d++) v[d]=''; calDraft.dirty=true; openCal(type,ym); };
+  document.getElementById('cancel').onclick=()=>{ calDraft=null; closeSheet(); };
+  document.getElementById('ok').onclick=()=>{
+    for(let d=1;d<=n;d++) setCal(type,`${ym}-${String(d).padStart(2,'0')}`,v[d]||'');
+    const added=isRec?addRecTpl(Object.values(v)):0;
+    // 一括入力で入れたレク記録（内容を手で直していないもの）は、その日の新しいレクにそろえる
+    if(isRec) S.entries.forEach(e=>{ if(e.kind==='rec'&&e.data.auto&&e.d.startsWith(ym)){ const t=calOf('rec',e.d); if(t) e.data.what=t; } });
+    calDraft=null; save(); closeSheet(); render(); toast(`${m}月の${isRec?'レク予定':'献立'}を保存しました${added?`（レクのテンプレートに${added}件追加）`:''}`);
+  };
+}
+/* カレンダーのファイルから {y, m, days:{日:内容}} を作る */
+const DAY_RE=/^([1-9]|[12]\d|3[01])\s*(?:日)?\s*(?:[（(]\s*[月火水木金土日]\s*(?:・?祝)?\s*[）)])?(?:\s+(.*))?$/;
+const SKIP_RE=/^[（(]?[月火水木金土日][）)]?$|^(?:曜日|祝日?|休み?|お休み)$/;
+function ymFromText(txt){ txt=zen2han(txt); let m=txt.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/); if(m) return {y:+m[1],m:+m[2]};
+  m=txt.match(/令和\s*(\d+)\s*年\s*(\d{1,2})\s*月/); if(m) return {y:2018+ +m[1],m:+m[2]};
+  m=txt.match(/(?:^|[^\d])(\d{1,2})\s*月/); if(m&&+m[1]>=1&&+m[1]<=12) return {y:0,m:+m[1]}; return {y:0,m:0}; }
+// 読む順（上から下、左から右）に 1,2,3… と並ぶ日付だけを日付として使う
+function pickAnchors(cands){
+  const out=[]; let p=-1;
+  for(let d=1;d<=31;d++){ const i=cands.findIndex((c,j)=>j>p&&c.day===d); if(i<0){ if(d>=28) break; continue; } out.push(cands[i]); p=i; }
+  return out;
+}
+async function parseCalFile(file){
+  if(isPdf(file)){
+    let best=null;
+    for(const cells of await pdfPages(file)){ const r=calFromCells(cells); if(r&&(!best||Object.keys(r.days).length>Object.keys(best.days).length)) best=r; }
+    return best;
+  }
+  return calFromRows(await sheetRows(file));
+}
+function joinParts(a){ return a.map(s=>s.trim()).filter(s=>s&&!SKIP_RE.test(s)).join('・').replace(/・{2,}/g,'・'); }
+function calFromCells(cells){
+  const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s.length?s[s.length>>1]:0; };
+  const H=med(cells.map(c=>c.h))||10;
+  const sorted=cells.slice().sort((a,b)=>Math.abs(a.y-b.y)<H*0.5?a.x-b.x:a.y-b.y);
+  const cands=[]; sorted.forEach(c=>{ const m=zen2han(c.s).match(DAY_RE); if(m) cands.push({...c,day:+m[1],rest:m[2]||'',src:c}); });
+  const an=pickAnchors(cands); if(an.length<7) return null;
+  const ym=ymFromText(cells.filter(c=>c.y<an[0].y+H).map(c=>c.s).join(' '));
+  // 行（週）と列（曜日）
+  const rowsY=[]; an.slice().sort((a,b)=>a.y-b.y).forEach(a=>{ const r=rowsY.find(r=>Math.abs(r-a.y)<H*1.2); if(r===undefined) rowsY.push(a.y); });
+  rowsY.sort((a,b)=>a-b);
+  const colsX=[]; an.slice().sort((a,b)=>a.x-b.x).forEach(a=>{ const c=colsX.find(c=>Math.abs(c.x-a.x)<H*1.5); if(c){ c.n++; } else colsX.push({x:a.x,n:1}); });
+  const cx=colsX.map(c=>c.x).sort((a,b)=>a-b);
+  const rowOf=y=>{ let r=-1; rowsY.forEach((ry,i)=>{ if(ry-H*0.6<=y) r=i; }); return r; };
+  const anAt={}; an.forEach(a=>{ anAt[rowOf(a.y)+'|'+(cx.length>1?cx.findIndex(x=>Math.abs(x-a.x)<H*1.5):0)]=a; });
+  const days={}; const parts={}; an.forEach(a=>{ parts[a.day]=a.rest?[a.rest]:[]; });
+  const anSrc=new Set(an.map(a=>a.src)), content=cells.filter(c=>!anSrc.has(c)&&c.y>=rowsY[0]-H*0.3);
+  let colOf;
+  if(cx.length<=1){ colOf=()=>0; }   // 1列に日付が並ぶ（一覧の形）
+  else {
+    const cw=med(cx.slice(1).map((x,i)=>x-cx[i]));
+    // 日付の数字がマスの左上・まん中・右上のどこにあるかを、中身の位置から決める
+    let bo=0, bs=Infinity;
+    for(let k=-5;k<=5;k++){ const o=k*cw/10; let sc=0; content.forEach(c=>{ if(c.cx<cx[0]-cw||c.cx>cx[cx.length-1]+cw) return; sc+=Math.min(...cx.map(x=>Math.abs(c.cx-(x+o)))); }); if(sc<bs){ bs=sc; bo=o; } }
+    colOf=c=>{ if(c.cx<cx[0]+bo-cw*0.6||c.cx>cx[cx.length-1]+bo+cw*0.6) return -1; let bi=0; cx.forEach((x,i)=>{ if(Math.abs(c.cx-(x+bo))<Math.abs(c.cx-(cx[bi]+bo))) bi=i; }); return bi; };
+  }
+  content.forEach(c=>{ const r=rowOf(c.y), k=colOf(c); if(r<0||k<0) return; const a=anAt[r+'|'+k]; if(!a) return; parts[a.day].push(c.s); });
+  Object.keys(parts).forEach(d=>{ const t=joinParts(parts[d]); if(t) days[d]=t; });
+  return {y:ym.y,m:ym.m,days};
+}
+function calFromRows(rows){
+  const cands=[];
+  rows.forEach((r,ri)=>r.forEach((v,ci)=>{ const s=zen2han(v); let m=s.match(DAY_RE), day=0, rest='';
+    if(m){ day=+m[1]; rest=m[2]||''; } else if((m=s.match(/^(?:\d{4}[\/\-])?(\d{1,2})[\/\-](\d{1,2})(?:\s*[（(].[）)])?(?:\s+(.*))?$/))){ day=+m[2]; rest=m[3]||''; }
+    if(day>=1&&day<=31) cands.push({r:ri,c:ci,day,rest}); }));
+  const an=pickAnchors(cands); if(an.length<7) return null;
+  const ym=ymFromText(rows.slice(0,an[0].r+1).flat().join(' '));
+  const cols=[...new Set(an.map(a=>a.c))].sort((a,b)=>a-b), anRows=[...new Set(an.map(a=>a.r))].sort((a,b)=>a-b);
+  const isAn=new Set(an.map(a=>a.r+'|'+a.c)), days={};
+  an.forEach(a=>{ const p=a.rest?[a.rest]:[];
+    if(cols.length===1){ (rows[a.r]||[]).forEach((v,ci)=>{ if(ci>a.c) p.push(v); }); const nr=anRows.find(r=>r>a.r)??rows.length; for(let r=a.r+1;r<nr;r++) (rows[r]||[]).forEach((v,ci)=>{ if(ci>=a.c) p.push(v); }); }
+    else { const nc=cols.find(c=>c>a.c)??a.c+Math.max(1,cols[1]-cols[0]), nr=anRows.find(r=>r>a.r)??Math.min(rows.length,a.r+8);
+      for(let r=a.r;r<nr;r++) for(let c=a.c;c<nc;c++){ if(isAn.has(r+'|'+c)) continue; const v=(rows[r]||[])[c]; if(v) p.push(v); } }
+    const t=joinParts(p.map(String)); if(t) days[a.day]=t; });
+  return {y:ym.y,m:ym.m,days};
+}
+
 /* ===== テンプレート選択 ===== */
 function appendText(ta,t){ const v=ta.value.replace(/\s+$/,''); ta.value = v ? v+(/[。！？\n]$/.test(v)?'':'。')+(ta.dataset.nl?'\n':'')+t : t; ta.dispatchEvent(new Event('input')); }
 function allTpl(){ const my=(S.myTpl||[]); return (my.length?[{c:'マイテンプレート',k:[],t:my}]:[]).concat(TPL); }
@@ -1221,7 +1591,8 @@ function renrakuStatus(uid){ const r=getR(uid); if(!r||(!r.msg&&!(r.photos||[]).
 function daySummary(uid){
   const es=entriesOf(uid); const v=es.filter(e=>e.kind==='vital').pop(); const meal=es.find(e=>e.kind==='meal'); const bath=es.find(e=>e.kind==='bath');
   const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0); const tc=es.filter(e=>e.kind==='toilet').length;
-  return {v:v&&v.data, meal:meal&&meal.data, bath:bath&&bath.data, ml, tc, train:es.some(e=>e.kind==='train'), notes:es.filter(e=>e.kind==='note').map(e=>e.data.text)};
+  const rec=es.find(e=>e.kind==='rec'&&e.data.join!=='不参加');
+  return {v:v&&v.data, meal:meal&&meal.data, bath:bath&&bath.data, ml, tc, train:es.some(e=>e.kind==='train'), rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text)};
 }
 function draftFor(uid){
   const x=daySummary(uid); const p=[];
@@ -1229,6 +1600,7 @@ function draftFor(uid){
   if(x.bath){ p.push(x.bath.how==='中止'?'本日の入浴はお休みしました。':`お風呂は${x.bath.how}で入られました。`); }
   if(x.meal){ const m=+x.meal.main, s=+x.meal.side; p.push(m>=8&&s>=8?'昼食はほぼ全部召し上がりました。':`昼食は主食${x.meal.main||'-'}割、おかず${x.meal.side||'-'}割${x.meal.soup?`、汁物${x.meal.soup}割`:''}召し上がりました。`); }
   if(x.train) p.push('機能訓練にも取り組まれました。');
+  if(x.rec) p.push(x.rec.what?(x.rec.join==='見学'?`レクリエーションの「${x.rec.what}」を見学されました。`:`レクリエーションでは「${x.rec.what}」に参加されました。`):'レクリエーションに参加されました。');
   x.notes.forEach(n=>p.push(n));
   if(!p.length) p.push('今日も元気にお過ごしになりました。');
   p.push('次回のご利用をお待ちしております。');
@@ -1240,12 +1612,12 @@ function viewRenrakuList(){
   let h=banner()+`<div class="bar"><h2>連絡帳</h2><span class="count">完成 ${n} / ${ids.length}名</span><div class="sp" style="flex:1"></div><button class="btn" data-act="lineImport">📥 LINEの写真を取り込む</button><button class="btn primary" data-act="prBookAll" ${n?'':'disabled'}>🖨 完成分をまとめて印刷・PDF</button></div>`;
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
   h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0];
-    return `<button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(u.n)}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button>`}).join('')+'</div>';
+    return `<button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button>`}).join('')+'</div>';
   return h;
 }
 function viewRenrakuEdit(uid){
   const u=userById(uid); S.renraku=S.renraku||{}; const r=getR(uid)||{msg:'',photos:[],family:'',done:false};
-  return `<div class="phead noprint"><button class="back" data-act="rback">‹ 連絡帳一覧へ</button><h2>${esc(u.n)} 様の連絡帳</h2><span id="rst">${renrakuStatus(uid)}</span></div>
+  return `<div class="phead noprint"><button class="back" data-act="rback">‹ 連絡帳一覧へ</button><h2>${esc(dn(u.n))} 様の連絡帳</h2><span id="rst">${renrakuStatus(uid)}</span></div>
   <div class="redit"><div class="panel noprint">
     <div class="field" style="margin-top:0"><label>今日のご様子（ご家族へ）</label>
       <textarea id="rmsg" data-nl="1" style="min-height:170px" placeholder="「今日の記録から下書き」を押すと、バイタル・食事・入浴などから文章を作ります">${esc(r.msg)}</textarea>
@@ -1263,12 +1635,14 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgYAAACWCAYAAAClxkDKAA
 function bookHTML(uid){
   const u=userById(uid); const r=getR(uid)||{}; const x=daySummary(uid);
   const vt=x.v?[x.v.t&&`体温 ${esc(x.v.t)}℃`,x.v.sys&&`血圧 ${esc(x.v.sys)}/${esc(x.v.dia)}`,x.v.p&&`脈拍 ${esc(x.v.p)}`].filter(Boolean).join('　'):'—';
-  return `<div class="book"><div class="bhead"><h4>連絡帳</h4></div><div class="bt"><b>${esc(u.n)} 様</b><div class="bdate"><img class="blogo" src="${LOGO}" alt="デイサービスシャイン"><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div></div>
+  return `<div class="book"><div class="bhead"><h4>連絡帳</h4></div><div class="bt"><b>${esc(dn(u.n))} 様</b><div class="bdate"><img class="blogo" src="${LOGO}" alt="デイサービスシャイン"><span>${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）</span></div></div>
     <table><tr><td>健康チェック</td><td>${vt}</td></tr>
-    <tr><td>お食事</td><td>${x.meal?`主食 ${esc(x.meal.main||'-')}割　おかず ${esc(x.meal.side||'-')}割`+(x.meal.soup?`　汁物 ${esc(x.meal.soup)}割`:''):'—'}</td></tr>
+    <tr><td>お食事</td><td>${calOf('menu')?`<div style="font-size:13px;color:#8a7a62">献立：${esc(calOf('menu'))}</div>`:''}${x.meal?`主食 ${esc(x.meal.main||'-')}割　おかず ${esc(x.meal.side||'-')}割`+(x.meal.soup?`　汁物 ${esc(x.meal.soup)}割`:''):'—'}</td></tr>
     <tr><td>お風呂</td><td>${x.bath?esc(x.bath.how):'—'}</td></tr>
     <tr><td>水分</td><td>${x.ml?x.ml+' ml':'—'}</td></tr>
-    <tr><td>お手洗い</td><td>${x.tc?x.tc+' 回':'—'}</td></tr></table>
+    <tr><td>お手洗い</td><td>${x.tc?x.tc+' 回':'—'}</td></tr>
+    ${calOf('rec')||x.rec?`<tr><td>レク</td><td>${esc(x.rec&&x.rec.what||calOf('rec'))}${x.rec&&x.rec.join?`（${esc(x.rec.join)}）`:''}</td></tr>`:''}</table>
+    ${(()=>{ const es=entriesOf(uid); if(!es.length) return ''; return `<div class="sub">本日の記録</div><table class="brec">`+es.map(e=>`<tr><td>${e.time}</td><td class="bk">${KINDS[e.kind].n}</td><td>${describe(e)}</td></tr>`).join('')+'</table>'+(feeText(uid)?`<div style="font-size:13px;margin:-6px 0 8px"><b>諸費用</b>　${esc(feeText(uid))}</div>`:''); })()}
     <div class="sub">今日のご様子</div><div class="msg">${esc(r.msg||'')}</div>
     ${(r.photos||[]).length?`<div class="sub">今日の一枚</div><div class="bph">${r.photos.map(p=>`<img ${phAttr(p)} alt="">`).join('')}</div>`:''}
     <div class="next">次回のご利用日：<b>${nextVisitText(uid)}</b></div>
@@ -1323,7 +1697,7 @@ function dateJPof(d){ const t=new Date(d+'T00:00'); return `${t.getFullYear()}�
 function recordPage(uid,d=dayStr()){
   const u=userById(uid); const es=entriesOf(uid,d);
   return `<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${dateJPof(d)}</div></div>
-  <div class="who2"><b>${esc(u.n)} 様</b><span>${esc(u.lv||'')}</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
+  <div class="who2"><b>${esc(dn(u.n))} 様</b><span>${esc(u.lv||'')}</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
   (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describe(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
   `</tbody></table>${feeText(uid,d)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid,d))}</div>`:''}</div>`;
@@ -1342,7 +1716,7 @@ function monthPages(uid,ym){
   for(let i=0;i<rows.length;i+=PER) pages.push(rows.slice(i,i+PER));
   if(!pages.length) pages.push([]);
   return pages.map((r,pi)=>`<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${y}年${m}月分${pages.length>1?`（${pi+1}/${pages.length}枚目）`:''}</div></div>
-  <div class="who2"><b>${esc(u.n)} 様</b><span>${esc(u.lv||'')}</span><span>利用 ${visits}日</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
+  <div class="who2"><b>${esc(dn(u.n))} 様</b><span>${esc(u.lv||'')}</span><span>利用 ${visits}日</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>日付</th><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>${r.join('')||'<tr><td colspan="5">記録なし</td></tr>'}</tbody></table>
   ${pi===pages.length-1?`${yen?`<div style="margin-top:8px;font-size:12px"><b>諸費用（${m}月合計）</b>　${yen}円</div>`:''}`:''}</div>`).join('');
 }
@@ -1361,7 +1735,7 @@ async function openPdfPicker(){
       <div class="hint">ちがう日・月にするときは、いったん閉じて画面上の ← → で日付を変えてください。</div></div>
     <div class="field"><label>② だれの記録？</label>
       <div class="rbtns"><button class="opt ${pdfWho==='all'?'on':''}" data-who="all">全員（${withRec.length}名）</button></div>
-      <div class="list-pick" style="max-height:34vh;overflow:auto;margin-top:8px">${withRec.map(u=>`<button class="opt ${pdfWho===u.id?'on':''}" data-who="${u.id}">${esc(u.n)}</button>`).join('')||'<div class="hint">この期間の記録はまだありません。</div>'}</div></div>
+      <div class="list-pick" style="max-height:34vh;overflow:auto;margin-top:8px">${withRec.map(u=>`<button class="opt ${pdfWho===u.id?'on':''}" data-who="${u.id}">${esc(dn(u.n))}</button>`).join('')||'<div class="hint">この期間の記録はまだありません。</div>'}</div></div>
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok" ${withRec.length?'':'disabled'}>③ PDFを作る</button></div>`;
   ov.classList.add('show');
   sh.querySelectorAll('[data-span]').forEach(b=>b.onclick=()=>{ pdfSpan=b.dataset.span; openPdfPicker(); });
