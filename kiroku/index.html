@@ -1366,7 +1366,7 @@ async function pdfPages(file){
   for(let i=1;i<=Math.min(doc.numPages,30);i++){
     const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), tc=await pg.getTextContent();
     const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{ const t=it.transform, h=Math.hypot(t[2],t[3])||10, [x,y]=vp.convertToViewportPoint(t[4],t[5]); return {s:it.str,x,y:y-h,w:Math.abs(it.width)||h*it.str.length,h}; });
-    pages.push(mergeCells(items));
+    const mc=mergeCells(items); mc.raw=items; mc.W=vp.width; mc.H=vp.height; mc.pageNo=i; pages.push(mc);
   }
   return pages;
 }
@@ -1485,6 +1485,7 @@ function openCal(type,ym){
   document.getElementById('calFile').onchange=async e=>{
     const f=e.target.files[0]; e.target.value=''; if(!f) return; toast('読み込んでいます…');
     if(isImg(f)){ openCalImage(type,ym,f); return; }
+    if(isPdf(f)){ openCalPdf(type,ym,f); return; }
     let r; try{ r=await parseCalFile(f); }catch(err){ if(isPdf(f)){ openCalImage(type,ym,f); return; } toast('⚠ ファイルを読み込めませんでした'); return; }
     if(!r||Object.keys(r.days).length<3){ if(isPdf(f)){ toast('このPDFは文字を取り出せないので、写真として読み込みます'); openCalImage(type,ym,f); return; } toast('日付と内容が見つかりませんでした。手で入れてください'); return; }
     let tym=ym; if(r.m){ const ry=r.y||(r.m<m-6?y+1:r.m>m+6?y-1:y); tym=ymOf(ry,r.m); }
@@ -1506,10 +1507,10 @@ function openCal(type,ym){
 }
 /* ===== 写真・画像のPDFから読む：枠を日付のマスに合わせ、マスごとにGoogleの文字認識で読む ===== */
 let CI=null;
-async function fileToCanvas(file){
+async function fileToCanvas(file,pageNo=1){
   const MAX=2400; let src, w, h;
   if(isPdf(file)){
-    const doc=await pdfDoc(file), pg=await doc.getPage(1), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(4,MAX/Math.max(v1.width,v1.height))});
+    const doc=await pdfDoc(file), pg=await doc.getPage(pageNo), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(4,MAX/Math.max(v1.width,v1.height))});
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:vp}).promise; return c;
   }
@@ -1521,11 +1522,48 @@ async function fileToCanvas(file){
   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height); return c;
 }
 function ciLayout(){ const [y,m]=CI.ym.split('-').map(Number), n=new Date(y,m,0).getDate(), fw=new Date(y,m-1,1).getDay(), c1=CI.start?(fw+6)%7:fw; return {y,m,n,c1}; }
-async function openCalImage(type,ym,file){
-  if(!synced()){ toast('写真から読むのは、管理アプリにつないでいるときだけ使えます（⚙設定）'); return; }
-  let cv; try{ cv=await fileToCanvas(file); }catch(e){ toast('⚠ この画像は開けませんでした。JPEGかPDFで試してください'); return; }
-  CI={type,ym,cv,url:cv.toDataURL('image/jpeg',0.85),box:{x0:.05,y0:.25,x1:.95,y1:.95},start:0,weeks:0};
-  const L=ciLayout(); CI.weeks=Math.ceil((L.c1+L.n)/7); drawCalImage();
+async function openCalImage(type,ym,file,txt){
+  if(!txt&&!synced()){ toast('写真から読むのは、管理アプリにつないでいるときだけ使えます（⚙設定）'); return; }
+  let cv; try{ cv=await fileToCanvas(file,txt?txt.pageNo:1); }catch(e){ toast('⚠ この画像は開けませんでした。JPEGかPDFで試してください'); return; }
+  CI={type,ym,cv,txt,url:cv.toDataURL('image/jpeg',0.85),box:{x0:.05,y0:.25,x1:.95,y1:.95},start:0,weeks:0};
+  if(txt&&txt.prefit){ CI.start=txt.prefit.start; CI.box=txt.prefit.box; }
+  const L=ciLayout(); CI.weeks=txt&&txt.prefit&&txt.prefit.weeks||Math.ceil((L.c1+L.n)/7); drawCalImage();
+}
+/* 文字の入ったPDF：日付の位置から枠を自動で合わせておき、確かめてもらってからマスごとに文字を分ける（ほかの日と混ざらない） */
+async function openCalPdf(type,ym,file){
+  let pages; try{ pages=await pdfPages(file); }catch(e){ toast('⚠ PDFを読み込めませんでした'); return; }
+  let best=null, bp=null;
+  pages.forEach(cells=>{ const r=calFromCells(cells); if(r&&(!best||r.an.length>best.an.length)){ best=r; bp=cells; } });
+  if(!best){ if(!pages.some(c=>c.raw&&c.raw.length>20)) toast('このPDFは文字を取り出せないので、写真として読み込みます'); openCalImage(type,ym,file); return; }
+  let tym=ym; if(best.m){ const [y,m]=ym.split('-').map(Number), ry=best.y||(best.m<m-6?y+1:best.m>m+6?y-1:y); tym=ymOf(ry,best.m); }
+  openCalImage(type,tym,file,{raw:bp.raw,W:bp.W,H:bp.H,pageNo:bp.pageNo,prefit:calPrefit(best,bp,tym)});
+}
+function calPrefit(r,pg,ym){
+  if(!r.cw||r.cx.length<5) return null;
+  const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), fw=new Date(y,m-1,1).getDay();
+  const a1=r.an.find(a=>a.day===1)||r.an[0], k=r.cx.findIndex(x=>Math.abs(x-a1.x)<r.cw*0.5), d1col=(k-(a1.day-1)%7+70)%7;
+  const start=d1col===(fw+6)%7&&d1col!==fw?1:0, c1=start?(fw+6)%7:fw, weeks=Math.ceil((c1+n)/7);
+  const ry=r.rowsY.slice().sort((a,b)=>a-b), rh=ry.length>1?(ry[ry.length-1]-ry[0])/(ry.length-1):r.cw*0.8;
+  const H=Math.max(...r.an.map(a=>a.h)), x0=r.cx[0]+r.bo-r.cw/2, top=ry[0]-H*0.25;
+  const cl=v=>Math.max(0,Math.min(1,v));
+  return {start,weeks,box:{x0:cl(x0/pg.W),y0:cl(top/pg.H),x1:cl((x0+7*r.cw)/pg.W),y1:cl((top+weeks*rh)/pg.H)}};
+}
+function cleanCell(d,lines){
+  let ls=lines.map(l=>zen2han(l).replace(/[*_|｜]/g,'').replace(/定休日/g,'').trim()).filter(Boolean);
+  if(ls[0]) ls[0]=ls[0].replace(new RegExp('^'+d+'(?!\\d)(?:\\s*日(?![曜本]))?\\s*'),'').trim();
+  return ls.filter(l=>l&&!SKIP_RE.test(l)&&!/^\d{1,2}$/.test(l));
+}
+// 枠の中の文字を、文字のまん中がどのマスにあるかで分ける（1つの文字のかたまりは必ず1つの日にだけ入る）
+function textCells(){
+  const {txt,box}=CI, L=ciLayout(), by={}, days={}, parts={};
+  txt.raw.forEach(it=>{ const fx=(it.x+it.w/2)/txt.W, fy=(it.y+it.h/2)/txt.H;
+    const c=Math.floor((fx-box.x0)/(box.x1-box.x0)*7), r=Math.floor((fy-box.y0)/(box.y1-box.y0)*CI.weeks);
+    if(c<0||c>6||r<0||r>=CI.weeks) return; const d=r*7+c-L.c1+1; if(d<1||d>L.n) return; (by[d]=by[d]||[]).push(it); });
+  Object.keys(by).forEach(d=>{ const its=by[d].sort((a,b)=>a.y-b.y||a.x-b.x), lines=[];
+    its.forEach(it=>{ const ln=lines.find(l=>Math.abs(l.y-it.y)<Math.max(l.h,it.h)*0.5); if(ln){ ln.its.push(it); ln.h=Math.max(ln.h,it.h); } else lines.push({y:it.y,h:it.h,its:[it]}); });
+    const ls=lines.sort((a,b)=>a.y-b.y).map(l=>{ let t='', e=null; l.its.sort((a,b)=>a.x-b.x).forEach(it=>{ t+=(e!==null&&it.x-e>l.h*0.3?' ':'')+it.s; e=it.x+it.w; }); return t.replace(/\s+/g,' ').trim(); });
+    parts[d]=cleanCell(+d,ls); const t=parts[d].join(' ').trim(); if(t) days[d]=t; });
+  return {days,parts};
 }
 function drawCalImage(){
   const {type}=CI, L=ciLayout(), isRec=type==='rec';
@@ -1534,7 +1572,7 @@ function drawCalImage(){
   let labels=''; for(let r=0;r<CI.weeks;r++) for(let c=0;c<7;c++){ const d=r*7+c-L.c1+1; if(d>=1&&d<=L.n) labels+=`<span class="cil" style="left:${c/7*100}%;top:${r/CI.weeks*100}%">${d}</span>`; }
   let lines=''; for(let c=1;c<7;c++) lines+=`<i class="civ" style="left:${c/7*100}%"></i>`; for(let r=1;r<CI.weeks;r++) lines+=`<i class="cih" style="top:${r/CI.weeks*100}%"></i>`;
   const b=CI.box;
-  sh.innerHTML=`<h3>📷 写真から読み込む（${L.m}月の${isRec?'レク予定':'献立'}）</h3>
+  sh.innerHTML=`<h3>${CI.txt?'📄 PDFから読み込む':'📷 写真から読み込む'}（${L.m}月の${isRec?'レク予定':'献立'}）</h3>
     <div class="hint" style="font-size:15px;line-height:1.7">① 青い枠を、<b>日付のマス全体</b>に合わせます（上の「日・月・火…」の行は入れません）。四すみの<b>●</b>を指で動かします。<br>② 青い線がマスの区切りと合い、小さな数字が本当の日付のマスに乗ったら「読み込む」を押します。</div>
     <div class="rbtns" style="align-items:center">週の数 ${[4,5,6].map(k=>`<button class="mini ${CI.weeks===k?'on':''}" data-ciw="${k}">${k}</button>`).join('')}
       <span style="width:14px"></span>いちばん左の列 ${[['日曜',0],['月曜',1]].map(([t,v])=>`<button class="mini ${CI.start===v?'on':''}" data-cis="${v}">${t}</button>`).join('')}
@@ -1544,6 +1582,7 @@ function drawCalImage(){
         <b class="cih0" data-h="tl" style="left:0;top:0"></b><b class="cih0" data-h="tr" style="left:100%;top:0"></b><b class="cih0" data-h="bl" style="left:0;top:100%"></b><b class="cih0" data-h="br" style="left:100%;top:100%"></b></div></div>
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">この枠で読み込む</button></div>`;
   ov.classList.add('show');
+  if(CI.txt&&CI.txt.prefit) toast('日付のマスに枠を合わせました。ずれていたら●で直してください');
   sh.querySelectorAll('[data-ciw]').forEach(x=>x.onclick=()=>{ CI.weeks=+x.dataset.ciw; drawCalImage(); });
   sh.querySelectorAll('[data-cis]').forEach(x=>x.onclick=()=>{ CI.start=+x.dataset.cis; CI.weeks=0; drawCalImage(); });
   const wrap=document.getElementById('ciw'), box=document.getElementById('cib');
@@ -1556,8 +1595,19 @@ function drawCalImage(){
   document.getElementById('cancel').onclick=()=>{ CI=null; openCal(type,calDraft?calDraft.ym:undefined); };
   document.getElementById('ok').onclick=ciRead;
 }
+function ciApply(r,L){
+  const {type,ym}=CI, days=r.days, mn=applyMenuSplit(r,type);
+  if(!Object.keys(days).length&&!Object.keys(mn).length) return false;
+  if(!(calDraft&&calDraft.type===type&&calDraft.ym===ym)) calDraft={type,ym,v:{...((S.cal||{})[type+'-'+ym]||{})},dirty:false};
+  calDraft.menu={...(calDraft.menu||{}),...mn};
+  Object.keys(days).forEach(d=>calDraft.v[d]=days[d]); calDraft.dirty=true; CI=null;
+  openCal(type,ym); toast(`${L.m}月の${Object.keys(days).length}日分を読み込みました${Object.keys(mn).length?`（給食の日のメニュー${Object.keys(mn).length}日分は献立へ）`:''}。見比べて、直してから「保存」を押してください`);
+  return true;
+}
 async function ciRead(){
-  const b=document.getElementById('ok'); if(b.disabled) return; b.disabled=true; b.textContent='読んでいます…（30秒ほど）';
+  const b=document.getElementById('ok'); if(b.disabled) return;
+  if(CI.txt){ if(!ciApply(textCells(),ciLayout())) toast('枠の中に文字が見つかりませんでした。枠を合わせ直してください'); return; }
+  b.disabled=true; b.textContent='読んでいます…（30秒ほど）';
   const {cv,box,type,ym}=CI, L=ciLayout(), X0=box.x0*cv.width, Y0=box.y0*cv.height, cw=(box.x1-box.x0)*cv.width/7, chh=(box.y1-box.y0)*cv.height/CI.weeks;
   const sc=Math.min(1,520/cw), w=Math.round(cw*sc), h=Math.round(chh*sc), cells=[];
   for(let r=0;r<CI.weeks;r++) for(let c=0;c<7;c++){ const d=r*7+c-L.c1+1; if(d>=1&&d<=L.n) cells.push({d,r,c}); }
@@ -1567,20 +1617,13 @@ async function ciRead(){
   try{
     const res=await api('POST',{action:'kOcr',mime:'image/jpeg',data:st.toDataURL('image/jpeg',0.85).split(',')[1]});
     if(!res.ok) throw new Error(res.message||res.error||'');
-    const r=ocrDays(res.text||''), days=r.days, mn=applyMenuSplit(r,type);
-    if(!Object.keys(days).length&&!Object.keys(mn).length){ toast('文字が読めませんでした。枠を合わせ直すか、手で入れてください'); b.disabled=false; b.textContent='この枠で読み込む'; return; }
-    if(!(calDraft&&calDraft.type===type&&calDraft.ym===ym)) calDraft={type,ym,v:{...((S.cal||{})[type+'-'+ym]||{})},dirty:false};
-    calDraft.menu={...(calDraft.menu||{}),...mn};
-    Object.keys(days).forEach(d=>calDraft.v[d]=days[d]); calDraft.dirty=true; CI=null;
-    openCal(type,ym); toast(`${L.m}月の${Object.keys(days).length}日分を読み込みました${Object.keys(mn).length?`（給食の日のメニュー${Object.keys(mn).length}日分は献立へ）`:''}。写真と見比べて、直してから「保存」を押してください`);
+    if(!ciApply(ocrDays(res.text||''),L)){ toast('文字が読めませんでした。枠を合わせ直すか、手で入れてください'); b.disabled=false; b.textContent='この枠で読み込む'; return; }
   }catch(e){ toast('⚠ 読み取りに失敗しました '+String(e.message||e).slice(0,60)); b.disabled=false; b.textContent='この枠で読み込む'; }
 }
 function ocrDays(text){
   const sp=zen2han(text).split(/D\s*A\s*Y\s*(\d{1,2})/i), days={}, parts={};
   for(let i=1;i<sp.length;i+=2){ const d=+sp[i]; if(!(d>=1&&d<=31)) continue;
-    let ls=sp[i+1].split(/\r?\n/).map(l=>l.replace(/[*_|｜]/g,'').replace(/定休日/g,'').trim()).filter(Boolean);
-    if(ls[0]) ls[0]=ls[0].replace(new RegExp('^'+d+'(?!\\d)\\s*'),'').trim();
-    ls=ls.filter(l=>l&&!SKIP_RE.test(l)&&!/^\d{1,2}$/.test(l));
+    const ls=cleanCell(d,sp[i+1].split(/\r?\n/));
     parts[d]=ls; const t=ls.join(' ').replace(/\s+/g,' ').trim(); if(t) days[d]=t; }
   return {days,parts};
 }
@@ -1636,18 +1679,18 @@ function calFromCells(cells){
   const anAt={}; an.forEach(a=>{ anAt[rowOf(a.y)+'|'+(cx.length>1?cx.findIndex(x=>Math.abs(x-a.x)<H*1.5):0)]=a; });
   const days={}; const parts={}; an.forEach(a=>{ parts[a.day]=a.rest?[a.rest]:[]; });
   const anSrc=new Set(an.map(a=>a.src)), content=cells.filter(c=>!anSrc.has(c)&&c.y>=rowsY[0]-H*0.3);
-  let colOf;
+  let colOf, bo=0;
   if(cx.length<=1){ colOf=()=>0; }   // 1列に日付が並ぶ（一覧の形）
   else {
     const cw=med(cx.slice(1).map((x,i)=>x-cx[i]));
     // 日付の数字がマスの左上・まん中・右上のどこにあるかを、中身の位置から決める
-    let bo=0, bs=Infinity;
+    let bs=Infinity;
     for(let k=-5;k<=5;k++){ const o=k*cw/10; let sc=0; content.forEach(c=>{ if(c.cx<cx[0]-cw||c.cx>cx[cx.length-1]+cw) return; sc+=Math.min(...cx.map(x=>Math.abs(c.cx-(x+o)))); }); if(sc<bs){ bs=sc; bo=o; } }
     colOf=c=>{ if(c.cx<cx[0]+bo-cw*0.6||c.cx>cx[cx.length-1]+bo+cw*0.6) return -1; let bi=0; cx.forEach((x,i)=>{ if(Math.abs(c.cx-(x+bo))<Math.abs(c.cx-(cx[bi]+bo))) bi=i; }); return bi; };
   }
   content.forEach(c=>{ const r=rowOf(c.y), k=colOf(c); if(r<0||k<0) return; const a=anAt[r+'|'+k]; if(!a) return; parts[a.day].push(c.s); });
   Object.keys(parts).forEach(d=>{ const t=joinParts(parts[d]); if(t) days[d]=t; });
-  return {y:ym.y,m:ym.m,days,parts};
+  return {y:ym.y,m:ym.m,days,parts,an,cx,rowsY,bo:cx.length>1?bo:0,cw:cx.length>1?med(cx.slice(1).map((x,i)=>x-cx[i])):0};
 }
 function calFromRows(rows){
   const cands=[];
