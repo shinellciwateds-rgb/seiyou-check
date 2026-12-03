@@ -442,7 +442,9 @@ function setCal(type,d,text){ S.cal=S.cal||{}; const k=calKey(type,d), c={...(S.
   const o={}; Object.keys(c).map(Number).sort((a,b)=>a-b).forEach(n=>o[n]=c[n]);
   if(Object.keys(o).length) S.cal[k]=o; else delete S.cal[k]; }
 function addRecTpl(texts){ S.recTpl=S.recTpl||[]; let n=0;
-  texts.forEach(t=>String(t||'').split(/[、,，・\/／\n]+/).map(x=>x.trim()).filter(x=>x&&x.length<=20&&!/^\d+$/.test(x)).forEach(x=>{ if(!S.recTpl.includes(x)&&!REC_ITEMS.includes(x)){ S.recTpl.push(x); n++; } }));
+  // 「・」でも分けるが、「逆・介護体験」のように分けると3文字以下になるものは分けない
+  const parts=t=>String(t||'').split(/[、,，\/／\n]+/).flatMap(seg=>{ const p=seg.split('・').map(x=>x.trim()); return p.some(x=>x.length<=3)?[seg]:p; });
+  texts.forEach(t=>parts(t).map(x=>x.trim()).filter(x=>x&&x.length<=30&&!/^\d+$/.test(x)).forEach(x=>{ if(!S.recTpl.includes(x)&&!REC_ITEMS.includes(x)){ S.recTpl.push(x); n++; } }));
   return n; }
 const PHRASES = {
   note:['笑顔で過ごされる','他利用者と会話を楽しまれる','レクに参加される','穏やかに過ごされる','落ち着かない様子あり','眠そうにされている','ご家族へ連絡済み','特変なし'],
@@ -1544,7 +1546,7 @@ function calFromRows(rows){
   rows.forEach((r,ri)=>r.forEach((v,ci)=>{ const s=zen2han(v); let m=s.match(DAY_RE), day=0, rest='';
     if(m){ day=+m[1]; rest=m[2]||''; } else if((m=s.match(/^(?:\d{4}[\/\-])?(\d{1,2})[\/\-](\d{1,2})(?:\s*[（(].[）)])?(?:\s+(.*))?$/))){ day=+m[2]; rest=m[3]||''; }
     if(day>=1&&day<=31) cands.push({r:ri,c:ci,day,rest}); }));
-  const an=pickAnchors(cands); if(an.length<7) return null;
+  const an=pickAnchors(cands); if(an.length<3) return null;
   const ym=ymFromText(rows.slice(0,an[0].r+1).flat().join(' '));
   const cols=[...new Set(an.map(a=>a.c))].sort((a,b)=>a-b), anRows=[...new Set(an.map(a=>a.r))].sort((a,b)=>a-b);
   const isAn=new Set(an.map(a=>a.r+'|'+a.c)), days={};
