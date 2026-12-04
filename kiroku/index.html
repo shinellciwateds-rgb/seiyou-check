@@ -1977,13 +1977,16 @@ async function pagesToPdfDoc(els,onPage){
   return pdf;
 }
 async function pagesToPdf(els){ return (await pagesToPdfDoc(els)).output('datauristring').split(',')[1]; }
+// ダウンロードの名前：「連絡帳_」「経過記録_」で始めると、パソコンの公式LINE用PDFリネームツール（ダウンロードフォルダを見張っている）が
+// ナーシングネットのPDFと間違えて「エラー_PDF」へ動かしてしまうので、介護記録アプリの印を先頭に付ける
+function dlName(f){ return '介護記録アプリ_'+String(f).replace(/^連絡帳_/,'連絡_').replace(/^経過記録_/,'経過_'); }
 document.getElementById('pvDl').onclick=async()=>{
   const b=document.getElementById('pvDl'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
   try{
     await pdfLibs();
     await ensurePhotos(document.getElementById('pvPages'));
     const pdf=await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],(i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
-    const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=PV.file||'記録.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+    const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=dlName(PV.file||'記録.pdf'); document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
     toast('PDFをダウンロードしました');
   }catch(e){ toast('⚠ PDFを作れませんでした'); }
   b.disabled=false; b.textContent=t0;
