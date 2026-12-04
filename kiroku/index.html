@@ -2035,12 +2035,16 @@ async function saveReportsToDrive(b){
 let SENDLOG=[];
 function showSendLog(){
   const L=SENDLOG; SENDLOG=[]; const ng=L.filter(x=>!x.ok).length;
-  const w=document.createElement('div'); w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  w.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:18px;font-size:15px;line-height:1.8">
-    <b style="font-size:17px">${ng?'⚠ 送れなかった連絡帳があります':'✅ 連絡帳を送りました'}</b>
-    <div style="margin:10px 0;font-family:monospace;white-space:pre-wrap">${L.map(x=>x.ok?`📋 ${x.n} 様\n  ✅ Googleドライブにアップロード完了: ${x.file}`:`📋 ${x.n} 様\n  ⚠️ 送れませんでした（もう一度ダウンロードしてください）`).join('\n\n')||'（対象なし）'}</div>
-    <div style="font-size:13px;color:#666">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
-    <button class="btn primary" style="margin-top:12px;width:100%">OK</button></div>`;
+  const w=document.createElement('div'); w.style.cssText='position:fixed;inset:0;background:rgba(15,23,32,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const row=x=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #e5e9ee">
+      <span style="font-size:20px;line-height:1.4">${x.ok?'✅':'⚠️'}</span>
+      <div><div style="font-weight:800;font-size:17px;color:#1f2933">${esc(dn(x.n))} 様</div>
+      <div style="font-size:14px;color:${x.ok?'#3d4b59':'#b3261e'};word-break:break-all">${x.ok?'Googleドライブに保存しました：'+esc(x.file):'送れませんでした。もう一度ダウンロードしてください'}</div></div></div>`;
+  w.innerHTML=`<div style="background:#fff;color:#1f2933;opacity:1;border-radius:16px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.25)">
+    <div style="font-size:19px;font-weight:800;color:${ng?'#b3261e':'#1f2933'};margin-bottom:6px">${ng?`⚠ ${ng}名分 送れませんでした`:`✅ 連絡帳を送りました（${L.length}名）`}</div>
+    ${L.map(row).join('')||'<div style="color:#3d4b59">（対象なし）</div>'}
+    <div style="font-size:13px;color:#5b6773;margin-top:10px">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
+    <button class="btn primary" style="margin-top:14px;width:100%">OK</button></div>`;
   w.querySelector('button').onclick=()=>w.remove(); document.body.appendChild(w);
 }
 // 経過記録などはドライブの「経過記録PDF」に控えを残す
