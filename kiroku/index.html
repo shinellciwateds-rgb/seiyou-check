@@ -1987,19 +1987,29 @@ document.getElementById('pvDl').onclick=async()=>{
     await ensurePhotos(document.getElementById('pvPages'));
     const pdf=await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],(i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
     const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=dlName(PV.file||'記録.pdf'); document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
-    toast('PDFをダウンロードしました');
+    // 連絡帳は、ダウンロードと同時にいつもの連絡帳フォルダにも入れる（ご家族のページ・LINE通知に今まで通り乗る）
+    if(PV.kind==='連絡帳' && synced()){
+      b.textContent='ドライブに保存中…'; let n=0;
+      try{ n=await saveReportsToDrive(b); }catch(e){}
+      toast(n?`PDFをダウンロードしました（ご家族ページにも${n}件反映）`:'PDFはダウンロードしました。⚠ ドライブには保存できませんでした');
+    }else toast('PDFをダウンロードしました');
   }catch(e){ toast('⚠ PDFを作れませんでした'); }
   b.disabled=false; b.textContent=t0;
 };
+// 連絡帳を1人1ファイルで今の連絡帳フォルダへ（同じ日・同じ人はサーバー側で上書きされるので、何度押しても増えない）
+async function saveReportsToDrive(b){
+  const els=[...document.querySelectorAll('#pvPages .pg')], d=dayStr(); let n=0;
+  for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); if(b) b.textContent=`保存中 ${i+1}/${els.length}`;
+    const r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); if(r.ok) n++; }
+  return n;
+}
 document.getElementById('pvDrive').onclick=async()=>{
   if(!synced()){ syncInfo('drive'); return; }
   const b=document.getElementById('pvDrive'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
   try{
     await pdfLibs(); await ensurePhotos(document.getElementById('pvPages')); const els=[...document.querySelectorAll('#pvPages .pg')]; const d=dayStr(); let n=0;
-    if(PV.kind==='連絡帳'){
-      for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); b.textContent=`保存中 ${i+1}/${els.length}`;
-        const r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); if(r.ok) n++; }
-    }else{
+    if(PV.kind==='連絡帳'){ n=await saveReportsToDrive(b); }
+    else{
       const name=PV.ids.length===1?userById(PV.ids[0]).n.replace(/[\s　]/g,''):'全員';
       b.textContent='保存中…';
       const r=await api('POST',{action:'uploadPdf',kind:'経過記録',date:PV.date||d,filename:PV.file||`経過記録_${d}_${name}.pdf`,data:await pagesToPdf(els)}); if(r.ok) n++;
