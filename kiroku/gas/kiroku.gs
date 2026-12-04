@@ -219,7 +219,8 @@ function kirokuUploadReport_(b){
   var id = file.getId(), d = ymd.substring(0,4) + '/' + ymd.substring(4,6) + '/' + ymd.substring(6,8);
   var rep = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('連絡帳'), ids = rep.getRange(1, 3, Math.max(rep.getLastRow(), 1), 1).getValues(), has = false;
   for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { has = true; break; }
-  if (!has) rep.appendRow([name, d, id, false]);                     // 5分ごとの同期を待たずに登録（通知は16時にまとめて）
+  if (!has) rep.appendRow([name, d, id, false]);
+  kirokuMarkReport_(id);                                             // 16時の通知はアプリから入れた分だけ                     // 5分ごとの同期を待たずに登録（通知は16時にまとめて）
   return {status:'ok', fileId: id, name: fname};
 }
 // 経過記録など：介護記録_経過記録PDF / YYYY-MM / ファイル名（同じ名前は上書き）
@@ -314,4 +315,42 @@ function kirokuReply_(token, text){   // 返信（reply）はLINEの無料通数
     headers: {Authorization: 'Bearer ' + LINE_TOKEN},
     payload: JSON.stringify({replyToken: token, messages: [{type: 'text', text: text}]})
   });
+}
+
+
+/* ===== 16時の連絡帳LINE通知（介護記録アプリから入れた連絡帳だけ） =====
+   ナーシングネット／リネームツール経由の連絡帳や、今の管理アプリの通知には一切さわらない */
+function kirokuMarkReport_(id){
+  var p = PropertiesService.getScriptProperties(), a = JSON.parse(p.getProperty('KIROKU_REPORT_IDS') || '[]');
+  if (a.indexOf(id) < 0) a.push(id);
+  if (a.length > 1000) a = a.slice(-1000);
+  p.setProperty('KIROKU_REPORT_IDS', JSON.stringify(a));
+}
+function kirokuNotify16(){
+  var p = PropertiesService.getScriptProperties(), ids = JSON.parse(p.getProperty('KIROKU_REPORT_IDS') || '[]');
+  if (!ids.length) return;
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('連絡帳');
+  var reports = sh.getDataRange().getValues(), users = ss.getSheetByName('利用者リスト').getDataRange().getValues();
+  var clean = function(s){ return String(s).replace(/[\s　]/g, ''); }, left = [];
+  for (var i = 1; i < reports.length; i++) {
+    var id = String(reports[i][2]);
+    if (ids.indexOf(id) < 0 || reports[i][3] === true) continue;
+    var user = null;
+    for (var j = 1; j < users.length; j++) if (clean(users[j][0]) === clean(reports[i][0])) { user = users[j]; break; }
+    if (!user || !user[1] || !user[2] || user[5] === false) continue;   // LINE未登録・通知対象外は送らない
+    var date = Utilities.formatDate(new Date(reports[i][1]), 'Asia/Tokyo', 'M月d日');
+    sendLineMessage(user[1], '【連絡帳の更新】\n' + user[0] + ' 様\n\n' + date + 'の連絡帳が更新されました。\n以下のURLからご確認ください。\n\n' + BASE_URL + '?token=' + user[2]);
+    sh.getRange(i + 1, 4).setValue(true);
+    Utilities.sleep(500);
+  }
+  for (var r = 1; r < reports.length; r++) { var x = String(reports[r][2]); if (ids.indexOf(x) >= 0 && sh.getRange(r + 1, 4).getValue() !== true) left.push(x); }
+  p.setProperty('KIROKU_REPORT_IDS', JSON.stringify(left));             // 送れた分はリストから外す
+}
+// エディタでこの関数を選んで「実行」を1回押すと、毎日16時の通知がONになる
+function 介護記録_16時通知をONにする(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuNotify16') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('kirokuNotify16').timeBased().atHour(16).everyDays(1).inTimezone('Asia/Tokyo').create();
+}
+function 介護記録_16時通知をOFFにする(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuNotify16') ScriptApp.deleteTrigger(t); });
 }
