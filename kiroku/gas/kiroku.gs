@@ -204,14 +204,23 @@ function kirokuUploadReport_(b){
   var name = String(b.name || '').replace(/[\s　]/g, '');       // 空白だけ取る（（障）・髙はそのまま）
   if (!name) return {status:'error', message:'名前がありません'};
   var folder = kirokuFolder_(DriveApp.getFolderById(FOLDER_RENNRAKUCHO), ymd);
-  var fname = '連絡帳' + ymd + '_' + name + '様.pdf', n = 1;
-  while (folder.getFilesByName(fname).hasNext()) fname = '連絡帳' + ymd + '_' + name + '様_' + (n++) + '.pdf';
-  var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), 'application/pdf', fname));
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  var d = ymd.substring(0,4) + '/' + ymd.substring(4,6) + '/' + ymd.substring(6,8);
-  var rep = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('連絡帳');
-  rep.appendRow([name, d, file.getId(), false]);                     // 5分ごとの同期を待たずに登録（通知は16時にまとめて）
-  return {status:'ok', fileId: file.getId(), name: fname};
+  var fname = '連絡帳' + ymd + '_' + name + '様.pdf', bytes = Utilities.base64Decode(b.data), file = null;
+  var same = folder.getFilesByName(fname);
+  while (same.hasNext()) { var f = same.next(); if (!f.isTrashed()) { file = f; break; } }
+  if (file) {
+    // 同じ日・同じ人の連絡帳はファイルを増やさず中身だけ差し替える（ファイルIDもご家族のURLもそのまま）
+    UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + file.getId() + '?uploadType=media', {
+      method:'patch', contentType:'application/pdf', payload: bytes,
+      headers:{Authorization:'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions:false });
+  } else {
+    file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', fname));
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  }
+  var id = file.getId(), d = ymd.substring(0,4) + '/' + ymd.substring(4,6) + '/' + ymd.substring(6,8);
+  var rep = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('連絡帳'), ids = rep.getRange(1, 3, Math.max(rep.getLastRow(), 1), 1).getValues(), has = false;
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { has = true; break; }
+  if (!has) rep.appendRow([name, d, id, false]);                     // 5分ごとの同期を待たずに登録（通知は16時にまとめて）
+  return {status:'ok', fileId: id, name: fname};
 }
 // 経過記録など：介護記録_経過記録PDF / YYYY-MM / ファイル名（同じ名前は上書き）
 function kirokuUploadOther_(b){

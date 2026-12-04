@@ -326,7 +326,7 @@ table.ulist tr.row{cursor:pointer}table.ulist tr.row:active{background:var(--acc
 
 <div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
 <div class="overlay" id="ov2"><div class="sheet" id="sheet2"></div></div>
-<div id="pv"><div class="pvbar"><b id="pvTitle">印刷プレビュー</b><span class="hint" id="pvHint"></span><button class="btn ghost" id="pvClose">閉じる</button><button class="btn" id="pvDrive">☁ ドライブに保存</button><button class="btn" id="pvDl">⬇ PDFダウンロード</button><button class="btn primary" id="pvGo">🖨 印刷・PDF保存</button></div><div class="pvpages" id="pvPages"></div></div>
+<div id="pv"><div class="pvbar"><b id="pvTitle">印刷プレビュー</b><span class="hint" id="pvHint"></span><button class="btn ghost" id="pvClose">閉じる</button><button class="btn" id="pvDl">⬇ PDFダウンロード</button><button class="btn primary" id="pvGo">🖨 印刷・PDF保存</button></div><div class="pvpages" id="pvPages"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1931,7 +1931,7 @@ function syncInfo(what){
   sh.innerHTML=`<h3>${what==='line'?'📥 LINEの写真を連絡帳に':'☁ PDFをGoogleドライブに'}</h3>
   <div class="who">この機能は、LINE・Googleドライブとの連携を設定すると使えます（試作では未設定です）。</div>
   ${what==='line'?`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① いつものグループLINEに、利用者さんの名前だけを送る（例：上田キヨ）<br>② 続けて写真を送る（何枚でも。10分以内）<br>③ LINEに「上田キヨ 様の連絡帳に写真を入れました」と返事が来る<br>④ このアプリの連絡帳を開くと、写真が自動で入っています</div></div>`
-  :`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① 印刷プレビューで「☁ ドライブに保存」を押す<br>② Googleドライブの「デイサービスシャイン_介護記録」フォルダに、月ごとに分けてPDFが保存されます<br>　連絡帳：今の連絡帳フォルダ／20261128／連絡帳20261128_上田キヨ様.pdf（シャイン管理アプリの同期・ご家族へのLINE通知にそのまま乗ります）<br>　経過記録：経過記録PDF／2026-11／経過記録_2026-11-28_全員.pdf</div></div>`}
+  :`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① 印刷プレビューで「⬇ PDFダウンロード」を押す（自動でドライブにも入ります）<br>② Googleドライブの「デイサービスシャイン_介護記録」フォルダに、月ごとに分けてPDFが保存されます<br>　連絡帳：今の連絡帳フォルダ／20261128／連絡帳20261128_上田キヨ様.pdf（シャイン管理アプリの同期・ご家族へのLINE通知にそのまま乗ります）<br>　経過記録：経過記録PDF／2026-11／経過記録_2026-11-28_全員.pdf</div></div>`}
   <div class="acts"><button class="btn primary" id="cancel">閉じる</button></div>`;
   ov.classList.add('show'); document.getElementById('cancel').onclick=closeSheet;
 }
@@ -1987,27 +1987,29 @@ document.getElementById('pvDl').onclick=async()=>{
     await ensurePhotos(document.getElementById('pvPages'));
     const pdf=await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],(i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
     const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=dlName(PV.file||'記録.pdf'); document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
-    toast('PDFをダウンロードしました');
+    // 連絡帳は、ダウンロードと同時にいつもの連絡帳フォルダにも入れる（ご家族のページ・LINE通知に今まで通り乗る）
+    if(synced()){
+      b.textContent='保存中…'; let n=0;
+      try{ n=PV.kind==='連絡帳'?await saveReportsToDrive(b):await saveOtherToDrive(); }catch(e){}
+      toast(n?(PV.kind==='連絡帳'?`PDFをダウンロードしました（ご家族ページにも${n}件反映）`:'PDFをダウンロードしました（ドライブにも控えを保存）'):'PDFはダウンロードしました。⚠ ドライブには保存できませんでした');
+    }else toast('PDFをダウンロードしました');
   }catch(e){ toast('⚠ PDFを作れませんでした'); }
   b.disabled=false; b.textContent=t0;
 };
-document.getElementById('pvDrive').onclick=async()=>{
-  if(!synced()){ syncInfo('drive'); return; }
-  const b=document.getElementById('pvDrive'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
-  try{
-    await pdfLibs(); await ensurePhotos(document.getElementById('pvPages')); const els=[...document.querySelectorAll('#pvPages .pg')]; const d=dayStr(); let n=0;
-    if(PV.kind==='連絡帳'){
-      for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); b.textContent=`保存中 ${i+1}/${els.length}`;
-        const r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); if(r.ok) n++; }
-    }else{
-      const name=PV.ids.length===1?userById(PV.ids[0]).n.replace(/[\s　]/g,''):'全員';
-      b.textContent='保存中…';
-      const r=await api('POST',{action:'uploadPdf',kind:'経過記録',date:PV.date||d,filename:PV.file||`経過記録_${d}_${name}.pdf`,data:await pagesToPdf(els)}); if(r.ok) n++;
-    }
-    toast(n?`Googleドライブに保存しました（${n}件）`:'⚠ 保存できませんでした');
-  }catch(e){ toast('⚠ 保存できませんでした。通信を確認してください'); }
-  b.disabled=false; b.textContent=t0;
-};
+// 連絡帳を1人1ファイルで今の連絡帳フォルダへ（同じ日・同じ人はサーバー側で上書きされるので、何度押しても増えない）
+async function saveReportsToDrive(b){
+  const els=[...document.querySelectorAll('#pvPages .pg')], d=dayStr(); let n=0;
+  for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); if(b) b.textContent=`保存中 ${i+1}/${els.length}`;
+    const r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); if(r.ok) n++; }
+  return n;
+}
+// 経過記録などはドライブの「経過記録PDF」に控えを残す
+async function saveOtherToDrive(){
+  const els=[...document.querySelectorAll('#pvPages .pg')], d=dayStr();
+  const name=PV.ids.length===1?userById(PV.ids[0]).n.replace(/[\s　]/g,''):'全員';
+  const r=await api('POST',{action:'uploadPdf',kind:'経過記録',date:PV.date||d,filename:PV.file||`経過記録_${d}_${name}.pdf`,data:await pagesToPdf(els)});
+  return r.ok?1:0;
+}
 // 設定用リンク（#sync=URL|合言葉）で一度だけ設定
 (function(){ const h=decodeURIComponent(location.hash||''); if(h.startsWith('#sync=')){ const [url,key]=h.slice(6).split('|'); S.sync={url,key}; save(); history.replaceState(null,'',location.pathname); location.reload(); setTimeout(()=>toast('連携の設定をしました'),300); } })();
 
