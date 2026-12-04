@@ -1991,7 +1991,8 @@ document.getElementById('pvDl').onclick=async()=>{
     if(synced()){
       b.textContent='保存中…'; let n=0;
       try{ n=PV.kind==='連絡帳'?await saveReportsToDrive(b):await saveOtherToDrive(); }catch(e){}
-      toast(n?(PV.kind==='連絡帳'?`PDFをダウンロードしました（ご家族ページにも${n}件反映）`:'PDFをダウンロードしました（ドライブにも控えを保存）'):'PDFはダウンロードしました。⚠ ドライブには保存できませんでした');
+      if(PV.kind==='連絡帳'){ showSendLog(); }
+      else toast(n?(PV.kind==='連絡帳'?`PDFをダウンロードしました（ご家族ページにも${n}件反映）`:'PDFをダウンロードしました（ドライブにも控えを保存）'):'PDFはダウンロードしました。⚠ ドライブには保存できませんでした');
     }else toast('PDFをダウンロードしました');
   }catch(e){ toast('⚠ PDFを作れませんでした'); }
   b.disabled=false; b.textContent=t0;
@@ -2000,8 +2001,21 @@ document.getElementById('pvDl').onclick=async()=>{
 async function saveReportsToDrive(b){
   const els=[...document.querySelectorAll('#pvPages .pg')], d=dayStr(); let n=0;
   for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); if(b) b.textContent=`保存中 ${i+1}/${els.length}`;
-    const r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); if(r.ok) n++; }
+    let r={}; try{ r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); }catch(e){}
+    SENDLOG.push({n:u.n, ok:!!r.ok, file:(r.data&&r.data.name)||r.name||`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`}); if(r.ok) n++; }
   return n;
+}
+// 送れたかどうかを、今までのリネームツールと同じように1人ずつ画面に出す（OKを押すまで消えない）
+let SENDLOG=[];
+function showSendLog(){
+  const L=SENDLOG; SENDLOG=[]; const ng=L.filter(x=>!x.ok).length;
+  const w=document.createElement('div'); w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  w.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:18px;font-size:15px;line-height:1.8">
+    <b style="font-size:17px">${ng?'⚠ 送れなかった連絡帳があります':'✅ 連絡帳を送りました'}</b>
+    <div style="margin:10px 0;font-family:monospace;white-space:pre-wrap">${L.map(x=>x.ok?`📋 ${x.n} 様\n  ✅ Googleドライブにアップロード完了: ${x.file}`:`📋 ${x.n} 様\n  ⚠️ 送れませんでした（もう一度ダウンロードしてください）`).join('\n\n')||'（対象なし）'}</div>
+    <div style="font-size:13px;color:#666">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
+    <button class="btn primary" style="margin-top:12px;width:100%">OK</button></div>`;
+  w.querySelector('button').onclick=()=>w.remove(); document.body.appendChild(w);
 }
 // 経過記録などはドライブの「経過記録PDF」に控えを残す
 async function saveOtherToDrive(){
