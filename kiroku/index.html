@@ -205,6 +205,11 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .rcard .th{width:64px;height:64px;border-radius:12px;background:var(--gray-bg);flex:0 0 64px;display:grid;place-items:center;font-size:26px;overflow:hidden}
 .rcard .th img{width:100%;height:100%;object-fit:cover}
 .rcard .nm{font-weight:800;font-size:18px}
+.rwrap{position:relative}
+.rwrap.on .rcard{border-color:var(--accent);background:var(--accent-bg)}
+.rchk{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:7px;border:2px solid #b8c2cc;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12);display:grid;place-items:center;padding:0;color:#fff;font-size:14px;font-weight:900;line-height:1;z-index:1}
+.rchk::before{content:'';position:absolute;inset:-10px}
+.rwrap.on .rchk{background:var(--accent);border-color:var(--accent)}
 .st{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;display:inline-block}
 .st.none{background:var(--gray-bg);color:var(--sub)} .st.draft{background:var(--amber-bg);color:var(--amber)} .st.done{background:var(--ok-bg);color:var(--ok)}
 .redit{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
@@ -1771,7 +1776,7 @@ function viewRenrakuList(){
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
   h+=`<div class="bar"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div><button class="btn primary" data-act="prBookSel" ${k?'':'disabled'}>🖨 選んだ人を印刷・PDF（${k}名）</button></div>`;
   h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0]; const on=bookSel.has(id);
-    return `<div style="position:relative"><button class="rcard" data-act="ropen" data-id="${id}" style="width:100%;${on?'outline:3px solid #2563EB;':''}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button data-act="bookSel" data-id="${id}" aria-label="選択" style="position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:10px;border:2px solid #2563EB;background:${on?'#2563EB':'#fff'};color:${on?'#fff':'#2563EB'};font-size:22px;font-weight:bold">${on?'✓':''}</button></div>`}).join('')+'</div>';
+    return `<div class="rwrap${on?' on':''}"><button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button class="rchk" data-act="bookSel" data-id="${id}" aria-label="選択">${on?'✓':''}</button></div>`}).join('')+'</div>';
   return h;
 }
 function viewRenrakuEdit(uid){
