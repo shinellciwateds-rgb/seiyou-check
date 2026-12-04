@@ -902,6 +902,9 @@ function bindMain(){
       else if(a==='prRec'){ printRecords([el.dataset.id]); }
       else if(a==='prBookAll'){ printBooks(todayIds().filter(id=>{const r=getR(id);return r&&r.done})); }
       else if(a==='prBook'){ printBooks([el.dataset.id]); }
+      else if(a==='bookSel'){ const id=el.dataset.id; bookSel.has(id)?bookSel.delete(id):bookSel.add(id); render(); }
+      else if(a==='bookSelAll'){ const ids=todayIds(); if(bookSel.size===ids.length) bookSel.clear(); else ids.forEach(id=>bookSel.add(id)); render(); }
+      else if(a==='prBookSel'){ const ids=todayIds().filter(id=>bookSel.has(id)); if(ids.length) printBooks(ids); }
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
@@ -1759,13 +1762,16 @@ function draftFor(uid){
   p.push('次回のご利用をお待ちしております。');
   return p.join('\n');
 }
+let bookSel=new Set();
 function viewRenrakuList(){
   const ids=todayIds();
-  const n=ids.filter(id=>{const r=getR(id);return r&&r.done}).length;
+  for(const id of [...bookSel]) if(!ids.includes(id)) bookSel.delete(id);
+  const n=ids.filter(id=>{const r=getR(id);return r&&r.done}).length, k=bookSel.size, all=ids.length&&k===ids.length;
   let h=banner()+`<div class="bar"><h2>連絡帳</h2><span class="count">完成 ${n} / ${ids.length}名</span><div class="sp" style="flex:1"></div><button class="btn" data-act="lineImport">📥 LINEの写真を取り込む</button><button class="btn primary" data-act="prBookAll" ${n?'':'disabled'}>🖨 完成分をまとめて印刷・PDF</button></div>`;
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
-  h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0];
-    return `<button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button>`}).join('')+'</div>';
+  h+=`<div class="bar"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div><button class="btn primary" data-act="prBookSel" ${k?'':'disabled'}>🖨 選んだ人を印刷・PDF（${k}名）</button></div>`;
+  h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0]; const on=bookSel.has(id);
+    return `<div style="position:relative"><button class="rcard" data-act="ropen" data-id="${id}" style="width:100%;${on?'outline:3px solid #2563EB;':''}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button data-act="bookSel" data-id="${id}" aria-label="選択" style="position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:10px;border:2px solid #2563EB;background:${on?'#2563EB':'#fff'};color:${on?'#fff':'#2563EB'};font-size:22px;font-weight:bold">${on?'✓':''}</button></div>`}).join('')+'</div>';
   return h;
 }
 function viewRenrakuEdit(uid){
