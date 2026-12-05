@@ -128,6 +128,10 @@ textarea.field{min-height:130px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;z-index:30;font-size:15px;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* 共有の状態 */
+.sync{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--card);color:var(--sub)}
+.sync[hidden]{display:none}
+.sync.busy{color:var(--ink)} .sync.bad{background:#c9564b;color:#fff}
 /* ask dialog */
 .ask{position:fixed;inset:0;background:rgba(30,20,15,.45);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
 .ask[hidden]{display:none}
@@ -166,6 +170,7 @@ textarea.field{min-height:130px;font-size:14px}
       <input class="search" id="q" type="search" placeholder="🔍 名前で探す">
       <div class="chips" id="chips"></div>
     </div>
+    <div class="sync" id="syncSt" hidden></div>
   </div>
 </header>
 
@@ -195,8 +200,9 @@ const ITEMS=[
   {k:'shave',lb:'髭剃り',ic:'🪒',color:'var(--shave)',daily:true}
 ];
 const WD=['日','月','火','水','木','金','土'];
-const ENC_ROSTER={"salt": "LnVW/ZA+asgjeqIJWbWBSw==", "iv": "jP1YjHAvQjc5bqYe", "ct": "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", "iter": 200000};
-const BUILD='1120-1121';
+const ENC_ROSTER={"salt": "Mvvszz3gWyMDSzR+1voGTw==", "iv": "d0lPlAFhG4p7UzU1", "ct": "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", "iter": 200000};
+const ENC_SYNC={"salt": "pogOASmE3ot3rmK1dKDWFg==", "iv": "8poELkVQJcwljBPo", "ct": "iFnkTHibgeWl5K8MF5Jnp0cltTQL0VwpnY9D+FIn+Qh7QZ5jRueku8zbZ+bKWVKSTpz5RXxbLXMe95o51K8EPSGGZfsaE7wc/5/3pT+j8oxeInuxHxRhN3WdNoFR0iip+8AjtIuW5VA0HF6u3seq3gJJ15UnDJ41MlWxPKtHaZO8tHB60EmooiyZPkkoemzlSGt9MKgpsou+J/7UvH6nft3B5QM=", "iter": 200000};
+const BUILD='1205-2211';
 // 公開版：新しい版が出ていたら自動で読み直す（iPadの古い画面が残らないように）
 async function checkUpdate(){
   if(BUILD==='dev'||!/^https?:/.test(location.protocol))return;
@@ -243,22 +249,110 @@ function ask(msg,yes,danger,noBtn){return new Promise(res=>{
   const done=v=>{a.hidden=true;y.onclick=n.onclick=null;res(v)};y.onclick=()=>done(true);n.onclick=()=>done(false);});}
 function say(msg){return ask(msg,'OK',false,true)}
 if(window.IN_ARTIFACT)document.documentElement.classList.add('inapp');
+async function decryptBlob(pw,E){
+  const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC').trim()),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(E.salt),iterations:E.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(E.iv)},key,b(E.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
 async function unlock(pw){
   try{
-    const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-    const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC').trim()),'PBKDF2',false,['deriveKey']);
-    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(ENC_ROSTER.salt),iterations:ENC_ROSTER.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
-    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(ENC_ROSTER.iv)},key,b(ENC_ROSTER.ct));
-    const rows=JSON.parse(new TextDecoder().decode(pt));personFrom.n=0;
-    S.people=rows.map(r=>personFrom(...r));S.sample=false;save();return true;
+    const rows=await decryptBlob(pw,ENC_ROSTER);personFrom.n=0;
+    S.people=rows.map(r=>personFrom(...r));S.sample=false;S.rk=pw;save();return true;
   }catch(e){return false}
+}
+// 介護記録アプリのつなぎ先（暗号化して入れてある。名簿と同じ鍵で開く）
+async function unlockSync(pw){
+  if(!ENC_SYNC||!pw)return false;
+  try{const c=await decryptBlob(pw,ENC_SYNC);if(c&&c.url){const ch=!S.sync||S.sync.url!==c.url||S.sync.key!==c.key;S.sync={url:c.url,key:c.key};S.rk=pw;save();return ch}}catch(e){}
+  return false;
 }
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
 
 function sortKey(p){return p.kana||p.name.replace(/^（[^）]*）/,'')}
 function sorted(){return [...S.people].sort((a,b)=>(a.kana&&b.kana)?sortKey(a).localeCompare(sortKey(b),'ja'):((a.order||1e9)-(b.order||1e9)))}
+
+/* ===== 介護記録アプリと共有（同じGoogleスプレッドシートを読み書き） ===== */
+const WHAT={nail:'爪切り',ear:'耳掃除',shave:'髭剃り'}, KOF={'爪切り':'nail','耳掃除':'ear','髭剃り':'shave'};
+let RS={users:null,usersAt:0,loaded:{},busy:false,err:''};   // 共有モードの読み込み状態
+function remote(){return !!(S.sync&&S.sync.url)}
+function nkey(s){return String(s||'').replace(/[\s　]/g,'').replace(/^（[^）]*）/,'').replace(/髙/g,'高').replace(/﨑/g,'崎')}
+async function api(method,params){
+  const u=S.sync.url;
+  if(method==='GET'){const q=new URLSearchParams({...params,key:S.sync.key});const r=await fetch(u+(u.includes('?')?'&':'?')+q);return r.json();}
+  const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...params,key:S.sync.key})});return r.json();
+}
+function hm(d){d=d||new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function mkEntry(uid,k,at,by){const t=new Date(at);return {id:uid+'g'+t.getTime().toString(36)+Math.random().toString(36).slice(2,5),d:dkey(t),uid,time:hm(t),kind:'groom',data:{what:WHAT[k]},by:by||'',ts:t.getTime(),from:'整容チェック'}}
+function monthRange(ym){const [y,m]=ym.split('-').map(Number);const last=new Date(y,m,0).getDate();return [ym+'-01',ym+'-'+String(last).padStart(2,'0')]}
+// 送れなかった変更はS.pendに残して、あとで自動でもう一度送る
+async function flush(){
+  if(!remote()||RS.busy||!(S.pend||[]).length)return;
+  RS.busy=true;const ops=S.pend.slice();
+  try{const r=await api('POST',{action:'kSync',ops});if(!r.ok)throw new Error(r.message||'保存できませんでした');
+    S.pend=S.pend.slice(ops.length);save();RS.err='';}
+  catch(e){RS.err=String(e.message||e);setTimeout(flush,15000);}
+  RS.busy=false;showSync();if((S.pend||[]).length&&!RS.err)flush();
+}
+function send(op){S.pend=S.pend||[];S.pend.push(op);save();showSync();flush();}
+function showSync(){
+  const el=document.getElementById('syncSt');if(!el)return;
+  const n=(S.pend||[]).length;
+  el.hidden=!remote();
+  el.className='sync '+(RS.err&&n?'bad':n?'busy':'ok');
+  el.textContent=RS.err&&n?`⚠ 未送信 ${n}件（自動で再送します）`:n?'☁ 保存中…':'☁ 介護記録アプリと共有中';
+}
+async function pull(quiet){
+  if(!remote())return;
+  try{
+    if(!RS.users||Date.now()-RS.usersAt>600000){
+      const c=await api('GET',{action:'kConfig'});if(!c.ok)throw new Error(c.message||'読み込めませんでした');
+      RS.users=c.users||[];RS.usersAt=Date.now();
+      const prefs={...(S.prefs||{})};S.people.forEach(p=>prefs[nkey(p.name)]=p.items);S.prefs=prefs;
+      S.people=RS.users.filter(u=>u&&u.n).map((u,i)=>({id:u.id,order:i+1,name:u.n,kana:u.kana||'',items:prefs[nkey(u.n)]||['nail','ear','shave'],days:[]}));
+    }
+    const ym=view.ym,[from,to]=monthRange(ym);
+    const r=await api('GET',{action:'kDays',from,to});if(!r.ok)throw new Error(r.message||'読み込めませんでした');
+    const pendIds=new Set((S.pend||[]).map(o=>o.k));
+    S.log=S.log.filter(e=>!e.d.startsWith(ym+'-')||(e.eid&&pendIds.has(e.eid)));
+    S.records[ym]={};S.att=S.att||{};
+    r.rows.forEach(x=>{
+      if(x.t==='a'){S.att[x.k]=x.v;return}
+      if(x.t!=='e'||!x.v||x.v.kind!=='groom'||pendIds.has(x.k))return;
+      const k=KOF[x.v.data&&x.v.data.what];if(!k)return;
+      const at=new Date(x.v.ts||(x.v.d+'T'+(x.v.time||'12:00'))).toISOString();
+      if(k==='ear'){const R=S.records[ym];R[x.v.uid]=R[x.v.uid]||{};R[x.v.uid].ear={at,by:x.v.by||'',eid:x.k}}
+      else S.log.push({pid:x.v.uid,k,d:x.v.d,at,by:x.v.by||'',eid:x.k});
+    });
+    // 送信待ちの耳掃除を上書きしないよう戻す
+    (S.pend||[]).forEach(o=>{if(o.v&&o.v.kind==='groom'&&o.v.data.what==='耳掃除'&&o.d.startsWith(ym+'-')){const R=S.records[ym];R[o.v.uid]=R[o.v.uid]||{};R[o.v.uid].ear={at:new Date(o.v.ts).toISOString(),by:o.v.by,eid:o.k}}});
+    RS.loaded[ym]=Date.now();RS.err=RS.err&&(S.pend||[]).length?RS.err:'';save();
+  }catch(e){RS.err=String(e.message||e);if(!quiet)toast('⚠ 介護記録アプリから読み込めませんでした（通信を確認してください）');}
+  showSync();render();
+}
+// この端末だけにあった今までの記録を、最初に1回だけ共有先へ送る
+function migrateLocal(oldPeople,oldLog,oldRec){
+  if(S.migrated)return;S.migrated=1;
+  const byName={};(RS.users||[]).forEach(u=>byName[nkey(u.n)]=u.id);
+  const idOf={};oldPeople.forEach(p=>{const id=byName[nkey(p.name)];if(id)idOf[p.id]=id});
+  const ops=[];
+  oldLog.forEach(e=>{const uid=idOf[e.pid];if(!uid||e.eid)return;const v=mkEntry(uid,lk(e),e.at,e.by);v.id=uid+'g'+new Date(e.at).getTime().toString(36)+'m';ops.push({t:'e',k:v.id,d:v.d,v})});
+  Object.keys(oldRec).forEach(ym=>{const R=oldRec[ym];Object.keys(R).forEach(pid=>{const x=R[pid].ear,uid=idOf[pid];if(!x||!uid||x.eid)return;const v=mkEntry(uid,'ear',x.at,x.by);v.id=uid+'g'+new Date(x.at).getTime().toString(36)+'m';ops.push({t:'e',k:v.id,d:v.d,v})})});
+  if(ops.length){S.pend=(S.pend||[]).concat(ops);toast(`この端末の今までの記録 ${ops.length}件を共有先に送ります`)}
+  save();flush();
+}
+async function startRemote(first){
+  const oldPeople=S.people.slice(),oldLog=S.log.slice(),oldRec=JSON.parse(JSON.stringify(S.records||{}));
+  await pull();
+  if(first&&RS.users){migrateLocal(oldPeople,oldLog,oldRec);await new Promise(r=>setTimeout(r,1500));await pull(true);}
+}
+setInterval(()=>{if(remote()&&!document.hidden)pull(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(remote()&&!document.hidden){flush();pull(true)}});
+
 function norm(s){return (s||'').replace(/髙/g,'高').replace(/\s/g,'')}
-function hasDays(){return S.people.some(p=>p.days.length)}
+function todayAtt(){return remote()&&S.att?S.att[dkey()]:null}
+function hasDays(){return !!todayAtt()||S.people.some(p=>p.days.length)}
 
 function render(){
   const [y,m]=view.ym.split('-');
@@ -284,7 +378,7 @@ function render(){
   // list
   const q=view.q.trim();
   let ps=sorted().filter(p=>!q||norm(p.name).includes(norm(q))||norm(p.kana).includes(norm(q)));
-  if(view.filter==='today') ps=ps.filter(p=>p.days.includes(today));
+  if(view.filter==='today'){const a=todayAtt();ps=ps.filter(p=>a?a.includes(p.id):p.days.includes(today));}
   if(view.filter==='todo') ps=ps.filter(p=>ITEMS.some(it=>p.items.includes(it.k)&&!isDone(p,it,R)));
   const list=document.getElementById('list');
   if(!S.people.length&&ENC_ROSTER){
@@ -325,7 +419,7 @@ function render(){
 // events
 document.getElementById('prev').onclick=()=>shift(-1);
 document.getElementById('next').onclick=()=>shift(1);
-function shift(n){const [y,m]=view.ym.split('-').map(Number);view.ym=ymOf(new Date(y,m-1+n,1));render()}
+function shift(n){const [y,m]=view.ym.split('-').map(Number);view.ym=ymOf(new Date(y,m-1+n,1));render();pull()}
 document.getElementById('q').oninput=e=>{view.q=e.target.value;render()};
 document.getElementById('chips').onclick=e=>{const f=e.target.dataset.f;if(f){view.filter=f;render()}};
 document.getElementById('list').onclick=async e=>{
@@ -335,13 +429,15 @@ document.getElementById('list').onclick=async e=>{
     const mine=S.log.map((e,i)=>[e,i]).filter(([e])=>e.pid===pid&&lk(e)===uk&&e.d.startsWith(view.ym+'-'));if(!mine.length)return;
     const [last,idx]=mine.sort((a,b)=>a[0].at<b[0].at?-1:1)[mine.length-1];
     if(!await ask(`${p.name}さんの${ui.lb}を1回もどしますか？（${dshort(last.d)}の分）`,'1回もどす',true))return;
-    S.log.splice(idx,1);save();render();toast('1回もどしました');return;
+    S.log.splice(idx,1);if(remote()&&last.eid)send({t:'e',k:last.eid,d:last.d,v:null});save();render();toast('1回もどしました');return;
   }
   const b=e.target.closest('.it[data-p]');if(!b)return;
   const R=rec(view.ym),pid=b.dataset.p,k=b.dataset.k;
   const p=S.people.find(x=>x.id===pid), it=ITEMS.find(i=>i.k===k);
   if(it.daily){
-    S.log.push({pid,k,d:dkey(),at:new Date().toISOString(),by:S.staff||''});
+    const ent={pid,k,d:dkey(),at:new Date().toISOString(),by:S.staff||''};
+    if(remote()){const v=mkEntry(pid,k,ent.at,ent.by);ent.eid=v.id;send({t:'e',k:v.id,d:v.d,v})}
+    S.log.push(ent);
     toast(`${it.ic} ${p.name}さん ${it.lb} 今月${dailyDates(pid,view.ym,k).length}回目`);
     if(navigator.vibrate)navigator.vibrate(15);
     save();render();return;
@@ -349,9 +445,11 @@ document.getElementById('list').onclick=async e=>{
   R[pid]=R[pid]||{};
   if(R[pid][k]){
     if(!await ask(`${p.name}さんの「${it.lb}」の記録を取り消しますか？`,'取り消す',true))return;
+    const old=R[pid][k];if(remote()&&old.eid)send({t:'e',k:old.eid,d:dkey(new Date(old.at)),v:null});
     delete R[pid][k]; toast('取り消しました');
   }else{
     R[pid][k]={at:new Date().toISOString(),by:S.staff||''};
+    if(remote()){const v=mkEntry(pid,k,R[pid][k].at,R[pid][k].by);R[pid][k].eid=v.id;send({t:'e',k:v.id,d:v.d,v})}
     toast(`${it.ic} ${p.name}さん ${it.lb} 完了`);
     if(navigator.vibrate)navigator.vibrate(15);
   }
@@ -512,10 +610,14 @@ document.getElementById('bBackup').onclick=()=>{
 };
 
 (async()=>{
-  const m=location.hash.match(/^#k=([\w-]+)/);
-  if(ENC_ROSTER&&m&&!S.people.length) await unlock(decodeURIComponent(m[1]));
+  const h=decodeURIComponent(location.hash||'');
+  const m=h.match(/[#&]k=([\w-]+)/), sy=h.match(/[#&]sync=([^&]+)/);
+  if(ENC_ROSTER&&m&&!S.people.length) await unlock(m[1]);
+  let first=await unlockSync(m?m[1]:S.rk);
+  if(sy){const [url,key]=sy[1].split('|');if(url&&(!S.sync||S.sync.url!==url||S.sync.key!==key)){S.sync={url,key};first=true;save()}history.replaceState(null,'',location.pathname)}
   document.getElementById('ver').textContent=BUILD;
-  render();
+  render();showSync();
+  if(remote()){flush();startRemote(first);}
 })();
 })();
 </script>

@@ -19,7 +19,7 @@
   --accent:#3b7fb0; --accent-bg:#e1eef8; --accent-ink:#ffffff;
   --red:#d55a4a; --red-bg:#fde7e3; --amber:#c98a1d; --amber-bg:#fcf0d6; --ok:#3f9a74; --ok-bg:#e0f2e9;
   --gray-bg:#eef1f4; --shadow:0 2px 12px rgba(30,55,80,.08); --r:16px;
-  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-rec:#c9772e;
+  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -78,7 +78,7 @@ main{padding-top:16px}
 .chip.done{color:#fff}
 .chip.k-vital.done{background:var(--c-vital)} .chip.k-meal.done{background:var(--c-meal)} .chip.k-water.done{background:var(--c-water)}
 .chip.k-toilet.done{background:var(--c-toilet)} .chip.k-bath.done{background:var(--c-bath)} .chip.k-note.done{background:var(--c-note)}
-.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)}
+.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-groom.done{background:var(--c-groom)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)}
 .ucard .last{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{background:var(--card);border-radius:var(--r);padding:40px 20px;text-align:center;color:var(--sub)}
 
@@ -98,7 +98,7 @@ main{padding-top:16px}
 .kbtn small{font-weight:600;font-size:12px;opacity:.9}
 .kbtn:active{filter:brightness(.92)}
 .k-vital.kbtn{background:var(--c-vital)} .k-meal.kbtn{background:var(--c-meal)} .k-water.kbtn{background:var(--c-water)} .k-toilet.kbtn{background:var(--c-toilet)}
-.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)}
+.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)}
 .feebar{background:var(--amber-bg);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;font-weight:700;font-size:15px}
 .sumrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 @media (max-width:620px){.sumrow{grid-template-columns:repeat(2,1fr)}}
@@ -116,7 +116,7 @@ main{padding-top:16px}
 .tl .by{width:90px;color:var(--sub);font-size:14px}
 .tag{display:inline-block;color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .tag.k-vital{background:var(--c-vital)} .tag.k-meal{background:var(--c-meal)} .tag.k-water{background:var(--c-water)} .tag.k-toilet{background:var(--c-toilet)}
-.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)}
+.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)}
 .bad{color:var(--red);font-weight:800}
 
 /* bulk */
@@ -417,6 +417,7 @@ const KINDS = {
   bath:{n:'入浴',i:'🛁',short:'入浴'},
   med:{n:'服薬',i:'💊',short:'服薬'},
   care:{n:'処置',i:'🩹',short:'処置'},
+  groom:{n:'整容',i:'✂️',short:'整容'},
   nap:{n:'午睡',i:'💤',short:'午睡'},
   train:{n:'機能訓練',i:'💪',short:'訓練'},
   rec:{n:'レク',i:'🎲',short:'レク'},
@@ -436,7 +437,7 @@ function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
 function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
   for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); for(let i=0;i<cnt(x.cover);i++) f.push(SUPPLIES.cover); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
 function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
-const KORDER = ['pick','vital','meal','water','toilet','bath','med','care','nap','train','rec','note'];
+const KORDER = ['pick','vital','meal','water','toilet','bath','med','care','groom','nap','train','rec','note'];
 /* レクの項目（月間カレンダーから読み込んだレクは recTpl に貯まり、ここに足されて出ます） */
 const REC_ITEMS = ['集団体操','口腔体操','脳トレ','カラオケ','歌の会','風船バレー','ボーリング','輪投げ','玉入れ','的当て','ビンゴ','クイズ','しりとり','トランプ','オセロ','将棋','麻雀','塗り絵','ちぎり絵','貼り絵','書道','折り紙','手工芸','季節の壁飾り作り','おやつ作り','調理レク','園芸','散歩','外出レク','映画鑑賞','音楽療法','誕生日会','季節行事'];
 const REC_JOIN = ['参加','一部参加','見学','不参加'];
@@ -696,6 +697,7 @@ function describe(e){
     case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'bath': return [x.how,x.how!=='中止'&&x.hair].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'med': return esc(x.when||'')+(x.how?'・'+(/拒否|持参なし/.test(x.how)?`<span class="bad">${esc(x.how)}</span>`:esc(x.how)):'')+(x.memo?'　'+esc(x.memo):'');
+    case 'groom': return esc(x.what||'')+(x.memo?'　'+esc(x.memo):'');
     case 'care': return [x.what,x.part&&('部位：'+x.part)].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'pick': return [x.dir,x.how,x.walk].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'nap': return `${esc(x.from||'')}〜${esc(x.to||'')}`+(x.memo?'　'+esc(x.memo):'');
@@ -1047,6 +1049,11 @@ function openSheet(uid,kind,entry){
     body=`<div class="field"><label>いつの薬</label>${opts('when',['昼食前','昼食後','食間','10時','15時','頓服'],x.when||'昼食後')}</div>
       <div class="field"><label>服薬の様子</label>${opts('how',['自己服用','声掛けで服用','介助で服用','拒否','持参なし'],x.how||'声掛けで服用')}</div>
       <div class="field"><label>メモ（お薬の名前・様子など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('med','memo')}</div>`;
+  }
+  if(kind==='groom'){
+    body=`<div class="field"><label>整容の内容</label>${opts('what',['爪切り','耳掃除','髭剃り'],x.what||'爪切り')}</div>
+      <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px">${esc(x.memo||'')}</textarea></div>
+      <div class="who" style="margin-top:6px">ここで付けた記録は「整容チェック」の回数にも入ります。</div>`;
   }
   if(kind==='care'){
     body=`<div class="field"><label>処置の内容</label>${opts('what',['軟膏塗布','湿布','ガーゼ交換','点眼','爪切り','血糖測定','インスリン','吸引','褥瘡処置','その他'],x.what||'軟膏塗布')}</div>
