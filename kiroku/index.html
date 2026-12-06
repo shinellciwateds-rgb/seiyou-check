@@ -1686,8 +1686,23 @@ function splitMenuRec(lines){
   const k=rest.length<=1?rest.length:Math.ceil(rest.length/2);
   return {menu:rest.slice(0,k).join(' '), rec:[...L.slice(0,i),...rest.slice(k)].join(' ')};
 }
+// 献立の読み込み：料理の名前だけを残す（カロリー・栄養の表、アレルゲン、フェアなどの飾り文字、店休日は入れない）
+const MENU_NUTRI=/kcal|カロリー|エネルギー|たんぱく|蛋白|脂質|炭水化物|食塩|塩分|相当量|栄養|ヘルシー|デラックス|アレルゲン|アレルギー|特定原材料|原材料|材料|^※|\d\s*(?:g|ｇ|mg|kcal)\b|\d+\.\d/i;
+const MENU_DECO=/^(?:今月の)?(?:フェア|スペシャル|プレミアム|special|premium|week)$|フェア$|^.{0,8}メニュー$|^(?:スタミナ|北海道|クリスマス|おとな横?ランチ|今月の|日替わり|店休日|定休日|休業日?|お休み|休み|写真.*)$/i;
+function menuNameLine(l){
+  let t=zen2han(String(l)).replace(/[★☆♪◆◇■□●○◎◯⦿Ⓞ📷📸🄾©®]/g,' ').replace(/^\s*(?:[@回口Oo0]\s+)/,'').replace(/\s+/g,' ').trim();
+  t=t.replace(/^(?:今月のフェア|special|premium)\s*/i,'').trim();
+  if(!t||MENU_NUTRI.test(t)||MENU_DECO.test(t)) return '';
+  if(!/[ぁ-んァ-ヶー一-龠々]/.test(t)) return '';   // 日本語の入っていない読みまちがい
+  return t.length<2?'':t;
+}
+function menuNamesOnly(r){
+  r.days={};
+  Object.keys(r.parts).forEach(d=>{ const ls=[]; (r.parts[d]||[]).forEach(l=>{ const t=menuNameLine(l); if(t&&!ls.includes(t)) ls.push(t); }); r.parts[d]=ls; if(ls.length) r.days[d]=ls.join('・'); });
+}
 // レク予定の読み込み：給食のマスは下の段だけをレクに、上の段は献立へ
 function applyMenuSplit(r,type){
+  if(type==='menu'&&r.parts){ menuNamesOnly(r); return {}; }
   if(type!=='rec'||!r.parts) return {};
   const menu={}; Object.keys(r.parts).forEach(d=>{ const sp=splitMenuRec(r.parts[d]); if(!sp) return; if(sp.menu) menu[d]=sp.menu; if(sp.rec) r.days[d]=sp.rec; else delete r.days[d]; });
   return menu;
