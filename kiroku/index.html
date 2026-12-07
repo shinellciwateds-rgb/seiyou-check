@@ -1022,10 +1022,10 @@ function bulkTap(el,a){
 
 /* ===== 入力シート ===== */
 const ov=document.getElementById('ov'), sh=document.getElementById('sheet');
-function closeSheet(){ov.classList.remove('show')}
+function closeSheet(){micStop();ov.classList.remove('show')}
 ov.onclick=e=>{if(e.target===ov) closeSheet()};
 function opts(name,list,val){return `<div class="opts" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${val===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
-function phr(kind,target){const p=PHRASES[kind]||[]; return `<button type="button" class="tplbtn" data-kind="${kind}" data-target="${target}">📋 テンプレートから選ぶ</button>`+(p.length?`<div class="phr" data-target="${target}">`+p.map(t=>`<button type="button">${esc(t)}</button>`).join('')+'</div>':'')}
+function phr(kind,target){const p=PHRASES[kind]||[]; return `<div class="rbtns" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" class="tplbtn" style="margin-top:0" data-kind="${kind}" data-target="${target}">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" data-mic="${target}">🎤 音声入力</button></div>`+(p.length?`<div class="phr" data-target="${target}">`+p.map(t=>`<button type="button">${esc(t)}</button>`).join('')+'</div>':'')}
 
 function openSheet(uid,kind,entry){
   needStaff(()=>{
@@ -1077,7 +1077,7 @@ function openSheet(uid,kind,entry){
   }
   if(kind==='groom'){
     body=`<div class="field"><label>整容の内容</label>${opts('what',['爪切り','耳掃除','髭剃り'],x.what||'爪切り')}</div>
-      <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px">${esc(x.memo||'')}</textarea></div>
+      <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px">${esc(x.memo||'')}</textarea><div class="rbtns" style="margin-top:8px"><button type="button" class="micbtn" data-mic="memo">🎤 音声入力</button></div></div>
       <div class="who" style="margin-top:6px">ここで付けた記録は「整容チェック」の回数にも入ります。</div>`;
   }
   if(kind==='care'){
@@ -1109,7 +1109,7 @@ function openSheet(uid,kind,entry){
       <div class="field"><label>メモ（様子など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('rec','memo')}</div>`;
   }
   if(kind==='note'){
-    body=`<div class="field"><label>様子・特記事項</label><textarea data-f="text" style="min-height:150px">${esc(x.text||'')}</textarea>${phr('note','text')}<div class="hint" style="margin-top:6px">定型文をタップすると追加されます。iPadのマイク（音声入力）も使えます。</div></div>`;
+    body=`<div class="field"><label>様子・特記事項</label><textarea data-f="text" style="min-height:150px">${esc(x.text||'')}</textarea>${phr('note','text')}<div class="hint" style="margin-top:6px">定型文をタップすると追加されます。🎤を押すと話した言葉が入ります。</div></div>`;
   }
   sh.innerHTML=`<h3><span class="tag k-${kind}" style="font-size:16px">${KINDS[kind].i} ${KINDS[kind].n}</span>${entry?'の修正':''}</h3>
     <div class="who">${esc(dn(u.n))} 様</div>
@@ -1136,6 +1136,7 @@ function openSheet(uid,kind,entry){
   }));
   sh.querySelectorAll('#recChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=what]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
   sh.querySelectorAll('.tplbtn').forEach(b=>b.onclick=()=>openTpl(b.dataset.kind,sh.querySelector(`[data-f="${b.dataset.target}"]`)));
+  micStop(); sh.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>micToggle(sh.querySelector(`[data-f="${b.dataset.mic}"]`),b));
   const vcheck=(all)=>{ const x={}; sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>x[i.dataset.f]=i.value.trim());
     sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>{ const box=i.dataset.f==='sys'||i.dataset.f==='dia'?document.getElementById('bpbox'):i.closest('.vbox'); box.classList.remove('err'); });
     ['t','sys','dia','p','o'].forEach(k=>{ if(vitalErr(k,x[k])){ const i=sh.querySelector(`[data-f=${k}]`); (k==='sys'||k==='dia'?document.getElementById('bpbox'):i.closest('.vbox')).classList.add('err'); } });
