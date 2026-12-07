@@ -2185,9 +2185,27 @@ let PV={};
 function printRecords(ids){ ids=ids.filter(id=>entriesOf(id).length); PV={kind:'経過記録',ids,date:dayStr(),file:`経過記録_${dayStr()}_${ids.length===1?userById(ids[0]).n.replace(/[\s　]/g,''):'全員'}.pdf`}; openPreview(`経過記録　${dateJP()}`,ids.map(id=>recordPage(id)).join(''),ids.length); }
 function printBooks(ids){ PV={kind:'連絡帳',ids,date:dayStr(),file:`連絡帳_${dayStr()}${ids.length===1?'_'+userById(ids[0]).n.replace(/[\s　]/g,''):''}.pdf`}; openPreview(`連絡帳　${dateJP()}`,ids.map(id=>`<div class="pg">${bookHTML(id)}</div>`).join(''),ids.length); }
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').classList.remove('show');
-document.getElementById('pvGo').onclick=()=>{
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+document.getElementById('pvGo').onclick=async()=>{
   if(window.top!==window){ toast('この確認用ページでは印刷できません。iPadのアプリ版で印刷できます'); return; }
-  document.body.classList.add('printing'); fitPrintPages(); setTimeout(()=>{ window.print(); },50);
+  if(!IS_IOS){ document.body.classList.add('printing'); fitPrintPages(); setTimeout(()=>{ window.print(); },50); return; }
+  // iPad：ブラウザの印刷はA4からずれるので、1人1枚のA4のPDFを作って、そのPDFを印刷する
+  const b=document.getElementById('pvGo'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
+  try{
+    const pdf=await makePreviewPdf((i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
+    const blob=pdf.output('blob'), name=dlName(PV.file||'記録.pdf'), file=new File([blob],name,{type:'application/pdf'});
+    const w=document.createElement('div'); w.className='sendlog';
+    w.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><h3 style="margin:0 0 8px">🖨 印刷の準備ができました</h3><div class="hint" style="font-size:15px;margin-bottom:14px">A4・${document.querySelectorAll('#pvPages .pg').length}枚です。「印刷する」を押して、出てきた画面の「プリント」からプリンターを選んでください。</div><div class="rbtns" style="justify-content:center"><button class="btn ghost" data-x="1">やめる</button><button class="btn primary" data-p="1">🖨 印刷する</button></div></div>`;
+    w.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px';
+    w.querySelector('.box').style.cssText+=';background:var(--card,#fff);border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+    w.querySelector('[data-x]').onclick=()=>w.remove();
+    w.querySelector('[data-p]').onclick=async()=>{
+      try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); w.remove(); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+      const url=URL.createObjectURL(blob); window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),120000); w.remove();
+    };
+    document.body.appendChild(w);
+  }catch(e){ toast('⚠ 印刷用のPDFを作れませんでした'); }
+  b.disabled=false; b.textContent=t0;
 };
 window.addEventListener('afterprint',()=>{ document.body.classList.remove('printing'); unfitPrintPages(); });
 /* 印刷：1人分を必ずA4・1枚に収める（はみ出す分は縮小） */
@@ -2256,11 +2274,17 @@ async function pagesToPdfDoc(els,onPage){
   const sc=els.length>20?1.5:2;   // 枚数が多いときはiPadのメモリに合わせて少し軽く
   for(let i=0;i<els.length;i++){
     if(onPage) onPage(i+1,els.length);
-    const c=await window.html2canvas(els[i],{scale:sc,backgroundColor:'#ffffff',useCORS:true});
+    const el=els[i], keep=el.style.cssText; el.style.width='210mm'; el.style.maxWidth='none'; el.style.boxShadow='none';   // 画面の幅に関係なくA4の幅で描く
+    let c; try{ c=await window.html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,windowWidth:Math.max(window.innerWidth,900)}); } finally{ el.style.cssText=keep; }
     let w=210, h=w*c.height/c.width; if(h>297){ h=297; w=h*c.width/c.height; }
     if(i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.85),'JPEG',(210-w)/2,0,w,h);
   }
   return pdf;
+}
+// プレビューのページを、画面の幅に関係なくA4の幅（210mm）で描いてPDFにする（iPadの縦向きでも崩れない）
+async function makePreviewPdf(onPage){
+  await pdfLibs(); await ensurePhotos(document.getElementById('pvPages'));
+  return await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],onPage);
 }
 async function pagesToPdf(els){ return (await pagesToPdfDoc(els)).output('datauristring').split(',')[1]; }
 // ダウンロードの名前：「連絡帳_」「経過記録_」で始めると、パソコンの公式LINE用PDFリネームツール（ダウンロードフォルダを見張っている）が
@@ -2269,9 +2293,7 @@ function dlName(f){ return '介護記録アプリ_'+String(f).replace(/^連絡�
 document.getElementById('pvDl').onclick=async()=>{
   const b=document.getElementById('pvDl'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
   try{
-    await pdfLibs();
-    await ensurePhotos(document.getElementById('pvPages'));
-    const pdf=await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],(i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
+    const pdf=await makePreviewPdf((i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
     const url=URL.createObjectURL(pdf.output('blob')); const ln=document.createElement('a'); ln.href=url; ln.download=dlName(PV.file||'記録.pdf'); document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
     // 連絡帳は、ダウンロードと同時にいつもの連絡帳フォルダにも入れる（ご家族のページ・LINE通知に今まで通り乗る）
     if(synced()){
