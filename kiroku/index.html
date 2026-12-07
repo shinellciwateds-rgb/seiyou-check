@@ -294,9 +294,8 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .rbk-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rbk .box{border:1px solid #555;min-height:62mm;padding:4px 6px}
 .rbk .box.msg{white-space:pre-wrap;font-size:12px}
-.rbk .box.ph{display:flex;flex-direction:column;gap:4px;padding:3px;align-items:stretch;justify-content:center}
-.rbk .box.ph img{width:100%;max-height:60mm;object-fit:contain;display:block}
-.rbk .box.ph img+img{max-height:29mm}
+.rbk .box.ph{display:flex;flex-direction:column;gap:4px;padding:3px;align-items:stretch;justify-content:center;height:62mm;box-sizing:border-box}
+.rbk .box.ph img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;display:block}
 .rbk .box.fam{min-height:34mm;white-space:pre-wrap}
 .rbk-f{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;gap:10px}
 .rbk-f .nx{font-size:13px}
@@ -635,7 +634,16 @@ function loadPhoto(id){
   return photoLoading[id]=api('GET',{action:'photo',id}).then(r=>{ if(!r.ok) throw 0; photoCache[id]=`data:${r.type};base64,${r.data}`;
     document.querySelectorAll('img[data-pid]').forEach(i=>{ if(i.dataset.pid===id){ i.src=photoCache[id]; i.removeAttribute('data-pid'); } }); }).catch(()=>{ delete photoLoading[id]; });
 }
-async function ensurePhotos(root){ await Promise.all([...root.querySelectorAll('img[data-pid]')].map(i=>loadPhoto(i.dataset.pid))); }
+// PDFにする前に、写真を全部読み込んで描ける状態にする（失敗したら少し待って読み直す）。読めなかった枚数を返す
+async function ensurePhotos(root){
+  for(let k=0;k<3;k++){
+    const left=[...root.querySelectorAll('img[data-pid]')]; if(!left.length) break;
+    if(k) await new Promise(r=>setTimeout(r,800*k));
+    await Promise.all(left.map(i=>loadPhoto(i.dataset.pid)));
+  }
+  await Promise.all([...root.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):null));
+  return root.querySelectorAll('img[data-pid]').length;
+}
 async function uploadPhotos(){
   for(const k of Object.keys(S.renraku||{})){
     const d=k.split('|')[0]; if(!loadedDays.has(d)) continue; const r=S.renraku[k]; if(!r||!r.photos) continue;
@@ -2356,15 +2364,25 @@ async function pagesToPdfDoc(els,onPage){
   for(let i=0;i<els.length;i++){
     if(onPage) onPage(i+1,els.length);
     const el=els[i], keep=el.style.cssText; el.style.width='210mm'; el.style.maxWidth='none'; el.style.boxShadow='none';   // 画面の幅に関係なくA4の幅で描く
-    let c; try{ c=await window.html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,windowWidth:Math.max(window.innerWidth,900)}); } finally{ el.style.cssText=keep; }
+    // 写真はhtml2canvasに任せると、iPadで抜けることがあるので、あとで自分で描き込む
+    const er=el.getBoundingClientRect(), phs=[...el.querySelectorAll('img')].filter(im=>im.closest('.ph')&&im.naturalWidth&&!im.dataset.pid)
+      .map(im=>{ const r=im.getBoundingClientRect(); return {im,x:r.left-er.left,y:r.top-er.top,w:r.width,h:r.height}; });
+    let c; try{ c=await window.html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,windowWidth:Math.max(window.innerWidth,900),ignoreElements:n=>n.tagName==='IMG'&&!!(n.closest&&n.closest('.ph'))}); } finally{ el.style.cssText=keep; }
+    const k=c.width/er.width, g=c.getContext("2d"); g.setTransform(1,0,0,1,0,0);   // html2canvasの拡大設定が残っているので戻す
+    for(const p of phs){ const nw=p.im.naturalWidth, nh=p.im.naturalHeight, f=Math.min(p.w/nw,p.h/nh), dw=nw*f, dh=nh*f;   // object-fit:contain と同じ
+      try{ g.drawImage(p.im,(p.x+(p.w-dw)/2)*k,(p.y+(p.h-dh)/2)*k,dw*k,dh*k); }catch(e){} }
     let w=210, h=w*c.height/c.width; if(h>297){ h=297; w=h*c.width/c.height; }
     if(i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.85),'JPEG',(210-w)/2,0,w,h);
   }
   return pdf;
 }
 // プレビューのページを、画面の幅に関係なくA4の幅（210mm）で描いてPDFにする（iPadの縦向きでも崩れない）
+let PV_MISS=0;
 async function makePreviewPdf(onPage){
-  await pdfLibs(); await ensurePhotos(document.getElementById('pvPages'));
+  await pdfLibs();
+  // 連絡帳は、ほかのiPadで足した写真も入るように、作る直前に今日の記録を読み直して作り直す
+  if(PV.kind==='連絡帳'&&synced()&&loadedDays.has(dayStr())&&!syncing){ try{ await loadDays(dayStr(),dayStr()); document.getElementById('pvPages').innerHTML=PV.ids.map(id=>`<div class="pg">${bookHTML(id)}</div>`).join(''); }catch(e){} }
+  PV_MISS=await ensurePhotos(document.getElementById('pvPages'));
   return await pagesToPdfDoc([...document.querySelectorAll('#pvPages .pg')],onPage);
 }
 async function pagesToPdf(els){ return (await pagesToPdfDoc(els)).output('datauristring').split(',')[1]; }
@@ -2405,6 +2423,7 @@ function showSendLog(){
       <div style="font-size:14px;color:${x.ok?'#3d4b59':'#b3261e'};word-break:break-all">${x.ok?'Googleドライブに保存しました：'+esc(x.file):'送れませんでした。もう一度ダウンロードしてください'}</div></div></div>`;
   w.innerHTML=`<div style="background:#fff;color:#1f2933;opacity:1;border-radius:16px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.25)">
     <div style="font-size:19px;font-weight:800;color:${ng?'#b3261e':'#1f2933'};margin-bottom:6px">${ng?`⚠ ${ng}名分 送れませんでした`:`✅ 連絡帳を送りました（${L.length}名）`}</div>
+    ${PV_MISS?`<div style="color:#b3261e;font-weight:700;margin:6px 0">⚠ 写真が${PV_MISS}枚読み込めず、PDFに入っていません。通信を確かめて、もう一度ダウンロードしてください</div>`:''}
     ${L.map(row).join('')||'<div style="color:#3d4b59">（対象なし）</div>'}
     <div style="font-size:13px;color:#5b6773;margin-top:10px">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
     <button class="btn primary" style="margin-top:14px;width:100%">OK</button></div>`;
