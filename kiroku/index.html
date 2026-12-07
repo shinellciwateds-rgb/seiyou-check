@@ -509,6 +509,7 @@ function load(){
 }
 function save(){
   const c=connGet(); if(c.url!==S.sync.url||c.key!==S.sync.key||c.me!==S.me) connSet({url:S.sync.url,key:S.sync.key,me:S.me});
+  if(c.url!==S.sync.url||c.key!==S.sync.key){ try{ history.replaceState(null,'',location.pathname+location.search+(S.sync.url&&S.sync.key?'#sync='+encodeURIComponent(S.sync.url+'|'+S.sync.key):'')); }catch(e){} }
   if(S.remote) queueSync();
 }
 /* 名前から決まるID（どの端末で名簿に足しても同じIDになる） */
@@ -2288,7 +2289,12 @@ async function saveOtherToDrive(){
   return r.ok?1:0;
 }
 // 設定用リンク（#sync=URL|合言葉）で一度だけ設定
-(function(){ const h=decodeURIComponent(location.hash||''); if(h.startsWith('#sync=')){ const [url,key]=h.slice(6).split('|'); S.sync={url,key}; save(); history.replaceState(null,'',location.pathname); location.reload(); setTimeout(()=>toast('連携の設定をしました'),300); } })();
+// 連携済みの端末では、アドレスにも設定を残す（iPadで「ホーム画面に追加」したアプリはSafariと設定が別なので、URLごと持っていく）
+(function(){
+  const v=location.hash.startsWith('#sync=')?parseSync(location.hash):null;
+  if(v&&(v.url!==S.sync.url||v.key!==S.sync.key)){ S.sync=v; save(); location.reload(); return; }
+  if(S.sync&&S.sync.url&&S.sync.key){ const h='#sync='+encodeURIComponent(S.sync.url+'|'+S.sync.key); if(location.hash!==h) history.replaceState(null,'',location.pathname+location.search+h); }
+})();
 
 /* ヘッダー */
 document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render();pullPlan()};
