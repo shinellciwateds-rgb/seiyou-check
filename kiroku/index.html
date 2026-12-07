@@ -760,7 +760,7 @@ function banner(){
 function statusChips(uid){
   const es=entriesOf(uid); const has=k=>es.some(e=>e.kind===k);
   const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
-  const tc=es.filter(e=>e.kind==='toilet').length;
+  const tc=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ').length;
   const meal=es.find(e=>e.kind==='meal');
   const bath=es.find(e=>e.kind==='bath');
   const c=(k,label,on)=>`<span class="chip k-${k} ${on?'done':''}">${label}</span>`;
@@ -808,7 +808,7 @@ function viewPerson(uid){
   const v=es.filter(e=>e.kind==='vital').pop();
   const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
   const meal=es.find(e=>e.kind==='meal');
-  const tc=es.filter(e=>e.kind==='toilet').length;
+  const tc=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ').length;
   let h=`<div class="phead noprint"><button class="back" data-act="back">‹ 一覧へ</button>
     <h2>${esc(dn(u.n))} 様</h2><span class="lv">${esc(u.lv||'')}</span><div class="sp" style="flex:1"></div>
     <button class="btn ghost" data-act="prRec" data-id="${uid}">🖨 印刷・PDF</button>
@@ -1054,9 +1054,9 @@ function openSheet(uid,kind,entry){
         <div class="rbtns" id="cupBar" style="display:none;align-items:center"><span class="hint" id="cupMsg"></span><button type="button" class="btn ghost" id="cupMinus" style="min-height:40px">1杯へらす</button></div></div>`;
   }
   if(kind==='toilet'){
-    body=`<div class="field"><label>種類</label>${opts('type',['尿','便','尿・便','なし'],x.type||'尿')}</div>
-      <div class="field"><label>場所</label>${opts('where',['トイレ','Pトイレ','パッド','オムツ'],x.where||'トイレ')}</div>
-      <div class="field"><label>量</label>${opts('amt',['少','中','多'],x.amt||'')}</div>
+    body=`<div class="field"><label>種類</label>${opts('type',['尿','便','尿・便','なし','有料品のみ'],x.type||'尿')}<div class="hint" id="paidOnlyHint" style="display:none">尿・便は記録せず、下の有料品（パット・リハパンなど）だけを記録します。</div></div>
+      <div class="field" id="whereF"><label>場所</label>${opts('where',['トイレ','Pトイレ','パッド','オムツ'],x.where||'トイレ')}</div>
+      <div class="field" id="amtF"><label>量</label>${opts('amt',['少','中','多'],x.amt||'')}</div>
       <div class="field" id="stoolF"><label>便の性状</label>${opts('stool',STOOL,x.stool||'')}</div>
       <div class="optsep" style="margin-top:14px">有料（諸費用に入ります）</div>
       <div class="field"><label>パット（1枚 50円）</label>${opts('pad',['なし','1枚','2枚','3枚'],x.pad||'なし')}</div>
@@ -1118,7 +1118,8 @@ function openSheet(uid,kind,entry){
     ${body}
     <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
-  const stoolShow=()=>{ const f=document.getElementById('stoolF'); if(!f) return; const t=sh.querySelector('[data-name=type] .opt.on'); f.style.display=t&&/便/.test(t.dataset.v)?'':'none'; };
+  const stoolShow=()=>{ const f=document.getElementById('stoolF'); if(!f) return; const t=sh.querySelector('[data-name=type] .opt.on'), po=!!t&&t.dataset.v==='有料品のみ';
+    f.style.display=t&&/便/.test(t.dataset.v)?'':'none'; ['whereF','amtF'].forEach(id=>document.getElementById(id).style.display=po?'none':''); document.getElementById('paidOnlyHint').style.display=po?'':'none'; };
   stoolShow();
   const cupShow=()=>{ const bar=document.getElementById('cupBar'); if(!bar) return; const on=sh.querySelector('.opt.paid.on');
     sh.querySelectorAll('.opt.paid').forEach(b=>{ const c=+b.dataset.cups; b.querySelector('.cups').textContent=b.classList.contains('on')&&c>1?` ×${c}杯`:''; });
@@ -1167,7 +1168,8 @@ function openSheet(uid,kind,entry){
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
     if(kind==='rec'){ if(!data.what&&!data.memo){toast('レクの内容を入れてください');return;} if(data.what&&addRecTpl([data.what])) {} }
-    if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool; }
+    if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool;
+      if(data.type==='有料品のみ'){ if(!f.length){ toast('有料品（パット・リハパンなど）を選んでください'); return; } delete data.where; delete data.amt; } }
     if(kind==='water'){ const y=drinkYen(data.what), on=sh.querySelector('.opt.paid.on'), c=on?Math.max(1,+on.dataset.cups||1):1;
       if(y){ data.yen=String(y*c); if(c>1) data.cups=String(c); else delete data.cups; } else { delete data.yen; delete data.cups; } }
     const time=document.getElementById('etime').value||nowHM();
@@ -1375,7 +1377,7 @@ function userRows(){
   const ym=dayStr().slice(0,7), q=nkey(uq);
   const list=S.users.filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')+(u.birth?birthJP(u.birth)+ageOf(u.birth)+'歳':'')).includes(q));
   if(!list.length) return `<tr><td colspan="7" class="hint" style="text-align:center;padding:24px">${S.users.length?'見つかりませんでした。':'名簿がまだありません。「📄 PDFから読み込む」か「＋ 利用者を追加」で入れてください。'}</td></tr>`;
-  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td><b>${esc(dn(u.n))}</b></td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td>${planCount(u.id,ym)||''}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
+  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td><b>${esc(dn(u.n))}</b></td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
 }
 function viewUsers(){
   const m=cur.getMonth()+1;
@@ -1981,7 +1983,7 @@ function getR(uid){ S.renraku=S.renraku||{}; return S.renraku[rkey(uid)]; }
 function renrakuStatus(uid){ const r=getR(uid); if(!r||(!r.msg&&!(r.photos||[]).length)) return '<span class="st none">未作成</span>'; return r.done?'<span class="st done">完成</span>':'<span class="st draft">作成中</span>'; }
 function daySummary(uid){
   const es=entriesOf(uid); const v=es.filter(e=>e.kind==='vital').pop(); const meal=es.find(e=>e.kind==='meal'); const bath=es.find(e=>e.kind==='bath');
-  const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0); const tc=es.filter(e=>e.kind==='toilet').length;
+  const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0); const tc=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ').length;
   const rec=es.find(e=>e.kind==='rec'&&e.data.join!=='不参加');
   return {v:v&&v.data, meal:meal&&meal.data, bath:bath&&bath.data, ml, tc, train:es.some(e=>e.kind==='train'), rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text)};
 }
