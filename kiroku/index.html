@@ -2124,27 +2124,43 @@ function softJP(t){
     x=x.replace(/くださる$/,'くださいました').replace(/される$/,'されました').replace(/られる$/,'られました').replace(/れる$/,'れました').replace(/する$/,'しました').replace(/ある$/,'ありました').replace(/いる$/,'いました').replace(/あり$/,'がありました').replace(/がが/,'が');
     return x+'。'; }).join('');
 }
-function eatWord(n){ n=+n; if(isNaN(n)) return ''; return n>=10?'全部':n>=8?'ほとんど':n>=5?'半分ほど':n>0?'少し':''; }
+function eatWord(n){ n=+n; if(isNaN(n)||n<=0) return ''; return n>=10?'残さず全部':n>=8?'ほとんど':n>=5?'半分ほど':'少しだけ'; }
+/* 連絡帳の自動文：職員が手書きするような、つながりのある文章にする。言い回しは人・日ごとに変える */
 function draftFor(uid){
-  const x=daySummary(uid); const p=[];
-  if(x.v){ const vs=[]; if(x.v.t) vs.push(`体温は${x.v.t}℃`); if(x.v.sys) vs.push(`血圧は${x.v.sys}/${x.v.dia}`); if(vs.length) p.push(`${vs.join('、')}でした。`); }
+  const x=daySummary(uid), d=dayStr(); let seed=0; for(const ch of uid+d) seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const pick=(...a)=>{ seed=(seed*1103515245+12345)>>>0; return a[(seed>>>8)%a.length]; };
+  const P=[];
+  // 朝（バイタル）
+  if(x.v&&(x.v.t||x.v.sys)){ const vs=[x.v.t&&`体温は${x.v.t}℃`, x.v.sys&&`血圧は${x.v.sys}/${x.v.dia}`].filter(Boolean).join('、');
+    P.push(pick(`来所されてすぐに測った${vs}でした。`,`本日の${vs}でした。`,`朝の${vs}でした。`)); }
+  // 午前（入浴）→ お昼（食事）
+  let bath='';
   if(x.bath){ const h=x.bath.how, hair=/洗髪あり/.test(x.bath.hair||'');
-    p.push(h==='中止'?'本日の入浴はお休みしました。':h==='清拭'?'本日は、温かいタオルでお体をお拭きしました。':h==='シャワー浴'?`シャワーでお体${hair?'と髪':''}を洗い、さっぱりされました。`:`お風呂に入られ${hair?'、髪も洗って':''}さっぱりされました。`); }
+    bath= h==='中止'?'本日の入浴はお休みしました。':h==='清拭'?'本日はお風呂の代わりに、温かいタオルでお体をお拭きしました。':h==='シャワー浴'?`シャワーでお体${hair?'と髪':''}を洗い、さっぱりされました。`:
+      pick(`午前中はお風呂に入られ、${hair?'髪も洗って':''}さっぱりされたご様子でした。`,`お風呂では${hair?'髪も洗い、':''}気持ちよさそうにされていました。`,`お風呂に入られ、${hair?'髪も洗って':''}さっぱりされました。`);
+    P.push(bath); }
   if(x.meal){ const menu=calOf('menu'), ds=menu.split('・').filter(Boolean), main=ds.find(t=>!/^(ご飯|ごはん|御飯|白飯|米飯|麦ご飯|みそ汁|味噌汁|すまし汁|スープ|漬物|香の物|果物|フルーツ)/.test(t))||ds[0];
-    const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), head=main?`本日の昼食は${main}${ds.length>1?'など':''}で、`:'昼食は';
-    if(wm&&ws&&wm!==ws) p.push(`${head}ご飯は${wm}、おかずは${ws}召し上がりました。`);
-    else if(wm||ws) p.push(`${head}${wm||ws}召し上がりました。`);
-    else if(x.meal.main==='0'||x.meal.side==='0') p.push(`${head}あまり召し上がりませんでした。`); }
-  if(x.snack&&x.snack.what) p.push(`おやつの${x.snack.what}も${+x.snack.amt>=8?'おいしそうに':''}召し上がりました。`);
-  else if(x.snack) p.push('おやつも召し上がりました。');
-  if(x.ml) p.push(`お茶などの飲み物は、合計${x.ml}ml飲まれました。`);
-  if(x.stool) p.push('お通じもありました。');
-  if(x.train) p.push('体操やリハビリにも取り組まれました。');
-  if(x.rec){ const w=x.rec.what; p.push(w?(x.rec.join==='見学'?`レクリエーションの「${w}」は、見て楽しまれました。`:`レクリエーションでは「${w}」を楽しまれました。`):'レクリエーションにも参加されました。'); const m=softJP(x.rec.memo); if(m) p.push(m); }
-  if(x.nap) p.push('お昼すぎには、少しお休みになりました。');
-  x.notes.forEach(n=>{ const t=softJP(n); if(t) p.push(t); });
-  if(!p.length) p.push('今日も元気にお過ごしになりました。');
-  return bookFrame(p.filter((t,i)=>p.indexOf(t)===i).join('\n'));
+    const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), dish=main?`${main}${ds.length>1?'など':''}`:'';
+    const split=wm&&ws&&wm!==ws, w=split?'':(wm||ws), good=/残さず|ほとんど/.test(w), then=bath&&x.bath.how!=='中止'?pick('その後、','そのあと、'):'';
+    if(split) P.push(`${then}昼食は${dish?dish+'で、':''}ご飯を${wm.replace('残さず','')}、おかずを${ws.replace('残さず','')}召し上がりました。`);
+    else if(w) P.push(`${then}昼食${dish?'の'+dish:''}は、${w}${good?pick('','おいしそうに'):''}召し上がりました。`);
+    else P.push(`昼食${dish?'の'+dish:''}は、あまり進まないご様子でした。`); }
+  // 午後（レク・体操・おやつ）
+  const aft=[], act=[];
+  if(x.train) act.push('体操');
+  if(x.rec) act.push(x.rec.what?`レクリエーションの「${x.rec.what}」`:'レクリエーション');
+  if(act.length) aft.push(act.join('や')+(x.rec&&x.rec.join==='見学'?'を見て楽しまれ':pick('を楽しまれ','に参加され')));
+  if(x.snack) aft.push(x.snack.what?`おやつの${x.snack.what}も${+x.snack.amt>=8?'おいしそうに':''}召し上がりました`:'おやつも召し上がりました');
+  if(aft.length){ let t=pick('午後は','午後からは')+aft.join('、'); if(!/ました$/.test(t)) t+='ました'; P.push(t+'。'); }
+  const rm=x.rec&&!/参加/.test(x.rec.memo||'')&&softJP(x.rec.memo); if(rm) P.push(rm);
+  // 水分・お通じ・昼寝
+  const etc=[]; if(x.ml) etc.push(`お茶などの水分は合計${x.ml}mlとられ`); if(x.stool) etc.push('お通じもあり');
+  if(etc.length) P.push(etc.join('、')+'ました。');
+  if(x.nap) P.push(pick('昼食後は少し横になって休まれました。','お昼すぎには少しお休みになりました。'));
+  // 様子メモ
+  x.notes.forEach(n=>{ const t=softJP(n); if(t) P.push(t); });
+  if(!P.length) P.push('今日も元気にお過ごしになりました。');
+  return bookFrame(P.filter((t,i)=>P.indexOf(t)===i).join('\n'));
 }
 let bookSel=new Set();
 function viewRenrakuList(){
