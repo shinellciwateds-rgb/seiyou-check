@@ -296,7 +296,16 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .cibox{position:absolute;border:3px solid #1e6fd9;box-shadow:0 0 0 9999px rgba(0,0,0,.25);box-sizing:border-box}
 .civ{position:absolute;top:0;bottom:0;border-left:2px solid #1e6fd9}.cih{position:absolute;left:0;right:0;border-top:2px solid #1e6fd9}
 .cil{position:absolute;margin:2px 0 0 3px;font:700 12px/1 sans-serif;color:#fff;background:#1e6fd9;border-radius:4px;padding:1px 4px;opacity:.85;pointer-events:none}
-.cih0{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#1e6fd9;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);touch-action:none;cursor:grab}
+.cih0{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#1e6fd9;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);touch-action:none;cursor:grab;z-index:3}
+.cizoom{overflow:auto;max-height:64vh;border-radius:8px;-webkit-overflow-scrolling:touch}.cizoom .ciwrap{touch-action:pan-x pan-y;margin:0}
+.cio{position:absolute;inset:0;pointer-events:none}.cio>*{pointer-events:auto}.cio>.cil{pointer-events:none}
+.cifr{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.22);pointer-events:none!important}
+.cln{position:absolute;touch-action:none;z-index:2}.cln::after{content:"";position:absolute;background:#1e6fd9;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.cln.v{width:28px;margin-left:-14px;cursor:ew-resize}.cln.v::after{left:13px;top:0;bottom:0;width:2px}
+.cln.h{height:28px;margin-top:-14px;cursor:ns-resize}.cln.h::after{top:13px;left:0;right:0;height:2px}
+.cln.o.v::after{left:12px;width:4px}.cln.o.h::after{top:12px;height:4px}
+.cln.on::after{background:#ff8a00}
+.cimv{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(30,111,217,.9);color:#fff;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4);font:700 22px/38px sans-serif;text-align:center;touch-action:none;cursor:move;z-index:3}
 .calgrid{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;max-height:46vh;overflow:auto;padding:2px}
 .calgrid .cd{font-weight:800;white-space:nowrap;font-size:15px}.calgrid .cd.su{color:var(--red)}.calgrid .cd.sa{color:var(--accent)}
 .calgrid input{width:100%;font-size:16px;padding:7px 9px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -1517,7 +1526,7 @@ function openCal(type,ym){
   sh.querySelectorAll('#calChips button').forEach(b=>b.onclick=()=>{ const i=last||sh.querySelector('.calgrid input'); const t=i.value.trim();
     i.value=t&&!t.split('・').includes(b.dataset.v)?t+'・'+b.dataset.v:b.dataset.v; v[i.dataset.d]=i.value; calDraft.dirty=true; i.focus(); });
   const go=k=>{ if(calDraft.dirty&&!sh.dataset.sure){ sh.dataset.sure=1; toast('保存していない変更があります。もう一度押すと月を変えます'); return; } delete sh.dataset.sure; calDraft=null; openCal(type,ymShift(ym,k)); };
-  const redo=document.getElementById('calRedo'); if(redo) redo.onclick=()=>{ CI={...CIlast,box:{...CIlast.box}}; drawCalImage(); };
+  const redo=document.getElementById('calRedo'); if(redo) redo.onclick=()=>{ CI={...CIlast,box:{...CIlast.box},grid:CIlast.grid&&{xs:CIlast.grid.xs.slice(),ys:CIlast.grid.ys.slice()}}; drawCalImage(); };
   document.getElementById('calPrev').onclick=()=>go(-1); document.getElementById('calNext').onclick=()=>go(1);
   if(isRec) document.getElementById('calCopy').onclick=()=>{
     const pm=ymShift(ym,-1), pv=(S.cal||{})['rec-'+pm]||{}, [py,pmm]=pm.split('-').map(Number), map={};
@@ -1646,12 +1655,12 @@ async function ciAuto(){
       CI.box={x0:CI.grid.xs[0],y0:CI.grid.ys[0],x1:CI.grid.xs[7],y1:CI.grid.ys[CI.weeks]};
       if(await ciRead(true)) return; }
   }catch(e){ console.warn(e); }
-  delete CI.grid; const L=ciLayout(); CI.weeks=Math.max(4,Math.min(6,CI.weeks||Math.ceil((L.c1+L.n)/7)));
-  drawCalImage(); toast('自動では日付のマスが見つかりませんでした。青い枠を合わせてください');
+  const L=ciLayout(); CI.weeks=Math.max(4,Math.min(6,CI.weeks||Math.ceil((L.c1+L.n)/7)));
+  drawCalImage(); toast('自動では日付のマスが見つかりませんでした。青い線をマスの区切りに合わせてください');
 }
 // 読み込んだ写真を覚えておき、カレンダー画面から「枠を合わせて読み直す」ができるようにする
 let CIlast=null;
-function ciLast(){ CIlast={...CI, box:{...CI.box}}; delete CIlast.grid; }
+function ciLast(){ CIlast={...CI, box:{...CI.box}, grid:CI.grid&&{xs:CI.grid.xs.slice(),ys:CI.grid.ys.slice()}}; }
 /* 文字の入ったPDF：日付の位置から枠を自動で合わせておき、確かめてもらってからマスごとに文字を分ける（ほかの日と混ざらない） */
 async function openCalPdf(type,ym,file){
   let pages; try{ pages=await pdfPages(file); }catch(e){ toast('⚠ PDFを読み込めませんでした'); return; }
@@ -1678,9 +1687,10 @@ function cleanCell(d,lines){
 }
 // 枠の中の文字を、文字のまん中がどのマスにあるかで分ける（1つの文字のかたまりは必ず1つの日にだけ入る）
 function textCells(){
-  const {txt,box}=CI, L=ciLayout(), by={}, days={}, parts={};
+  ciGridInit(); const {txt}=CI, G=CI.grid, L=ciLayout(), by={}, days={}, parts={};
+  const slot=(a,v)=>{ if(v<a[0]||v>=a[a.length-1]) return -1; let i=0; while(i<a.length-2&&v>=a[i+1]) i++; return i; };
   txt.raw.forEach(it=>{ const fx=(it.x+it.w/2)/txt.W, fy=(it.y+it.h/2)/txt.H;
-    const c=Math.floor((fx-box.x0)/(box.x1-box.x0)*7), r=Math.floor((fy-box.y0)/(box.y1-box.y0)*CI.weeks);
+    const c=slot(G.xs,fx), r=slot(G.ys,fy);
     if(c<0||c>6||r<0||r>=CI.weeks) return; const d=r*7+c-L.c1+1; if(d<1||d>L.n) return; (by[d]=by[d]||[]).push(it); });
   Object.keys(by).forEach(d=>{ const its=by[d].sort((a,b)=>a.y-b.y||a.x-b.x), lines=[];
     its.forEach(it=>{ const ln=lines.find(l=>Math.abs(l.y-it.y)<Math.max(l.h,it.h)*0.5); if(ln){ ln.its.push(it); ln.h=Math.max(ln.h,it.h); } else lines.push({y:it.y,h:it.h,its:[it]}); });
@@ -1688,35 +1698,67 @@ function textCells(){
     parts[d]=cleanCell(+d,ls); const t=parts[d].join(' ').trim(); if(t) days[d]=t; });
   return {days,parts};
 }
+// 枠の線（画像の幅・高さに対する割合）：xs は8本、ys は週の数+1本。1本ずつ動かせる
+function ciGridInit(){
+  const B=CI.box, R=CI.weeks, g=CI.grid;
+  if(!g||!g.xs||g.xs.length!==8) CI.grid={xs:Array.from({length:8},(_,i)=>B.x0+(B.x1-B.x0)*i/7),ys:g&&g.ys||[]};
+  const ys=CI.grid.ys; if(ys.length!==R+1){ const y0=ys.length?ys[0]:B.y0, y1=ys.length?ys[ys.length-1]:B.y1; CI.grid.ys=Array.from({length:R+1},(_,i)=>y0+(y1-y0)*i/R); }
+  const G=CI.grid; CI.box={x0:G.xs[0],x1:G.xs[7],y0:G.ys[0],y1:G.ys[R]};
+}
 function drawCalImage(){
-  const {type}=CI, L=ciLayout(), isRec=type==='rec';
+  const {type}=CI, isRec=type==='rec';
   if(CI.start!==undefined){ const L2=ciLayout(); CI.weeks=Math.max(4,Math.min(6,CI.weeks||Math.ceil((L2.c1+L2.n)/7))); }
-  const W=CI.start?['月','火','水','木','金','土','日']:['日','月','火','水','木','金','土'];
-  let labels=''; for(let r=0;r<CI.weeks;r++) for(let c=0;c<7;c++){ const d=r*7+c-L.c1+1; if(d>=1&&d<=L.n) labels+=`<span class="cil" style="left:${c/7*100}%;top:${r/CI.weeks*100}%">${d}</span>`; }
-  let lines=''; for(let c=1;c<7;c++) lines+=`<i class="civ" style="left:${c/7*100}%"></i>`; for(let r=1;r<CI.weeks;r++) lines+=`<i class="cih" style="top:${r/CI.weeks*100}%"></i>`;
-  const b=CI.box;
+  ciGridInit();
+  const L=ciLayout(), R=CI.weeks, Wd=CI.start?['月','火','水','木','金','土','日']:['日','月','火','水','木','金','土'], zoom=CI.zoom||1;
+  let ov2=`<div class="cifr" id="cifr"></div>`;
+  for(let r=0;r<R;r++) for(let c=0;c<7;c++){ const d=r*7+c-L.c1+1; if(d>=1&&d<=L.n) ov2+=`<span class="cil" data-rc="${r},${c}">${d}</span>`; }
+  for(let i=0;i<8;i++) ov2+=`<b class="cln v ${i===0||i===7?'o':''}" data-k="v${i}"></b>`;
+  for(let i=0;i<=R;i++) ov2+=`<b class="cln h ${i===0||i===R?'o':''}" data-k="h${i}"></b>`;
+  ov2+=['tl','tr','bl','br'].map(k=>`<b class="cih0" data-k="${k}"></b>`).join('')+`<b class="cimv" data-k="mv" title="枠ごと動かす">✥</b>`;
   sh.innerHTML=`<h3>${CI.txt?'📄 PDFから読み込む':'📷 写真から読み込む'}（${L.m}月の${isRec?'レク予定':'献立'}）</h3>
-    <div class="hint" style="font-size:15px;line-height:1.7">① 青い枠を、<b>日付のマス全体</b>に合わせます（上の「日・月・火…」の行は入れません）。四すみの<b>●</b>を指で動かします。<br>② 青い線がマスの区切りと合い、小さな数字が本当の日付のマスに乗ったら「読み込む」を押します。</div>
-    <div class="rbtns" style="align-items:center">週の数 ${[4,5,6].map(k=>`<button class="mini ${CI.weeks===k?'on':''}" data-ciw="${k}">${k}</button>`).join('')}
-      <span style="width:14px"></span>いちばん左の列 ${[['日曜',0],['月曜',1]].map(([t,v])=>`<button class="mini ${CI.start===v?'on':''}" data-cis="${v}">${t}</button>`).join('')}
-      <span class="hint">（${W.join('・')}）</span></div>
-    <div class="ciwrap" id="ciw"><img src="${CI.url}" alt="読み込む予定表" draggable="false">
-      <div class="cibox" id="cib" style="left:${b.x0*100}%;top:${b.y0*100}%;width:${(b.x1-b.x0)*100}%;height:${(b.y1-b.y0)*100}%">${lines}${labels}
-        <b class="cih0" data-h="tl" style="left:0;top:0"></b><b class="cih0" data-h="tr" style="left:100%;top:0"></b><b class="cih0" data-h="bl" style="left:0;top:100%"></b><b class="cih0" data-h="br" style="left:100%;top:100%"></b></div></div>
+    <div class="hint" style="font-size:15px;line-height:1.7">青い線を<b>日付のマスの区切り</b>に合わせます（上の「日・月・火…」の行は入れません）。<br>
+      <b>線</b>は1本ずつ指で動かせます。<b>●</b>で大きさ、まん中の<b>✥</b>で枠ごと移動。小さな数字が本当の日付に乗ったら「読み込む」を押します。</div>
+    <div class="rbtns" style="align-items:center;flex-wrap:wrap;gap:6px">週の数 ${[4,5,6].map(k=>`<button class="mini ${R===k?'on':''}" data-ciw="${k}">${k}</button>`).join('')}
+      <span style="width:10px"></span>いちばん左の列 ${[['日曜',0],['月曜',1]].map(([t,v])=>`<button class="mini ${CI.start===v?'on':''}" data-cis="${v}">${t}</button>`).join('')}
+      <span class="hint">（${Wd.join('・')}）</span>
+      <span style="width:10px"></span><button class="mini" id="ciEven">線を等間隔に</button>
+      <button class="mini ${zoom>1?'on':''}" id="ciZoom">${zoom>1?'🔍 元の大きさ':'🔍 拡大'}</button></div>
+    <div class="cizoom" id="ciz"><div class="ciwrap" id="ciw" style="width:${zoom*100}%"><img src="${CI.url}" alt="読み込む予定表" draggable="false"><div class="cio" id="cio">${ov2}</div></div></div>
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">この枠で読み込む</button></div>`;
   ov.classList.add('show');
-  if(CI.txt&&CI.txt.prefit) toast('日付のマスに枠を合わせました。ずれていたら●で直してください');
+  const G=CI.grid, wrap=document.getElementById('ciw'), cio=document.getElementById('cio'), P=v=>v*100+'%';
+  const paint=()=>{ const X=G.xs, Y=G.ys, x0=X[0], x1=X[7], y0=Y[0], y1=Y[R];
+    Object.assign(document.getElementById('cifr').style,{left:P(x0),top:P(y0),width:P(x1-x0),height:P(y1-y0)});
+    cio.querySelectorAll('.cln.v').forEach(e=>{ const i=+e.dataset.k.slice(1); Object.assign(e.style,{left:P(X[i]),top:P(y0),height:P(y1-y0)}); });
+    cio.querySelectorAll('.cln.h').forEach(e=>{ const i=+e.dataset.k.slice(1); Object.assign(e.style,{top:P(Y[i]),left:P(x0),width:P(x1-x0)}); });
+    cio.querySelectorAll('.cih0').forEach(e=>{ const k=e.dataset.k; Object.assign(e.style,{left:P(k[1]==='l'?x0:x1),top:P(k[0]==='t'?y0:y1)}); });
+    Object.assign(cio.querySelector('.cimv').style,{left:P((x0+x1)/2),top:P((y0+y1)/2)});
+    cio.querySelectorAll('.cil').forEach(e=>{ const [r,c]=e.dataset.rc.split(',').map(Number); Object.assign(e.style,{left:P(X[c]),top:P(Y[r])}); });
+    CI.box={x0,x1,y0,y1}; };
+  paint();
+  const MIN=.012, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  // 外側の線を動かすと、内側の線は同じ割合で広がる・縮む
+  const edge=(arr,i,v)=>{ const n=arr.length-1, a=arr[0], b=arr[n];
+    if(i===0) v=cl(v,0,b-MIN*n); else v=cl(v,a+MIN*n,1);
+    const na=i===0?v:a, nb=i===n?v:b; for(let j=0;j<=n;j++) arr[j]=na+(arr[j]-a)/(b-a)*(nb-na); };
+  cio.querySelectorAll('[data-k]').forEach(el=>{ el.onpointerdown=ev=>{ ev.preventDefault(); ev.stopPropagation(); el.setPointerCapture(ev.pointerId); el.classList.add('on');
+    const k=el.dataset.k, r0=wrap.getBoundingClientRect(), sx=ev.clientX, sy=ev.clientY, X0=G.xs.slice(), Y0=G.ys.slice();
+    el.onpointermove=e=>{ const dx=(e.clientX-sx)/r0.width, dy=(e.clientY-sy)/r0.height;
+      G.xs=X0.slice(); G.ys=Y0.slice();
+      if(k==='mv'){ const mx=cl(dx,-X0[0],1-X0[7]), my=cl(dy,-Y0[0],1-Y0[R]); G.xs=X0.map(v=>v+mx); G.ys=Y0.map(v=>v+my); }
+      else if(k[0]==='v'||k[0]==='h'){ const arr=k[0]==='v'?G.xs:G.ys, i=+k.slice(1), n=arr.length-1, v=(k[0]==='v'?X0:Y0)[i]+(k[0]==='v'?dx:dy);
+        if(i===0||i===n) edge(arr,i,v); else arr[i]=cl(v,arr[i-1]+MIN,arr[i+1]-MIN); }
+      else { edge(G.xs,k[1]==='l'?0:7,X0[k[1]==='l'?0:7]+dx); edge(G.ys,k[0]==='t'?0:R,Y0[k[0]==='t'?0:R]+dy); }
+      paint(); };
+    el.onpointerup=el.onpointercancel=()=>{ el.onpointermove=null; el.classList.remove('on'); }; }; });
+  if(CI.txt&&CI.txt.prefit&&!CI.shown) toast('日付のマスに枠を合わせました。ずれていたら線を動かして直してください');
+  CI.shown=1;
   sh.querySelectorAll('[data-ciw]').forEach(x=>x.onclick=()=>{ CI.weeks=+x.dataset.ciw; drawCalImage(); });
   sh.querySelectorAll('[data-cis]').forEach(x=>x.onclick=()=>{ CI.start=+x.dataset.cis; CI.weeks=0; drawCalImage(); });
-  const wrap=document.getElementById('ciw'), box=document.getElementById('cib');
-  sh.querySelectorAll('.cih0').forEach(h=>{ h.onpointerdown=ev=>{ ev.preventDefault(); h.setPointerCapture(ev.pointerId); const k=h.dataset.h;
-    h.onpointermove=e=>{ const r=wrap.getBoundingClientRect(), fx=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), fy=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)), B=CI.box;
-      if(k[1]==='l') B.x0=Math.min(fx,B.x1-.05); else B.x1=Math.max(fx,B.x0+.05);
-      if(k[0]==='t') B.y0=Math.min(fy,B.y1-.05); else B.y1=Math.max(fy,B.y0+.05);
-      Object.assign(box.style,{left:B.x0*100+'%',top:B.y0*100+'%',width:(B.x1-B.x0)*100+'%',height:(B.y1-B.y0)*100+'%'}); };
-    h.onpointerup=h.onpointercancel=()=>{ h.onpointermove=null; }; }; });
+  document.getElementById('ciEven').onclick=()=>{ const X=G.xs, Y=G.ys; G.xs=X.map((_,i)=>X[0]+(X[7]-X[0])*i/7); G.ys=Y.map((_,i)=>Y[0]+(Y[R]-Y[0])*i/R); paint(); };
+  document.getElementById('ciZoom').onclick=()=>{ CI.zoom=zoom>1?1:2; drawCalImage(); };
   document.getElementById('cancel').onclick=()=>{ CI=null; openCal(type,calDraft?calDraft.ym:undefined); };
-  document.getElementById('ok').onclick=ciRead;
+  document.getElementById('ok').onclick=()=>ciRead();
 }
 function ciApply(r,L){
   const {type,ym}=CI, days=r.days, mn=applyMenuSplit(r,type);
@@ -1732,9 +1774,9 @@ async function ciRead(auto){
   if(!auto){ if(!b||b.disabled) return; ciLast(); }
   if(CI.txt){ if(!ciApply(textCells(),ciLayout())) toast('枠の中に文字が見つかりませんでした。枠を合わせ直してください'); return; }
   if(b&&!auto){ b.disabled=true; b.textContent='読んでいます…（30秒ほど）'; }
-  const {cv,box}=CI, L=ciLayout(), R=CI.weeks;
-  const xs=CI.grid?CI.grid.xs.map(f=>f*cv.width):Array.from({length:8},(_,i)=>(box.x0+(box.x1-box.x0)*i/7)*cv.width);
-  const ys=CI.grid?CI.grid.ys.map(f=>f*cv.height):Array.from({length:R+1},(_,i)=>(box.y0+(box.y1-box.y0)*i/R)*cv.height);
+  const {cv}=CI, L=ciLayout(), R=CI.weeks;
+  if(!auto) ciGridInit();
+  const xs=CI.grid.xs.map(f=>f*cv.width), ys=CI.grid.ys.map(f=>f*cv.height);
   const maxW=Math.max(...xs.slice(1).map((v,i)=>v-xs[i])), sc=Math.min(1,520/maxW), cells=[];
   for(let r=0;r<R;r++) for(let c=0;c<7;c++){ const idx=r*7+c; if(!auto){ const d=idx-L.c1+1; if(d<1||d>L.n) continue; } cells.push({idx,r,c}); }
   const hs=cells.map(({r})=>Math.round((ys[r+1]-ys[r])*sc)), Wd=Math.round(maxW*sc);
