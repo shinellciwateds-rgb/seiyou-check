@@ -250,7 +250,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .book .next{margin-top:14px;font-size:17px;border:2px solid #eadfca;border-radius:10px;padding:8px 12px;background:#fff}
 .book .next b{font-size:20px;margin-left:4px}
 .book .msg.fam{min-height:120px}
-.book .lines{display:block;height:110px;background:repeating-linear-gradient(transparent 0 35px,#e6dcc8 35px 36px)}
+.book .lines{display:block}.book .lines i{display:block;height:36px;border-bottom:1px solid #e6dcc8}
 .rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 /* 印刷プレビュー */
 #pv{position:fixed;inset:0;z-index:90;background:#8a949e;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
@@ -2070,7 +2070,7 @@ function bookHTML(uid){
     ${(r.photos||[]).length?`<div class="sub">今日の一枚</div><div class="bph">${r.photos.map(p=>`<img ${phAttr(p)} alt="">`).join('')}</div>`:''}
     <div class="next">次回のご利用日：<b>${nextVisitText(uid)}</b></div>
     <div class="by">記入：${esc(r.by||S.me||'')}</div>
-    <div class="sub">ご家族からのコメント</div><div class="msg fam">${r.family?esc(r.family):'<span class="lines"></span>'}</div></div>`;
+    <div class="sub">ご家族からのコメント</div><div class="msg fam">${r.family?esc(r.family):'<span class="lines"><i></i><i></i><i></i></span>'}</div></div>`;
 }
 // 次回利用日：手で直した日 → なければ予定表（その日の利用者の変更も反映）から自動
 function nextVisitAuto(uid){
