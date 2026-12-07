@@ -140,6 +140,7 @@ main{padding-top:16px}
 .minis{display:flex;gap:4px;flex-wrap:wrap}
 .mini{border:2px solid var(--line);background:var(--bg);border-radius:10px;min-width:46px;height:44px;padding:0 8px;font-weight:700}
 .mini.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mini.paidm small{font-weight:600;opacity:.75;font-size:12px}
 .pkcell{display:flex;flex-direction:column;gap:6px;min-width:250px}.pkrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pklab{font-size:14px;font-weight:700;color:var(--sub,#666)}
 .pktime{height:44px;font-size:18px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:inherit;width:140px}.pktime.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r)}
@@ -896,7 +897,8 @@ function viewBulk(){
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
   if(bulkKind==='rec') h+=`<div class="daybox"><b>🎲 今日のレク</b><input id="recToday" list="recList" value="${esc(calOf('rec'))}" placeholder="例：カラオケ、風船バレー"><datalist id="recList">${recItems().map(v=>`<option value="${esc(v)}">`).join('')}</datalist><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
-  if(bulkKind==='water') h+=`<div class="daybox"><b>🥤 飲み物</b><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>`;
+  if(bulkKind==='water') h+=`<div class="daybox"><b>🥤 飲み物</b><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div>
+    <div class="hint" style="margin:8px 0 4px">有料（諸費用に入ります。1回押すと1杯）</div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini paidm ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>`;
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
@@ -1061,7 +1063,7 @@ function bulkTap(el,a){
       if(el.dataset.undo){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='pick'&&x.data.dir===dir)); save(); }
       else setPick(uid,dir,el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
     }
-    if(a==='bw'){ S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:{ml:el.dataset.v,what:bulkDrink},by:S.me,ts:Date.now()}); save(); toast(`${dn(userById(uid).n)} 様 ${bulkDrink} ${el.dataset.v}ml`); }
+    if(a==='bw'){ S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:drinkYen(bulkDrink)?{ml:el.dataset.v,what:bulkDrink,yen:String(drinkYen(bulkDrink))}:{ml:el.dataset.v,what:bulkDrink},by:S.me,ts:Date.now()}); save(); toast(`${dn(userById(uid).n)} 様 ${bulkDrink} ${el.dataset.v}ml`+(drinkYen(bulkDrink)?`（諸費用 ${drinkYen(bulkDrink)}円）`:'')); }
     if(a==='br'){
       if(el.dataset.undo){ const d=dayStr(); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='rec')); save(); }
       else setRec(uid,{},el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
