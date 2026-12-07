@@ -730,6 +730,15 @@ function vitalErr(k,v){ v=String(v??'').trim(); if(!v||!VALID[k]) return ''; con
 function vitalErrors(x){ const out=['t','sys','dia','p','o'].map(k=>vitalErr(k,x[k])).filter(Boolean);
   if(!out.length&&x.sys&&x.dia&&+x.sys<=+x.dia) out.push('血圧の上と下が逆になっていないか確かめてください');
   return out; }
+/* 「特変なし」「変わりありません」だけのような中身のない文か */
+const VAGUE_W=['特変なし','特変無し','特変ありません','特記事項なし','特記なし','特になし','特に無し','特に変わりなし','特に変わりありません','特に問題なし','特に問題ありません','変わりなし','変わり無し','変わりありません','変わりない','変わらず','変化なし','変化ありません','著変なし','異常なし','異常ありません','問題なし','問題ありません','問題なく','いつも通り','いつもどおり','いつもと同じ','普段通り','普段どおり','様子変わらず','変わりなく','特に','過ごされています','過ごしました','元気','本日も','今日も','終日','様子','でした','です','ます','ました','過ごされる','過ごされた','過ごされました','過ごす','過ごした','に','で','は','も','と'];
+function isVague(t){ let x=String(t||'').replace(/[\s　。、．，.,!！?？・…~〜ー-]/g,''); if(!x) return false;
+  const any=/特変|特記|特に|変わり|変わら|変化|著変|異常|問題|いつも|普段/.test(x); if(!any) return false;
+  VAGUE_W.slice().sort((a,b)=>b.length-a.length).forEach(w=>{ x=x.split(w).join(''); }); return x.length<=1; }
+function vagueAlert(){ let el=document.getElementById('errAlert');
+  if(!el){ el=document.createElement('div'); el.id='errAlert'; el.className='noprint'; document.body.appendChild(el); }
+  el.innerHTML='⚠ 「特変なし」「変わりありません」だけでは、様子が伝わりません'+'<div style="font-size:15px;font-weight:400;margin-top:6px">何をしていたか・表情・会話など、見たことを1つ書いてください。<br>例：「ほかの利用者さんと昔の話をされ、笑顔が多く見られる。」<br>このままでよければ、もう一度押すと保存します。</div>'; el.classList.add('show');
+  clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),7000); el.onclick=()=>el.classList.remove('show'); }
 function errAlert(msgs){ let el=document.getElementById('errAlert');
   if(!el){ el=document.createElement('div'); el.id='errAlert'; el.className='noprint'; document.body.appendChild(el); }
   el.innerHTML='⚠ '+msgs.map(esc).join('<br>⚠ ')+'<div style="font-size:14px;font-weight:400;margin-top:4px">保存していません。入れ直してください。</div>'; el.classList.add('show');
@@ -1225,6 +1234,8 @@ function openSheet(uid,kind,entry){
     sh.querySelectorAll('.opts').forEach(g=>{const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
     sh.querySelectorAll('[data-f]').forEach(i=>data[i.dataset.f]=i.value.trim());
     if(kind==='note'&&!data.text){toast('内容を入力してください');return;}
+    const okb=document.getElementById('ok'), vg=[kind==='note'&&data.text, !['care','vital','med'].includes(kind)&&data.memo].some(isVague);
+    if(vg&&!okb.dataset.vague){ okb.dataset.vague=1; vagueAlert(); return; }
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
@@ -2292,7 +2303,9 @@ function bindRenraku(uid){
     if(ok){ save(); if(!bad) toast(S.remote?`写真を${ok}枚入れました`:`写真を${ok}枚入れました（管理アプリにつながっていないので保存されません）`); }
     drawPh(); prev();
   };
-  document.getElementById('rdone').onclick=()=>needStaff(()=>{const r=get(); if(isAuto(r)){ r.auto=true; r.msg=draftFor(uid); } r.done=!r.done; r.by=S.me; save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
+  document.getElementById('rdone').onclick=()=>needStaff(()=>{const r=get();
+    if(!r.done&&!isAuto(r)){ const body=String(r.msg||'').split('\n').filter(l=>!/ご利用頂きありがとう|ご利用もお待ち/.test(l)).join(''); const b=document.getElementById('rdone'); if(isVague(body)&&!b.dataset.vague){ b.dataset.vague=1; vagueAlert(); return; } }
+    if(isAuto(r)){ r.auto=true; r.msg=draftFor(uid); } r.done=!r.done; r.by=S.me; save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
   drawPh(); prev();
 }
 function shrink(file){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file); const img=new Image();
