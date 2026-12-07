@@ -334,6 +334,7 @@ table.ulist tr.row{cursor:pointer}table.ulist tr.row:active{background:var(--acc
       <div class="sp"></div>
       <div class="day"><button id="prev" aria-label="前の日">‹</button><b id="dayLabel"></b><button id="next" aria-label="次の日">›</button></div>
       <button class="pill" id="staffBtn"></button>
+      <button class="gear" id="reloadBtn" aria-label="最新にする" title="最新にする">🔄</button>
       <button class="gear" id="gearBtn" aria-label="設定">⚙</button>
     </div>
     <nav class="tabs" id="tabs">
@@ -2328,6 +2329,13 @@ async function refreshDay(){
 setInterval(refreshDay,60000);
 document.getElementById('staffBtn').onclick=()=>openStaffPicker();
 document.getElementById('gearBtn').onclick=openSettings;
+// 🔄：まだ送っていない記録を送ってから、最新のアプリと記録を読み込み直す
+document.getElementById('reloadBtn').onclick=async ev=>{
+  const b=ev.currentTarget; if(b.dataset.busy) return; b.dataset.busy=1; b.style.opacity=.5; toast('最新にしています…');
+  try{ if(S.remote&&ready){ for(let i=0;i<20&&(syncing||diffOps().length);i++){ if(!syncing) await flushSync(); else await new Promise(r=>setTimeout(r,300)); } } }catch(e){}
+  if(S.remote&&ready&&diffOps().length){ b.dataset.busy=''; b.style.opacity=''; toast('⚠ まだ送れていない記録があります。通信を確認してもう一度押してください'); return; }
+  location.replace(location.pathname+'?v='+Date.now()+location.hash);
+};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;personId=null;render();scrollTo(0,0);refreshDay()});
 boot();
 </script>
