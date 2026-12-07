@@ -755,7 +755,21 @@ function render(){
 }
 function banner(){
   if(S.remote) return '';
-  return `<div class="note-banner noprint">ℹ️ <div><b>管理アプリにつながっていません。</b>⚙ 設定で管理アプリのURLと合言葉を入れると、記録が管理アプリ（Googleスプレッドシート）に保存され、どの端末でも同じ記録が見られます。今は${S.demo?'サンプル表示で、':''}何も保存されません。</div></div>`;
+  return `<div class="note-banner noprint">ℹ️ <div><b>管理アプリにつながっていません。</b>⚙ 設定で管理アプリのURLと合言葉を入れると、記録が管理アプリ（Googleスプレッドシート）に保存され、どの端末でも同じ記録が見られます。今は${S.demo?'サンプル表示で、':''}何も保存されません。
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input class="tsearch" id="bnSync" placeholder="共有URLをここに貼り付け" style="flex:1;min-width:220px"><button class="btn primary" type="button" onclick="bannerLink()">連携する</button></div></div></div>`;
+}
+/* 共有URL（…#sync=URL|合言葉）を貼り付けて連携 */
+function parseSync(t){
+  t=String(t||'').trim(); try{ t=decodeURIComponent(t); }catch(e){}
+  const i=t.indexOf('#sync='); if(i>=0) t=t.slice(i+6);
+  const j=t.lastIndexOf('|'); if(j<0) return null;
+  const url=t.slice(0,j).trim(), key=t.slice(j+1).trim();
+  return /^https:\/\/script\.google\.com\//.test(url)&&key?{url,key}:null;
+}
+function bannerLink(){
+  const v=parseSync((document.getElementById('bnSync')||{}).value);
+  if(!v){ toast('共有URLを丸ごと貼り付けてください'); return; }
+  S.sync=v; save(); toast('連携しました。読み込み直します'); setTimeout(()=>location.reload(),600);
 }
 function statusChips(uid){
   const es=entriesOf(uid); const has=k=>es.some(e=>e.kind===k);
@@ -1323,7 +1337,7 @@ function openSettings(){
     <div class="hint">名簿を変えても、すでに入っている記録は名前が同じ人に残ります。</div></div>
     <div class="field"><label>マイテンプレート（よく使う文を1行に1つ。テンプレートの「マイテンプレート」に出ます）</label><textarea id="mytpl">${esc((S.myTpl||[]).join('\n'))}</textarea></div>
     <div class="field"><label>シャイン管理アプリとの連携（設定した人だけが触る所です）</label>
-      <input class="tsearch" id="syncUrl" placeholder="シャイン管理アプリと同じURL（https://script.google.com/...）" value="${esc((S.sync||{}).url||'')}">
+      <input class="tsearch" id="syncUrl" placeholder="管理アプリのURL、または共有URLを丸ごと貼り付け" value="${esc((S.sync||{}).url||'')}">
       <input class="tsearch" id="syncKey" placeholder="合言葉（管理アプリと同じ ADMIN_KEY）" value="${esc((S.sync||{}).key||'')}" style="margin-top:8px">
       <div class="rbtns"><button class="btn ghost" id="syncTest" type="button">接続テスト</button><span class="hint" id="syncMsg"></span></div>
       <div class="hint">保存すると、名簿の名前がLINE連携にも送られます（LINEで名前を送ったときに照合するため）。</div></div>
@@ -1333,7 +1347,7 @@ function openSettings(){
   document.getElementById('cancel').onclick=closeSheet;
   if(document.getElementById('reset')) document.getElementById('reset').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと戻します';return;} S=demoState(); save(); closeSheet(); personId=null; render(); toast('サンプルに戻しました'); };
   document.getElementById('ok').onclick=()=>{
-    const ns={url:document.getElementById('syncUrl').value.trim(),key:document.getElementById('syncKey').value.trim()};
+    let ns={url:document.getElementById('syncUrl').value.trim(),key:document.getElementById('syncKey').value.trim()}; const ps=parseSync(ns.url); if(ps) ns=ps;
     if(ns.url!==S.sync.url||ns.key!==S.sync.key){ S.sync=ns; save(); toast('つなぎ先を保存しました。読み込み直します'); setTimeout(()=>location.reload(),600); return; }
     S.myTpl=document.getElementById('mytpl').value.split('\n').map(s=>s.trim()).filter(Boolean);
     S.staff=document.getElementById('stf').value.split('\n').map(s=>s.trim()).filter(Boolean);
