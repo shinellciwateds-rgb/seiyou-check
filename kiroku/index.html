@@ -447,8 +447,8 @@ function recItems(){ return [...new Set((S.recTpl||[]).concat(REC_ITEMS))]; }
 function dn(n){ return String(n??'').replace(/[（(]\s*障\s*[）)]/g,'（生活介護）'); }
 /* 月間カレンダー（レク・献立）。S.cal['rec-2026-12'] = {'1':'カラオケ', ...} */
 function calKey(type,d){ return type+'-'+String(d).slice(0,7); }
-function calOf(type,d=dayStr()){ const c=(S.cal||{})[calKey(type,d)]; return (c&&c[String(+String(d).slice(8,10))])||''; }
-function setCal(type,d,text){ S.cal=S.cal||{}; const k=calKey(type,d), c={...(S.cal[k]||{})}; const dd=String(+String(d).slice(8,10)); text=String(text||'').trim();
+function calOf(type,d=dayStr()){ const c=(S.cal||{})[calKey(type,d)], t=(c&&c[String(+String(d).slice(8,10))])||''; return type==='menu'?menuClean(t):t; }
+function setCal(type,d,text){ S.cal=S.cal||{}; const k=calKey(type,d), c={...(S.cal[k]||{})}; const dd=String(+String(d).slice(8,10)); text=String(text||'').trim(); if(type==='menu') text=menuClean(text);
   if(text) c[dd]=text; else delete c[dd];
   const o={}; Object.keys(c).map(Number).sort((a,b)=>a-b).forEach(n=>o[n]=c[n]);
   if(Object.keys(o).length) S.cal[k]=o; else delete S.cal[k]; }
@@ -1487,7 +1487,7 @@ function openCal(type,ym){
   ym=ym||dayStr().slice(0,7);
   const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), isRec=type==='rec';
   if(!(calDraft&&calDraft.type===type&&calDraft.ym===ym)) calDraft={type,ym,v:{...((S.cal||{})[type+'-'+ym]||{})},dirty:false};
-  const v=calDraft.v;
+  const v=calDraft.v; if(type==='menu') Object.keys(v).forEach(d=>v[d]=menuClean(v[d]));
   sh.innerHTML=`<h3>📅 ${y}年${m}月の${isRec?'レク予定':'献立'}</h3>
     <div class="rbtns" style="align-items:center;flex-wrap:wrap"><button class="btn ghost" id="calPrev">‹ 前の月</button><button class="btn ghost" id="calNext">次の月 ›</button>
       <label class="btn" style="cursor:pointer">📄 PDF・写真・Excelから読み込む<input type="file" id="calFile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt,image/*,.jpg,.jpeg,.png,.heic" style="display:none"></label>
@@ -1693,8 +1693,17 @@ function menuNameLine(l){
   let t=zen2han(String(l)).replace(/[★☆♪◆◇■□●○◎◯⦿Ⓞ📷📸🄾©®]/g,' ').replace(/^\s*(?:[@回口Oo0]\s+)/,'').replace(/\s+/g,' ').trim();
   t=t.replace(/^(?:今月のフェア|special|premium)\s*/i,'').trim();
   if(!t||MENU_NUTRI.test(t)||MENU_DECO.test(t)) return '';
+  t=menuTokens(t);
   if(!/[ぁ-んァ-ヶー一-龠々]/.test(t)) return '';   // 日本語の入っていない読みまちがい
   return t.length<2?'':t;
+}
+// 1行の中に栄養の言葉や数字がまざっていたら、その部分だけ消す（例：「エネルギー たんぱく質 … 463kcal 16.1g」）
+const MENU_JUNK=/kcal|kca|エネルギ|たんぱ|蛋白|脂質|炭水|相当量|食塩|塩分|ヘルシ|デラックス|^[\d.,#%gG]+$|^\d+(?:\.\d+)?[a-zA-Z#]{0,4}$/;
+function menuTokens(t){ return String(t).normalize('NFKC').split(/\s+/).filter(w=>w&&!MENU_JUNK.test(w)).join(' ').trim(); }
+// 保存ずみの献立もきれいにして表示・保存する
+function menuClean(s){
+  const out=[]; String(s||'').split(/・|\r?\n/).forEach(p=>{ const t=menuTokens(p); if(t&&/[ぁ-んァ-ヶ一-龠々]/.test(t)&&!out.includes(t)) out.push(t); });
+  return out.join('・');
 }
 function menuNamesOnly(r){
   r.days={};
