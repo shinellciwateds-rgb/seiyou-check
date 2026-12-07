@@ -1504,7 +1504,7 @@ function openCal(type,ym){
   sh.innerHTML=`<h3>📅 ${y}年${m}月の${isRec?'レク予定':'献立'}</h3>
     <div class="rbtns" style="align-items:center;flex-wrap:wrap"><button class="btn ghost" id="calPrev">‹ 前の月</button><button class="btn ghost" id="calNext">次の月 ›</button>
       <label class="btn" style="cursor:pointer">📄 PDF・写真・Excelから読み込む<input type="file" id="calFile" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt,image/*,.jpg,.jpeg,.png,.heic" style="display:none"></label>
-      ${isRec?'<button class="btn ghost" id="calCopy">前の月と同じ曜日で入れる</button>':''}</div>
+      ${isRec?'<button class="btn ghost" id="calCopy">前の月と同じ曜日で入れる</button>':''}${CIlast&&CIlast.type===type?'<button class="btn ghost" id="calRedo">📐 枠を合わせて読み直す</button>':''}</div>
     <div class="hint" style="margin:8px 0;font-size:15px;line-height:1.6">${isRec?'毎月のレク予定表（カレンダー）を読み込むと、日ごとのレクが入ります。読み込んだレクの名前は「レクのテンプレート」に貯まり、記録のときにボタンで選べます。一括入力の「レク」で14:30を押すと、その日のレクで記録されます。':'毎月の献立表（カレンダー）を読み込むと、日ごとの献立が入り、食事の記録・一括入力・連絡帳に出ます。'}読み込んだ後は、違う所を直してから「保存」を押してください。</div>
     ${isRec&&calDraft.menu&&Object.keys(calDraft.menu).length?`<div class="hint" style="color:var(--accent);font-weight:700">🍚 給食の日のメニュー（${Object.keys(calDraft.menu).map(d=>`${m}/${d} ${esc(calDraft.menu[d])}`).join('、')}）は、保存すると献立にも入ります。</div>`:''}
     ${isRec?`<div class="hint">日付の欄を押してから下のボタンを押すと、その日に入ります。</div><div class="chipbtns" id="calChips">${recItems().map(x=>`<button type="button" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
@@ -1517,6 +1517,7 @@ function openCal(type,ym){
   sh.querySelectorAll('#calChips button').forEach(b=>b.onclick=()=>{ const i=last||sh.querySelector('.calgrid input'); const t=i.value.trim();
     i.value=t&&!t.split('・').includes(b.dataset.v)?t+'・'+b.dataset.v:b.dataset.v; v[i.dataset.d]=i.value; calDraft.dirty=true; i.focus(); });
   const go=k=>{ if(calDraft.dirty&&!sh.dataset.sure){ sh.dataset.sure=1; toast('保存していない変更があります。もう一度押すと月を変えます'); return; } delete sh.dataset.sure; calDraft=null; openCal(type,ymShift(ym,k)); };
+  const redo=document.getElementById('calRedo'); if(redo) redo.onclick=()=>{ CI={...CIlast,box:{...CIlast.box}}; drawCalImage(); };
   document.getElementById('calPrev').onclick=()=>go(-1); document.getElementById('calNext').onclick=()=>go(1);
   if(isRec) document.getElementById('calCopy').onclick=()=>{
     const pm=ymShift(ym,-1), pv=(S.cal||{})['rec-'+pm]||{}, [py,pmm]=pm.split('-').map(Number), map={};
@@ -1570,8 +1571,87 @@ async function openCalImage(type,ym,file,txt){
   let cv; try{ cv=await fileToCanvas(file,txt?txt.pageNo:1); }catch(e){ toast('⚠ この画像は開けませんでした。JPEGかPDFで試してください'); return; }
   CI={type,ym,cv,txt,url:cv.toDataURL('image/jpeg',0.85),box:{x0:.05,y0:.25,x1:.95,y1:.95},start:0,weeks:0};
   if(txt&&txt.prefit){ CI.start=txt.prefit.start; CI.box=txt.prefit.box; }
-  const L=ciLayout(); CI.weeks=txt&&txt.prefit&&txt.prefit.weeks||Math.ceil((L.c1+L.n)/7); drawCalImage();
+  const L=ciLayout(); CI.weeks=txt&&txt.prefit&&txt.prefit.weeks||Math.ceil((L.c1+L.n)/7);
+  ciAuto();
 }
+/* 枠合わせなしで読む：マスの区切りを自動で見つけ、マスの中の日付の数字で何日かを決める。うまくいかなければ枠の画面へ */
+// 予定表の写真から、日付のマスの区切り線（白いすき間や線）を自動で見つける
+function gridRidge(g,W,H,vert,a0,a1){
+  // vert=true: 縦の線を列ごとに調べる。a0..a1 は線にそって調べる範囲。長く続く「まわりより明るい／暗い細い筋」だけを数える
+  const N=vert?W:H, out=new Float32Array(N), T=14, K=Math.max(W,H), ks=[Math.max(2,Math.round(K/220)),Math.max(4,Math.round(K/90))];
+  const px=vert?(p,q)=>g[q*W+p]:(p,q)=>g[p*W+q], minRun=Math.max(6,Math.round((a1-a0)*0.04)), m=new Uint8Array(N);
+  const isR=(p,q)=>{ const v=px(p,q); for(const k of ks){ const a=px(p-k,q), b=px(p+k,q); if((v-a>T&&v-b>T)||(a-v>T&&b-v>T)) return 1; } return 0; };
+  const run=new Int32Array(N), acc=new Int32Array(N);
+  for(let q=a0;q<a1;q++){
+    for(let p=ks[1];p<N-ks[1];p++) m[p]=isR(p,q);
+    for(let p=ks[1]+1;p<N-ks[1]-1;p++){ if(m[p-1]|m[p]|m[p+1]) run[p]++; else { if(run[p]>=minRun) acc[p]+=run[p]; run[p]=0; } }
+  }
+  for(let p=0;p<N;p++){ if(run[p]>=minRun) acc[p]+=run[p]; out[p]=acc[p]/Math.max(1,a1-a0); }
+  return out;
+}
+function gridPeaks(s,minGap){
+  const pk=[]; for(let i=1;i<s.length-1;i++){ if(s[i]<0.12) continue; let ok=true;
+    for(let j=Math.max(0,i-minGap);j<=Math.min(s.length-1,i+minGap);j++) if(s[j]>s[i]||(s[j]===s[i]&&j<i)){ ok=false; break; }
+    if(ok) pk.push({p:i,s:s[i]}); }
+  return pk.sort((a,b)=>b.s-a.s).slice(0,40).sort((a,b)=>a.p-b.p);
+}
+// n 本の区切りを選ぶ：線の濃さの合計が大きく、となりのマスと大きさがあまり変わらないもの
+function gridPick(pk,n,minW,maxW,rLo,rHi,N){
+  const m=pk.length; if(m<n) return null;
+  let best=null; const dp=new Map(); // key i|j -> {v, path}
+  for(let i=0;i<m;i++) for(let j=i+1;j<m;j++){ const w=pk[j].p-pk[i].p; if(w<minW||w>maxW) continue; dp.set(i+'|'+j,{v:pk[i].s+pk[j].s+2*w/N,path:[i,j]}); }
+  let cur=dp;
+  for(let c=2;c<n;c++){ const nx=new Map();
+    cur.forEach((st,key)=>{ const [i,j]=key.split('|').map(Number), w1=pk[j].p-pk[i].p;
+      for(let l=j+1;l<m;l++){ const w2=pk[l].p-pk[j].p; if(w2>maxW) break; if(w2<minW) continue; const r=w2/w1; if(r<rLo||r>rHi) continue;
+        const v=st.v+pk[l].s+2*w2/N-0.6*Math.abs(Math.log(r)), k2=j+'|'+l, o=nx.get(k2); if(!o||o.v<v) nx.set(k2,{v,path:[...st.path,l]}); } });
+    cur=nx; }
+  cur.forEach(st=>{ if(!best||st.v>best.v) best=st; });
+  return best?{v:best.v,ps:best.path.map(i=>pk[i].p)}:null;
+}
+function detectGrid(g,W,H,weekOpts){
+  const edge=(arr,N)=>{ const pk=arr.slice(); pk.push({p:0,s:0.1},{p:N-1,s:0.1}); return pk.sort((a,b)=>a.p-b.p); };
+  const span=(r,N)=>r&&r.ps[r.ps.length-1]-r.ps[0]>=N*0.5?r:null;
+  const cols=(y0,y1)=>span(gridPick(edge(gridPeaks(gridRidge(g,W,H,true,y0,y1),Math.round(W/80)),W),8,W*0.05,W*0.2,0.55,1.8,W),W);
+  let c=cols(0,H); if(!c) return null;
+  const rows=c=>{ const ws=c.ps.slice(1).map((x,i)=>x-c.ps[i]).sort((a,b)=>a-b), cw=ws[3]; let best=null;
+    const pk=edge(gridPeaks(gridRidge(g,W,H,false,c.ps[0],c.ps[7]),Math.round(H/80)),H);
+    for(const R of weekOpts){ const rs=span(gridPick(pk,R+1,Math.max(H*0.06,cw*0.45),Math.min(H/3,cw*1.6),0.8,1.25,H),H);
+      if(rs&&(!best||rs.v/(R+1)>best.v/best.ps.length)) best=rs; }
+    return best; };
+  let r=rows(c); if(!r) return null;
+  const c2=cols(r.ps[0],r.ps[r.ps.length-1]); if(c2){ c=c2; r=rows(c)||r; }
+  return {xs:c.ps,ys:r.ps};
+}
+function ciWaiting(){
+  sh.innerHTML=`<h3>${CI.txt?'📄 PDFから読み込む':'📷 写真から読み込む'}</h3>
+    <div class="hint" style="font-size:16px;line-height:1.7;margin:6px 0 10px">日付のマスを探して、文字を読んでいます…（30秒ほど）</div>
+    <div class="ciwrap"><img src="${CI.url}" alt="読み込む予定表" draggable="false" style="opacity:.6"></div>`;
+  ov.classList.add('show');
+}
+async function ciAuto(){
+  if(CI.txt){
+    if(CI.txt.prefit){ const r=textCells(); if(Object.keys(r.days).length>=3){ ciLast(); if(ciApply(r,ciLayout())) return; } }
+    drawCalImage(); return;
+  }
+  ciWaiting();
+  try{
+    const cv=CI.cv, sc=Math.min(1,1000/cv.width), W=Math.max(1,Math.round(cv.width*sc)), H=Math.max(1,Math.round(cv.height*sc));
+    const t=document.createElement('canvas'); t.width=W; t.height=H; const x=t.getContext('2d'); x.drawImage(cv,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data, g=new Uint8Array(W*H); for(let i=0;i<W*H;i++) g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;
+    const [y,m]=CI.ym.split('-').map(Number), n=new Date(y,m,0).getDate(), fw=new Date(y,m-1,1).getDay();
+    const weeks=[...new Set([Math.ceil((fw+n)/7),Math.ceil((((fw+6)%7)+n)/7)])];
+    const gr=detectGrid(g,W,H,weeks);
+    if(gr){ CI.grid={xs:gr.xs.map(v=>v/W),ys:gr.ys.map(v=>v/H)}; CI.weeks=gr.ys.length-1;
+      CI.box={x0:CI.grid.xs[0],y0:CI.grid.ys[0],x1:CI.grid.xs[7],y1:CI.grid.ys[CI.weeks]};
+      if(await ciRead(true)) return; }
+  }catch(e){ console.warn(e); }
+  delete CI.grid; const L=ciLayout(); CI.weeks=Math.max(4,Math.min(6,CI.weeks||Math.ceil((L.c1+L.n)/7)));
+  drawCalImage(); toast('自動では日付のマスが見つかりませんでした。青い枠を合わせてください');
+}
+// 読み込んだ写真を覚えておき、カレンダー画面から「枠を合わせて読み直す」ができるようにする
+let CIlast=null;
+function ciLast(){ CIlast={...CI, box:{...CI.box}}; delete CIlast.grid; }
 /* 文字の入ったPDF：日付の位置から枠を自動で合わせておき、確かめてもらってからマスごとに文字を分ける（ほかの日と混ざらない） */
 async function openCalPdf(type,ym,file){
   let pages; try{ pages=await pdfPages(file); }catch(e){ toast('⚠ PDFを読み込めませんでした'); return; }
@@ -1647,21 +1727,46 @@ function ciApply(r,L){
   openCal(type,ym); toast(`${L.m}月の${Object.keys(days).length}日分を読み込みました${Object.keys(mn).length?`（給食の日のメニュー${Object.keys(mn).length}日分は献立へ）`:''}。見比べて、直してから「保存」を押してください`);
   return true;
 }
-async function ciRead(){
-  const b=document.getElementById('ok'); if(b.disabled) return;
+async function ciRead(auto){
+  const b=document.getElementById('ok');
+  if(!auto){ if(!b||b.disabled) return; ciLast(); }
   if(CI.txt){ if(!ciApply(textCells(),ciLayout())) toast('枠の中に文字が見つかりませんでした。枠を合わせ直してください'); return; }
-  b.disabled=true; b.textContent='読んでいます…（30秒ほど）';
-  const {cv,box,type,ym}=CI, L=ciLayout(), X0=box.x0*cv.width, Y0=box.y0*cv.height, cw=(box.x1-box.x0)*cv.width/7, chh=(box.y1-box.y0)*cv.height/CI.weeks;
-  const sc=Math.min(1,520/cw), w=Math.round(cw*sc), h=Math.round(chh*sc), cells=[];
-  for(let r=0;r<CI.weeks;r++) for(let c=0;c<7;c++){ const d=r*7+c-L.c1+1; if(d>=1&&d<=L.n) cells.push({d,r,c}); }
-  const st=document.createElement('canvas'); st.width=w+40; st.height=cells.length*(h+80)+20;
+  if(b&&!auto){ b.disabled=true; b.textContent='読んでいます…（30秒ほど）'; }
+  const {cv,box}=CI, L=ciLayout(), R=CI.weeks;
+  const xs=CI.grid?CI.grid.xs.map(f=>f*cv.width):Array.from({length:8},(_,i)=>(box.x0+(box.x1-box.x0)*i/7)*cv.width);
+  const ys=CI.grid?CI.grid.ys.map(f=>f*cv.height):Array.from({length:R+1},(_,i)=>(box.y0+(box.y1-box.y0)*i/R)*cv.height);
+  const maxW=Math.max(...xs.slice(1).map((v,i)=>v-xs[i])), sc=Math.min(1,520/maxW), cells=[];
+  for(let r=0;r<R;r++) for(let c=0;c<7;c++){ const idx=r*7+c; if(!auto){ const d=idx-L.c1+1; if(d<1||d>L.n) continue; } cells.push({idx,r,c}); }
+  const hs=cells.map(({r})=>Math.round((ys[r+1]-ys[r])*sc)), Wd=Math.round(maxW*sc);
+  const st=document.createElement('canvas'); st.width=Wd+40; st.height=hs.reduce((a,h)=>a+h+80,20);
   const x=st.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,st.width,st.height); x.fillStyle='#000'; x.font='bold 36px Arial, Helvetica, sans-serif'; x.textBaseline='top';
-  let yy=10; cells.forEach(({d,r,c})=>{ x.fillText('DAY'+d,20,yy+6); yy+=60; x.drawImage(cv,X0+c*cw,Y0+r*chh,cw,chh,20,yy,w,h); yy+=h+20; });
+  let yy=10; cells.forEach(({idx,r,c},i)=>{ const w=xs[c+1]-xs[c], h=ys[r+1]-ys[r]; x.fillText('DAY'+(idx+1),20,yy+6); yy+=60; x.drawImage(cv,xs[c],ys[r],w,h,20,yy,Math.round(w*sc),hs[i]); yy+=hs[i]+20; });
+  const fail=msg=>{ if(!auto) toast(msg); if(b&&!auto){ b.disabled=false; b.textContent='この枠で読み込む'; } return false; };
   try{
     const res=await api('POST',{action:'kOcr',mime:'image/jpeg',data:st.toDataURL('image/jpeg',0.85).split(',')[1]});
     if(!res.ok) throw new Error(res.message||res.error||'');
-    if(!ciApply(ocrDays(res.text||''),L)){ toast('文字が読めませんでした。枠を合わせ直すか、手で入れてください'); b.disabled=false; b.textContent='この枠で読み込む'; return; }
-  }catch(e){ toast('⚠ 読み取りに失敗しました '+String(e.message||e).slice(0,60)); b.disabled=false; b.textContent='この枠で読み込む'; }
+    const raw=ocrCells(res.text||''); let c1=L.c1;
+    if(auto){ c1=ciVote(raw,L); if(c1===null) return false; CI.start=((c1%7)+7)%7===new Date(L.y,L.m-1,1).getDay()?0:1; }
+    const r={days:{},parts:{}};
+    Object.keys(raw).forEach(k=>{ const d=+k-c1+1; if(d<1||d>L.n) return; const ls=cleanCell(d,raw[k]); r.parts[d]=ls; const t=ls.join(' ').replace(/\s+/g,' ').trim(); if(t) r.days[d]=t; });
+    if(auto) ciLast();
+    if(!ciApply(r,L)) return fail('文字が読めませんでした。枠を合わせ直すか、手で入れてください');
+    return true;
+  }catch(e){ if(auto) return false; return fail('⚠ 読み取りに失敗しました '+String(e.message||e).slice(0,60)); }
+}
+// 「DAY番号」ごとに、読めた文字の行を分ける（番号はマスの位置：左上から1,2,3…）
+function ocrCells(text){
+  const sp=zen2han(text).split(/D\s*A\s*Y\s*(\d{1,2})/i), out={};
+  for(let i=1;i<sp.length;i+=2){ const k=+sp[i]-1; if(k>=0&&k<42) out[k]=sp[i+1].split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
+  return out;
+}
+// マスの左上の日付の数字から、1日がどのマスかを多数決で決める（日曜はじまり・月曜はじまりのどちらにも合う）
+function ciVote(raw,L){
+  const fw=new Date(L.y,L.m-1,1).getDay(), cnt={};
+  Object.keys(raw).forEach(k=>{ for(const l of raw[k].slice(0,3)){ const mm=l.replace(/^[^\d\w]{0,2}/,'').match(/^(\d{1,2})(?!\d|[.:\/時分割])/); if(!mm) continue; const n=+mm[1]; if(n<1||n>L.n) continue;
+    const c1=+k-(n-1), w=((c1%7)+7)%7; if(w===fw||w===(fw+6)%7) cnt[c1]=(cnt[c1]||0)+1; break; } });
+  const best=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  return best!==undefined&&cnt[best]>=3?+best:null;
 }
 function ocrDays(text){
   const sp=zen2han(text).split(/D\s*A\s*Y\s*(\d{1,2})/i), days={}, parts={};
