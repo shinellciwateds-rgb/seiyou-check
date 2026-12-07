@@ -191,6 +191,9 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .hint{font-size:13px;color:var(--sub)}
 .sec{margin:22px 0 8px;font-weight:800}
 /* テンプレート */
+.micbtn{border:0;background:#e9f7ef;color:#1f8a4c;font-weight:800;border-radius:999px;padding:7px 16px;font-size:15px}
+.micbtn.rec{background:#d93b3b;color:#fff;animation:micp 1.2s ease-in-out infinite}
+@keyframes micp{0%,100%{box-shadow:0 0 0 0 rgba(217,59,59,.5)}50%{box-shadow:0 0 0 8px rgba(217,59,59,0)}}
 .tplbtn{border:0;background:var(--accent-bg);color:var(--accent);font-weight:800;border-radius:999px;padding:7px 14px;font-size:15px;margin-top:8px}
 #ov2{z-index:60}
 .tsearch{width:100%;height:50px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:18px}
@@ -1924,6 +1927,26 @@ function calFromRows(rows){
 }
 
 /* ===== テンプレート選択 ===== */
+/* 音声入力：ボタンを押すとすぐ聞き取りを始め、話した言葉を今の文章の後ろに足す。もう一度押すと止まる */
+let micRec=null;
+function micStop(){ if(micRec){ try{ micRec.abort(); }catch(e){} micRec=null; } }
+function micToggle(ta,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(micRec){ micRec.stop(); return; }
+  if(!SR){ ta.focus(); toast('この端末ではボタンからの音声入力が使えません。キーボードのマイク🎤を押して話してください'); return; }
+  const base=ta.value.replace(/\s+$/,''), join=t=>!t?ta.value:base?base+(/[。！？\n]$/.test(base)?'':'。')+(ta.dataset.nl?'\n':'')+t:t;
+  let fin='', r;
+  try{ r=new SR(); }catch(e){ ta.focus(); toast('音声入力を始められませんでした。キーボードのマイク🎤を使ってください'); return; }
+  r.lang='ja-JP'; r.interimResults=true; r.continuous=true;
+  const idle=()=>{ btn.classList.remove('rec'); btn.textContent='🎤 音声入力'; };
+  r.onresult=e=>{ let mid=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else mid+=t; }
+    ta.value=join(fin+mid); ta.scrollTop=ta.scrollHeight; };
+  r.onerror=ev=>{ if(ev.error==='not-allowed'||ev.error==='service-not-allowed') toast('マイクが許可されていません。iPadの設定で、Safariのマイクと「Siri」をオンにしてください');
+    else if(ev.error==='no-speech') toast('声が聞き取れませんでした。もう一度押して話してください'); };
+  r.onend=()=>{ if(micRec===r) micRec=null; idle(); if(fin){ ta.value=join(fin); ta.dispatchEvent(new Event('input')); } };
+  try{ r.start(); }catch(e){ idle(); toast('音声入力を始められませんでした'); return; }
+  micRec=r; btn.classList.add('rec'); btn.textContent='⏹ 話し終わったら押す';
+}
 function appendText(ta,t){ const v=ta.value.replace(/\s+$/,''); ta.value = v ? v+(/[。！？\n]$/.test(v)?'':'。')+(ta.dataset.nl?'\n':'')+t : t; ta.dispatchEvent(new Event('input')); }
 function allTpl(){ const my=(S.myTpl||[]); return (my.length?[{c:'マイテンプレート',k:[],t:my}]:[]).concat(TPL); }
 function openTpl(kind,ta){
@@ -1991,7 +2014,7 @@ function viewRenrakuEdit(uid){
   <div class="redit"><div class="panel noprint">
     <div class="field" style="margin-top:0"><label>今日のご様子（ご家族へ）</label>
       <textarea id="rmsg" data-nl="1" style="min-height:170px" placeholder="「今日の記録から下書き」を押すと、バイタル・食事・入浴などから文章を作ります">${esc(r.msg)}</textarea>
-      <div class="rbtns"><button class="btn ghost" id="rdraft">✨ 今日の記録から下書き</button><button type="button" class="tplbtn" id="rtpl" style="margin-top:0">📋 テンプレートから選ぶ</button></div></div>
+      <div class="rbtns"><button class="btn ghost" id="rdraft">✨ 今日の記録から下書き</button><button type="button" class="tplbtn" id="rtpl" style="margin-top:0">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" id="rmic">🎤 音声入力</button></div></div>
     <div class="field"><label>写真</label>
       <label class="addph">📷 写真を撮る・選ぶ<input type="file" accept="image/*" multiple id="rph"></label>
       <div class="photos" id="rphotos"></div></div>
@@ -2042,6 +2065,7 @@ function bindRenraku(uid){
   drawNx();
   document.getElementById('rdraft').onclick=()=>{ if(msg.value.trim()&&!msg.dataset.sure){msg.dataset.sure=1;toast('もう一度押すと、今の文章を下書きで置きかえます');return;} delete msg.dataset.sure; msg.value=draftFor(uid); msg.oninput(); toast('下書きを作りました。直してから完成にしてください'); };
   document.getElementById('rtpl').onclick=()=>openTpl('renraku',msg);
+  const mic=document.getElementById('rmic'); micStop(); mic.onclick=()=>micToggle(msg,mic);
   document.getElementById('rph').onchange=async e=>{
     const files=[...e.target.files]; e.target.value='';
     let ok=0, bad=0;
