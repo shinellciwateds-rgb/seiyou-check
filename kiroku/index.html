@@ -1139,7 +1139,7 @@ function openSheet(uid,kind,entry){
   sh.innerHTML=`<h3><span class="tag k-${kind}" style="font-size:16px">${KINDS[kind].i} ${KINDS[kind].n}</span>${entry?'の修正':''}</h3>
     <div class="who">${esc(dn(u.n))} 様</div>
     <div class="field" style="margin-top:6px"><label>記録者（タップで変えられます）</label><div class="stfpick" id="byPick">${[...new Set(S.staff.concat(entry&&entry.by&&!S.staff.includes(entry.by)?[entry.by]:[]))].map(n=>`<button type="button" class="${n===(entry?entry.by:S.me)?'on':''}" data-by="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
-    <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:nowHM()}"></div>
+    <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:nowHM()}">${kind==='snack'?`<button type="button" class="btn ghost" style="margin-left:8px;padding:8px 16px" onclick="document.getElementById('etime').value='15:00'">15:00</button>`:''}</div>
     ${body}
     <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
