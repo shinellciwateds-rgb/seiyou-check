@@ -2279,10 +2279,25 @@ async function saveOtherToDrive(){
 document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render();pullPlan()};
 document.getElementById('next').onclick=()=>{cur.setDate(cur.getDate()+1);render();pullPlan()};
 document.getElementById('dayLabel').onclick=()=>{cur=new Date();render();pullPlan()};
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pullPlan(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ pullPlan(); refreshDay(); } });
+/* ほかの端末（iPadなど）で入れた記録を、開いたままの画面にも取り込む（1分ごと・画面に戻った時） */
+let refreshing=false;
+function dayJson(d){ return JSON.stringify([S.entries.filter(e=>e.d===d).map(e=>e.id+(e.ts||'')+JSON.stringify(e.data)).sort(),S.att[d]||null,Object.keys(S.renraku||{}).filter(k=>k.startsWith(d+'|')).sort().map(k=>k+JSON.stringify(S.renraku[k]))]); }
+async function refreshDay(){
+  const d=dayStr();
+  if(!S.remote||!ready||refreshing||syncing||document.hidden||!loadedDays.has(d)) return;
+  refreshing=true;
+  try{
+    const before=dayJson(d); await loadDays(d,d);
+    const busy=ov.classList.contains('show')||(tab==='renraku'&&personId)||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+    if(before!==dayJson(d)&&!busy) render();
+  }catch(e){}
+  refreshing=false;
+}
+setInterval(refreshDay,60000);
 document.getElementById('staffBtn').onclick=()=>openStaffPicker();
 document.getElementById('gearBtn').onclick=openSettings;
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;personId=null;render();scrollTo(0,0)});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;personId=null;render();scrollTo(0,0);refreshDay()});
 boot();
 </script>
 </body>
