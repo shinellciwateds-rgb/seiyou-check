@@ -2112,23 +2112,39 @@ function daySummary(uid){
   const tl=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ'), stool=tl.filter(e=>/便/.test(e.data.type||''));
   const rec=es.find(e=>e.kind==='rec'&&e.data.join!=='不参加'), train=es.find(e=>e.kind==='train');
   return {v:v&&v.data, meal:meal&&meal.data, snack:snack&&snack.data, bath:bath&&bath.data, ml, tc:tl.length, stool:stool.length, stoolKind:(stool.map(e=>e.data.stool).filter(Boolean)[0]||''),
-    train:!!train, trainWhat:train&&train.data.what||'', rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text).filter(Boolean)};
+    train:!!train, trainWhat:train&&train.data.what||'', nap:es.some(e=>e.kind==='nap'), rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text).filter(Boolean)};
 }
+/* 記録の言い方（〜される。〜あり。）を、ご家族向けのやさしい言い方にする。スタッフ向けの内容（報告・拒否など）は入れない */
+const BOOK_SKIP=/報告|傾聴|拒否|トラブル|言い争い|失禁|発赤|浮腫|剥離|皮下出血|転倒|ずり落ち|つまずき|帰宅願望|不穏|イライラ|涙|ふらつき|痛み|疲労|吸引|褥瘡|ストーマ|インスリン|血糖|陰部|オムツ|パッド|リハパン|リハビリパンツ|看護師|中止|持参なし|飲み忘れ|繰り返|わからなく|口数が少な|活気がない|不安/;
+function softJP(t){
+  t=String(t||'').replace(/\s+/g,' ').trim(); if(!t||BOOK_SKIP.test(t)) return '';
+  t=t.replace(/他利用者様?|他の利用者様?|利用者様/g,'ほかの利用者さん').replace(/職員/g,'スタッフ').replace(/レク(?!リエーション)/g,'レクリエーション')
+     .replace(/笑顔多く/g,'笑顔がたくさん').replace(/を実施する/g,'をしました').replace(/にて/g,'で');
+  return t.split(/(?<=。)/).map(x=>x.trim()).filter(Boolean).map(x=>{ x=x.replace(/。$/,'');
+    x=x.replace(/くださる$/,'くださいました').replace(/される$/,'されました').replace(/られる$/,'られました').replace(/れる$/,'れました').replace(/する$/,'しました').replace(/ある$/,'ありました').replace(/いる$/,'いました').replace(/あり$/,'がありました').replace(/がが/,'が');
+    return x+'。'; }).join('');
+}
+function eatWord(n){ n=+n; if(isNaN(n)) return ''; return n>=10?'全部':n>=8?'ほとんど':n>=5?'半分ほど':n>0?'少し':''; }
 function draftFor(uid){
   const x=daySummary(uid); const p=[];
-  if(x.v){ const vs=[]; if(x.v.t) vs.push(`体温${x.v.t}℃`); if(x.v.sys) vs.push(`血圧${x.v.sys}/${x.v.dia}`); if(vs.length) p.push(`${vs.join('、')}でした。`); }
-  if(x.bath){ p.push(x.bath.how==='中止'?'本日の入浴はお休みしました。':`${x.bath.how?x.bath.how+'で':''}入浴され、さっぱりされました。`); }
-  if(x.meal){ const m=+x.meal.main, s=+x.meal.side, menu=calOf('menu'); const ds=menu.split('・').filter(Boolean), main=ds.find(t=>!/^(ご飯|ごはん|御飯|白飯|米飯|麦ご飯|みそ汁|味噌汁|すまし汁|スープ|漬物|香の物|果物|フルーツ)/.test(t))||ds[0]; const mn=main?`（${main}${ds.length>1?'など':''}）`:'';
-    p.push(m>=8&&s>=8?`昼食${mn}はほぼ全部召し上がりました。`:`昼食${mn}は主食${x.meal.main||'-'}割、おかず${x.meal.side||'-'}割${x.meal.soup?`、汁物${x.meal.soup}割`:''}召し上がりました。`); }
-  if(x.snack&&x.snack.what) p.push(`おやつは${x.snack.what}を${+x.snack.amt>=8?'おいしそうに召し上がりました':'召し上がりました'}。`);
+  if(x.v){ const vs=[]; if(x.v.t) vs.push(`体温は${x.v.t}℃`); if(x.v.sys) vs.push(`血圧は${x.v.sys}/${x.v.dia}`); if(vs.length) p.push(`${vs.join('、')}でした。`); }
+  if(x.bath){ const h=x.bath.how, hair=/洗髪あり/.test(x.bath.hair||'');
+    p.push(h==='中止'?'本日の入浴はお休みしました。':h==='清拭'?'本日は、温かいタオルでお体をお拭きしました。':h==='シャワー浴'?`シャワーでお体${hair?'と髪':''}を洗い、さっぱりされました。`:`お風呂に入られ${hair?'、髪も洗って':''}さっぱりされました。`); }
+  if(x.meal){ const menu=calOf('menu'), ds=menu.split('・').filter(Boolean), main=ds.find(t=>!/^(ご飯|ごはん|御飯|白飯|米飯|麦ご飯|みそ汁|味噌汁|すまし汁|スープ|漬物|香の物|果物|フルーツ)/.test(t))||ds[0];
+    const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), head=main?`本日の昼食は${main}${ds.length>1?'など':''}で、`:'昼食は';
+    if(wm&&ws&&wm!==ws) p.push(`${head}ご飯は${wm}、おかずは${ws}召し上がりました。`);
+    else if(wm||ws) p.push(`${head}${wm||ws}召し上がりました。`);
+    else if(x.meal.main==='0'||x.meal.side==='0') p.push(`${head}あまり召し上がりませんでした。`); }
+  if(x.snack&&x.snack.what) p.push(`おやつの${x.snack.what}も${+x.snack.amt>=8?'おいしそうに':''}召し上がりました。`);
   else if(x.snack) p.push('おやつも召し上がりました。');
-  if(x.ml) p.push(`水分は合計${x.ml}ml摂られました。`);
-  if(x.stool) p.push(`お通じがありました${x.stoolKind?`（${x.stoolKind}）`:''}。`);
-  if(x.train) p.push(x.trainWhat?`機能訓練では${x.trainWhat}に取り組まれました。`:'機能訓練にも取り組まれました。');
-  if(x.rec) p.push(x.rec.what?(x.rec.join==='見学'?`レクの「${x.rec.what}」を見学されました。`:`レクの「${x.rec.what}」を楽しまれました。`):'レクリエーションに参加されました。');
-  x.notes.forEach(n=>p.push(n));
+  if(x.ml) p.push(`お茶などの飲み物は、合計${x.ml}ml飲まれました。`);
+  if(x.stool) p.push('お通じもありました。');
+  if(x.train) p.push('体操やリハビリにも取り組まれました。');
+  if(x.rec){ const w=x.rec.what; p.push(w?(x.rec.join==='見学'?`レクリエーションの「${w}」は、見て楽しまれました。`:`レクリエーションでは「${w}」を楽しまれました。`):'レクリエーションにも参加されました。'); const m=softJP(x.rec.memo); if(m) p.push(m); }
+  if(x.nap) p.push('お昼すぎには、少しお休みになりました。');
+  x.notes.forEach(n=>{ const t=softJP(n); if(t) p.push(t); });
   if(!p.length) p.push('今日も元気にお過ごしになりました。');
-  return bookFrame(p.join('\n'));
+  return bookFrame(p.filter((t,i)=>p.indexOf(t)===i).join('\n'));
 }
 let bookSel=new Set();
 function viewRenrakuList(){
