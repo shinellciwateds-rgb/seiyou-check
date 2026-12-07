@@ -58,6 +58,12 @@ main{padding-top:16px}
 .bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .bar h2{margin:0;font-size:18px}
 .bar .count{color:var(--sub);font-size:15px}
+.btn.paidf{background:var(--card);color:var(--amber);border:1.5px solid var(--amber-bg)}
+.btn.paidf b{display:inline-block;min-width:22px;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--amber-bg);font-size:13px;line-height:22px}
+.btn.paidf.on{background:var(--amber);border-color:var(--amber);color:#fff}.btn.paidf.on b{background:rgba(255,255,255,.25)}
+.paidsum{background:var(--amber-bg);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:15px;line-height:1.7}
+.paidsum .tot{font-weight:800;color:var(--amber)}
+.ucard .fee{font-size:14px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:4px 8px}
 .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--card);box-shadow:var(--shadow);min-height:46px}
 .btn.primary{background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:var(--gray-bg);box-shadow:none}
@@ -639,7 +645,7 @@ function demoState(){
     if(k<6) add(uid,'10:'+String(20+k*4).padStart(2,'0'),'bath',{how:k===4?'リフト浴':'一般浴',hair:'洗髪あり',memo:''},'介護 B');
     if(k<8) add(uid,'12:'+String(10+k).padStart(2,'0'),'meal',{main:['10','8','10','5'][k%4],side:['10','8','5','10','8'][k%5],memo:k===6?'ムセなし':''},'介護 C');
     if(k<5) add(uid,'12:'+String(40+k).padStart(2,'0'),'med',{when:'昼食後',how:k===2?'介助で服用':'声掛けで服用'},'看護 A');
-    if(k%3===0) add(uid,'11:'+String(15+k).padStart(2,'0'),'toilet',{type:'尿',where:'トイレ',amt:'中',memo:'自立'},'介護 A');
+    if(k%3===0) add(uid,'11:'+String(15+k).padStart(2,'0'),'toilet',k===6?{type:'尿',where:'トイレ',amt:'多',pants:'1枚',fees:[SUPPLIES.pants]}:{type:'尿',where:'トイレ',amt:'中',memo:'自立'},'介護 A');
   });
   add(ids[0],'13:30','note',{text:'昼食後、他利用者と会話を楽しまれる。笑顔多く見られる。'},'相談員');
   add(ids[3],'13:00','nap',{from:'13:00',to:'13:40',memo:'よく眠られる'},'介護 B');
@@ -656,7 +662,7 @@ function attDefault(d,users){ // デモ用：日付ごとに15人くらい
 /* ===== 日付・ユーティリティ ===== */
 function ymd(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
 function nowHM(){const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
-let cur = new Date(); let tab='list'; let personId=null; let bulkKind='vital';
+let cur = new Date(); let tab='list'; let personId=null; let bulkKind='vital'; let paidOnly=false;
 const W='日月火水木金土';
 function dayStr(){return ymd(cur)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -757,9 +763,15 @@ function vitalAlert(uid){
   return bads.length?`<span class="alert">⚠ ${bads.join('・')}が目安外</span>`:'';
 }
 function viewList(){
-  const ids=todayIds();
-  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${ids.length}名</span><div class="sp"></div><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`+todayLine();
-  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
+  const all=todayIds(), paidIds=all.filter(id=>feesOf(id).length);
+  const ids=paidOnly?paidIds:all;
+  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div><button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`+todayLine();
+  if(!all.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
+  if(paidOnly){
+    if(!ids.length) return h+`<div class="empty">この日は、有料の飲み物やリハビリパンツなどを出した方はいません。<br>もう一度「💴 有料品を出した人」を押すと全員に戻ります。</div>`;
+    const c={}; let tot=0; ids.forEach(id=>feesOf(id).forEach(x=>{ c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen; tot+=x.yen; }));
+    h+=`<div class="paidsum">💴 この日の有料品：${Object.keys(c).map(k=>`${esc(k)}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')}　<span class="tot">合計 ${tot}円</span></div>`;
+  }
   h+='<div class="grid">';
   ids.forEach(id=>{
     const u=userById(id); const es=entriesOf(id); const last=es[es.length-1];
@@ -767,7 +779,7 @@ function viewList(){
       <div class="nm">${esc(dn(u.n))}<small>${esc(u.lv||'')}</small></div>
       ${vitalAlert(id)}
       ${u.warn?`<div class="hint">⚠ ${esc(u.warn)}</div>`:''}
-      <div class="chips">${statusChips(id)}</div>
+      ${paidOnly?`<div class="fee">💴 ${esc(feeText(id).split('　合計')[0])}${feeText(id).includes('、')?`　<span style="white-space:nowrap">合計 ${feesOf(id).reduce((a,x)=>a+x.yen,0)}円</span>`:''}</div>`:`<div class="chips">${statusChips(id)}</div>`}
       <div class="last">${last?`最終 ${last.time} ${KINDS[last.kind].n}：${esc(plain(last))}`:'まだ記録がありません'}</div>
     </button>`;
   });
@@ -901,6 +913,7 @@ function bindMain(){
       else if(a==='new'){ openSheet(personId,el.dataset.kind,null); }
       else if(a==='edit'){ const e=S.entries.find(x=>x.id===el.dataset.eid); if(e) openSheet(e.uid,e.kind,e); }
       else if(a==='pickAtt'){ openAttPicker(); }
+      else if(a==='paidOnly'){ paidOnly=!paidOnly; render(); }
       else if(a==='bk'){ bulkKind=el.dataset.kind; render(); }
       else if(a==='print'){ window.print(); }
       else if(a==='lineImport'){ lineImport(true); }
