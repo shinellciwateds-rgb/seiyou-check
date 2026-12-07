@@ -1958,44 +1958,80 @@ function calFromRows(rows){
 
 /* ===== テンプレート選択 ===== */
 /* 音声入力：ボタンを押すとすぐ聞き取りを始め、話した言葉を今の文章の後ろに足す。もう一度押すと止まる */
-let micRec=null, micEnd=null;
-function micStop(){ if(micEnd) micEnd(true); }
+let micRec=null, micEnd=null, sttOff=false;
+function micStop(){ if(micEnd) micEnd(true); if(recSt) recStop(true); }
 function micHint(ta){
   let h=ta.parentNode.querySelector('.michint'); if(h){ h.remove(); }
   h=document.createElement('div'); h.className='michint';
   h.style.cssText='margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--accent-bg);color:var(--ink);font-size:15px;font-weight:700';
-  h.textContent='⌨️ 出てきたキーボードのマイク🎤を押して話してください（Chromeではこの方法になります）';
+  h.textContent='⌨️ 出てきたキーボードのマイク🎤を押して話してください';
   ta.insertAdjacentElement('afterend',h); setTimeout(()=>h.remove(),9000);
 }
+function micJoin(ta,t){ const v=ta.value.replace(/\s+$/,''); return !t?ta.value:v?v+(/[。！？\n]$/.test(v)?'':'。')+(ta.dataset.nl?'\n':'')+t:t; }
+function keyboardMic(ta,msg){ ta.focus(); try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){} micHint(ta); if(msg) toast(msg); }
 function micToggle(ta,btn){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(recSt){ recStop(false); return; }
   if(micRec){ micEnd(false); return; }   // もう一度押したら、聞き取りの終わりを待たずにすぐ止める
-  const fallback=msg=>{ ta.focus(); toast(msg||'ボタンでの音声入力が使えませんでした。キーボードのマイク🎤を押して話してください'); };
-  if(!SR){ fallback('この端末ではボタンからの音声入力が使えません。キーボードのマイク🎤を押して話してください'); return; }
-  // iPadのChromeなど（Safari以外のアプリ）は、ボタンからの音声入力をiPadが許していない。キーボードを出してマイクを案内する
-  if(IS_IOS&&/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)){ ta.focus(); try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){} micHint(ta); return; }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const canRec=synced()&&!sttOff&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+  // iPadのChromeなど（Safari以外）は、ブラウザの音声認識が動かないので、録音してGoogleの音声認識で文字にする
+  if(!SR||(IS_IOS&&/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent))){ if(canRec) recStart(ta,btn); else keyboardMic(ta); return; }
   const base=ta.value.replace(/\s+$/,''), join=t=>!t?ta.value:base?base+(/[。！？\n]$/.test(base)?'':'。')+(ta.dataset.nl?'\n':'')+t:t;
-  let fin='', mid='', r, heard=false, done=false, wd=null;
-  try{ r=new SR(); }catch(e){ fallback(); return; }
-  r.lang='ja-JP'; r.interimResults=true; r.continuous=!IS_IOS;   // iPadは1回ずつの方が安定する
-  const finish=(quiet)=>{ if(done) return; done=true; clearTimeout(wd);
+  let fin='', mid='', r, done=false;
+  try{ r=new SR(); }catch(e){ if(canRec) recStart(ta,btn); else keyboardMic(ta); return; }
+  r.lang='ja-JP'; r.interimResults=true; r.continuous=true;
+  const finish=()=>{ if(done) return; done=true;
     if(micRec===r){ micRec=null; micEnd=null; }
     btn.classList.remove('rec'); btn.textContent='🎤 音声入力';
     const t=fin||mid; if(t){ ta.value=join(t); ta.dispatchEvent(new Event('input')); }
     try{ r.onend=r.onresult=r.onerror=null; r.abort(); }catch(e){}
   };
-  r.onaudiostart=r.onspeechstart=()=>{ heard=true; };
-  r.onresult=e=>{ heard=true; mid=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else mid+=t; }
+  r.onresult=e=>{ mid=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else mid+=t; }
     ta.value=join(fin+mid); ta.scrollTop=ta.scrollHeight; };
-  r.onerror=ev=>{ const er=ev.error; finish(true);
-    if(er==='not-allowed'||er==='service-not-allowed') fallback('マイクが使えませんでした。iPadの設定でマイクと「Siri」をオンにするか、キーボードのマイク🎤を使ってください');
-    else if(er==='no-speech') toast('声が聞き取れませんでした。もう一度押して話してください');
-    else if(er!=='aborted') fallback(); };
-  r.onend=()=>finish(false);
-  try{ r.start(); }catch(e){ finish(true); fallback(); return; }
+  r.onerror=ev=>{ const er=ev.error; const got=fin||mid; finish();
+    if(er==='not-allowed'||er==='service-not-allowed'||er==='audio-capture'){ if(!got&&canRec){ recStart(ta,btn); return; } keyboardMic(ta,'このiPadではボタンの音声入力が使えませんでした。キーボードのマイク🎤で話してください'); }
+    else if(er==='no-speech') toast('声が聞き取れませんでした。もう一度押して話してください'); };
+  r.onend=finish;
+  try{ r.start(); }catch(e){ finish(); if(canRec) recStart(ta,btn); else keyboardMic(ta); return; }
   micRec=r; micEnd=finish; btn.classList.add('rec'); btn.textContent='⏹ 止める';
-  // 4秒たってもマイクが動き出さない端末（ホーム画面のアプリなど）は止めて、キーボードのマイクを案内する
-  wd=setTimeout(()=>{ if(!heard&&!done){ finish(true); fallback(); } },4000);
+}
+/* 録音 → 管理アプリ → Googleの音声認識（Speech-to-Text）。16kHz・モノラルのPCMにして送る（最長55秒） */
+let recSt=null;
+async function recStart(ta,btn){
+  let ac;
+  try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ keyboardMic(ta); return; }
+  btn.classList.add('rec'); btn.textContent='⏹ 止める（録音中）';
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ try{ ac.close(); }catch(_){} btn.classList.remove('rec'); btn.textContent='🎤 音声入力'; keyboardMic(ta,'マイクが使えませんでした。設定でこのアプリ（ブラウザ）のマイクを許可するか、キーボードのマイク🎤で話してください'); return; }
+  try{ await ac.resume(); }catch(e){}
+  const src=ac.createMediaStreamSource(stream), sp=ac.createScriptProcessor(4096,1,1), bufs=[];
+  sp.onaudioprocess=e=>bufs.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(sp); sp.connect(ac.destination);
+  recSt={stream,ac,src,sp,bufs,rate:ac.sampleRate,ta,btn,timer:setTimeout(()=>recStop(false),55000)};
+}
+function pcm16k(bufs,rate){
+  const n=bufs.reduce((a,b)=>a+b.length,0), all=new Float32Array(n); let o=0; bufs.forEach(b=>{ all.set(b,o); o+=b.length; });
+  const ratio=rate/16000, m=Math.floor(n/ratio), out=new Int16Array(m);
+  for(let i=0;i<m;i++){ const a=Math.floor(i*ratio), z=Math.min(n,Math.floor((i+1)*ratio)); let s=0; for(let k=a;k<z;k++) s+=all[k]; const v=Math.max(-1,Math.min(1,s/Math.max(1,z-a))); out[i]=v<0?v*0x8000:v*0x7fff; }
+  return out;
+}
+function b64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+async function recStop(cancel){
+  const st=recSt; if(!st) return; recSt=null; clearTimeout(st.timer);
+  try{ st.src.disconnect(); st.sp.disconnect(); }catch(e){} st.stream.getTracks().forEach(t=>t.stop()); try{ st.ac.close(); }catch(e){}
+  const {ta,btn}=st; const idle=()=>{ btn.classList.remove('rec'); btn.textContent='🎤 音声入力'; btn.disabled=false; };
+  if(cancel){ idle(); return; }
+  const pcm=pcm16k(st.bufs,st.rate); if(pcm.length<16000*0.4){ idle(); toast('声が短すぎました。もう一度押して話してください'); return; }
+  btn.textContent='文字にしています…'; btn.disabled=true;
+  try{
+    const r=await api('POST',{action:'kStt',audio:b64(new Uint8Array(pcm.buffer)),rate:16000});
+    if(r.ok&&r.text){ ta.value=micJoin(ta,r.text); ta.dispatchEvent(new Event('input')); ta.scrollTop=ta.scrollHeight; }
+    else if(r.ok) toast('声が聞き取れませんでした。もう一度押して話してください');
+    else if(r.code==='nokey'){ sttOff=true; keyboardMic(ta,'Googleの音声認識がまだ設定されていません。今はキーボードのマイク🎤で話してください'); }
+    else toast('⚠ 文字にできませんでした：'+(r.message||''));
+  }catch(e){ toast('⚠ 文字にできませんでした。通信を確認してください'); }
+  idle();
 }
 function appendText(ta,t){ const v=ta.value.replace(/\s+$/,''); ta.value = v ? v+(/[。！？\n]$/.test(v)?'':'。')+(ta.dataset.nl?'\n':'')+t : t; ta.dispatchEvent(new Event('input')); }
 function allTpl(){ const my=(S.myTpl||[]); return (my.length?[{c:'マイテンプレート',k:[],t:my}]:[]).concat(TPL); }

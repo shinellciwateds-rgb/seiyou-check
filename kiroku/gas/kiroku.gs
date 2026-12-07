@@ -82,6 +82,11 @@ function kirokuPost_(json){
     try { return kirokuJson_(kirokuOcr_(json)); }
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
   }
+  if (json.action === 'kStt') {
+    var needS = kirokuNeedKey_(json.key); if (needS) return needS;
+    try { return kirokuJson_(kirokuStt_(json)); }
+    catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
+  }
   if (json.action === 'savePlan') {
     try { return kirokuJson_(kirokuSavePlan_(json.ym, json.plan)); }
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
@@ -353,4 +358,21 @@ function 介護記録_16時通知をONにする(){
 }
 function 介護記録_16時通知をOFFにする(){
   ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuNotify16') ScriptApp.deleteTrigger(t); });
+}
+
+/* ===== 音声入力（Google Cloud Speech-to-Text）=====
+ * iPadのChromeなど、ブラウザの音声認識が使えない端末から、録音（16kHz・LINEAR16）を受け取って文字にする。
+ * スクリプト プロパティ SPEECH_API_KEY に、Speech-to-Text API を有効にしたGoogle CloudプロジェクトのAPIキーを入れる。
+ * 音声はこの変換にだけ使い、保存しない。 */
+function kirokuStt_(b){
+  var key = PropertiesService.getScriptProperties().getProperty('SPEECH_API_KEY') || '';
+  if (!key) return {status:'error', code:'nokey', message:'音声認識のAPIキー（SPEECH_API_KEY）が設定されていません'};
+  if (!b.audio) return {status:'error', message:'音声がありません'};
+  var req = {config:{encoding:'LINEAR16', sampleRateHertz: Number(b.rate) || 16000, languageCode:'ja-JP', enableAutomaticPunctuation:true}, audio:{content:b.audio}};
+  var res = UrlFetchApp.fetch('https://speech.googleapis.com/v1/speech:recognize?key=' + encodeURIComponent(key), {
+    method:'post', contentType:'application/json', payload: JSON.stringify(req), muteHttpExceptions:true});
+  if (res.getResponseCode() >= 300) return {status:'error', message:'音声認識に失敗しました（' + res.getResponseCode() + '）' + res.getContentText().slice(0, 300)};
+  var r = JSON.parse(res.getContentText() || '{}');
+  var text = (r.results || []).map(function(x){ return (x.alternatives && x.alternatives[0] && x.alternatives[0].transcript) || ''; }).join('');
+  return {status:'ok', text: text};
 }
