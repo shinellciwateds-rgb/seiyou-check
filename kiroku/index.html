@@ -1958,24 +1958,35 @@ function calFromRows(rows){
 
 /* ===== テンプレート選択 ===== */
 /* 音声入力：ボタンを押すとすぐ聞き取りを始め、話した言葉を今の文章の後ろに足す。もう一度押すと止まる */
-let micRec=null;
-function micStop(){ if(micRec){ try{ micRec.abort(); }catch(e){} micRec=null; } }
+let micRec=null, micEnd=null;
+function micStop(){ if(micEnd) micEnd(true); }
 function micToggle(ta,btn){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(micRec){ micRec.stop(); return; }
-  if(!SR){ ta.focus(); toast('この端末ではボタンからの音声入力が使えません。キーボードのマイク🎤を押して話してください'); return; }
+  if(micRec){ micEnd(false); return; }   // もう一度押したら、聞き取りの終わりを待たずにすぐ止める
+  const fallback=msg=>{ ta.focus(); toast(msg||'ボタンでの音声入力が使えませんでした。キーボードのマイク🎤を押して話してください'); };
+  if(!SR){ fallback('この端末ではボタンからの音声入力が使えません。キーボードのマイク🎤を押して話してください'); return; }
   const base=ta.value.replace(/\s+$/,''), join=t=>!t?ta.value:base?base+(/[。！？\n]$/.test(base)?'':'。')+(ta.dataset.nl?'\n':'')+t:t;
-  let fin='', r;
-  try{ r=new SR(); }catch(e){ ta.focus(); toast('音声入力を始められませんでした。キーボードのマイク🎤を使ってください'); return; }
-  r.lang='ja-JP'; r.interimResults=true; r.continuous=true;
-  const idle=()=>{ btn.classList.remove('rec'); btn.textContent='🎤 音声入力'; };
-  r.onresult=e=>{ let mid=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else mid+=t; }
+  let fin='', mid='', r, heard=false, done=false, wd=null;
+  try{ r=new SR(); }catch(e){ fallback(); return; }
+  r.lang='ja-JP'; r.interimResults=true; r.continuous=!IS_IOS;   // iPadは1回ずつの方が安定する
+  const finish=(quiet)=>{ if(done) return; done=true; clearTimeout(wd);
+    if(micRec===r){ micRec=null; micEnd=null; }
+    btn.classList.remove('rec'); btn.textContent='🎤 音声入力';
+    const t=fin||mid; if(t){ ta.value=join(t); ta.dispatchEvent(new Event('input')); }
+    try{ r.onend=r.onresult=r.onerror=null; r.abort(); }catch(e){}
+  };
+  r.onaudiostart=r.onspeechstart=()=>{ heard=true; };
+  r.onresult=e=>{ heard=true; mid=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else mid+=t; }
     ta.value=join(fin+mid); ta.scrollTop=ta.scrollHeight; };
-  r.onerror=ev=>{ if(ev.error==='not-allowed'||ev.error==='service-not-allowed') toast('マイクが許可されていません。iPadの設定で、Safariのマイクと「Siri」をオンにしてください');
-    else if(ev.error==='no-speech') toast('声が聞き取れませんでした。もう一度押して話してください'); };
-  r.onend=()=>{ if(micRec===r) micRec=null; idle(); if(fin){ ta.value=join(fin); ta.dispatchEvent(new Event('input')); } };
-  try{ r.start(); }catch(e){ idle(); toast('音声入力を始められませんでした'); return; }
-  micRec=r; btn.classList.add('rec'); btn.textContent='⏹ 話し終わったら押す';
+  r.onerror=ev=>{ const er=ev.error; finish(true);
+    if(er==='not-allowed'||er==='service-not-allowed') fallback('マイクが使えませんでした。iPadの設定でマイクと「Siri」をオンにするか、キーボードのマイク🎤を使ってください');
+    else if(er==='no-speech') toast('声が聞き取れませんでした。もう一度押して話してください');
+    else if(er!=='aborted') fallback(); };
+  r.onend=()=>finish(false);
+  try{ r.start(); }catch(e){ finish(true); fallback(); return; }
+  micRec=r; micEnd=finish; btn.classList.add('rec'); btn.textContent='⏹ 止める';
+  // 4秒たってもマイクが動き出さない端末（ホーム画面のアプリなど）は止めて、キーボードのマイクを案内する
+  wd=setTimeout(()=>{ if(!heard&&!done){ finish(true); fallback(); } },4000);
 }
 function appendText(ta,t){ const v=ta.value.replace(/\s+$/,''); ta.value = v ? v+(/[。！？\n]$/.test(v)?'':'。')+(ta.dataset.nl?'\n':'')+t : t; ta.dispatchEvent(new Event('input')); }
 function allTpl(){ const my=(S.myTpl||[]); return (my.length?[{c:'マイテンプレート',k:[],t:my}]:[]).concat(TPL); }
