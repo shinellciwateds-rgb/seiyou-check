@@ -1960,11 +1960,20 @@ function calFromRows(rows){
 /* 音声入力：ボタンを押すとすぐ聞き取りを始め、話した言葉を今の文章の後ろに足す。もう一度押すと止まる */
 let micRec=null, micEnd=null;
 function micStop(){ if(micEnd) micEnd(true); }
+function micHint(ta){
+  let h=ta.parentNode.querySelector('.michint'); if(h){ h.remove(); }
+  h=document.createElement('div'); h.className='michint';
+  h.style.cssText='margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--accent-bg);color:var(--ink);font-size:15px;font-weight:700';
+  h.textContent='⌨️ 出てきたキーボードのマイク🎤を押して話してください（Chromeではこの方法になります）';
+  ta.insertAdjacentElement('afterend',h); setTimeout(()=>h.remove(),9000);
+}
 function micToggle(ta,btn){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(micRec){ micEnd(false); return; }   // もう一度押したら、聞き取りの終わりを待たずにすぐ止める
   const fallback=msg=>{ ta.focus(); toast(msg||'ボタンでの音声入力が使えませんでした。キーボードのマイク🎤を押して話してください'); };
   if(!SR){ fallback('この端末ではボタンからの音声入力が使えません。キーボードのマイク🎤を押して話してください'); return; }
+  // iPadのChromeなど（Safari以外のアプリ）は、ボタンからの音声入力をiPadが許していない。キーボードを出してマイクを案内する
+  if(IS_IOS&&/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)){ ta.focus(); try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){} micHint(ta); return; }
   const base=ta.value.replace(/\s+$/,''), join=t=>!t?ta.value:base?base+(/[。！？\n]$/.test(base)?'':'。')+(ta.dataset.nl?'\n':'')+t:t;
   let fin='', mid='', r, heard=false, done=false, wd=null;
   try{ r=new SR(); }catch(e){ fallback(); return; }
