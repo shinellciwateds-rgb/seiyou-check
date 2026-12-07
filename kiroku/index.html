@@ -338,7 +338,7 @@ table.ulist tr.row{cursor:pointer}table.ulist tr.row:active{background:var(--acc
       <button class="gear" id="gearBtn" aria-label="設定">⚙</button>
     </div>
     <nav class="tabs" id="tabs">
-      <button data-tab="list" class="on">本日の利用者</button>
+      <button data-tab="list" class="on">本日の記録</button>
       <button data-tab="bulk">一括入力</button>
       <button data-tab="renraku">連絡帳</button>
       <button data-tab="report">経過記録</button>
@@ -866,7 +866,7 @@ function viewBulk(){
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
   if(bulkKind==='rec') h+=`<div class="daybox"><b>🎲 今日のレク</b><input id="recToday" list="recList" value="${esc(calOf('rec'))}" placeholder="例：カラオケ、風船バレー"><datalist id="recList">${recItems().map(v=>`<option value="${esc(v)}">`).join('')}</datalist><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
   if(bulkKind==='water') h+=`<div class="daybox"><b>🥤 飲み物</b><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>`;
-  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の利用者」で選んでください。</div>`;
+  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
   if(bulkKind==='meal') h+='<th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
