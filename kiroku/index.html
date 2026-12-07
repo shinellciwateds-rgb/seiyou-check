@@ -447,7 +447,7 @@ const TPL = [
   '他の利用者さんとのおしゃべりを楽しまれていました。','昼食後はゆっくり休まれました。','少しお疲れのご様子でした。ご自宅でもゆっくりお休みください。',
   '入浴時、背中に赤みが見られました。軟膏を塗っています。ご自宅でも様子を見ていただけますと幸いです。','血圧がいつもより高めでした。ご自宅でも様子を見ていただけますでしょうか。',
   '少し咳が出ていました。ご自宅でも様子を見ていただけますと幸いです。','爪切りをしました。','お洋服を汚してしまったため、着替えをしました。汚れた衣類は袋に入れてお返しします。',
-  '替えの下着（パッド）の補充をお願いいたします。','次回、着替え一式をお持ちいただけますでしょうか。','お薬をお預かりしました。','次回のご利用をお待ちしております。','何かございましたら、お気軽にご連絡ください。']}
+  '替えの下着（パッド）の補充をお願いいたします。','次回、着替え一式をお持ちいただけますでしょうか。','お薬をお預かりしました。','次回のご利用もお待ちしております。','何かございましたら、お気軽にご連絡ください。']}
 ];
 
 /* ===== 基本データ ===== */
@@ -700,7 +700,7 @@ function demoState(){
   add(ids[3],'13:00','nap',{from:'13:00',to:'13:40',memo:'よく眠られる'},'介護 B');
   st.cal[calKey('menu',d)]={[+d.slice(8)]:'ごはん・鶏の照り焼き・ほうれん草のおひたし・味噌汁'}; st.cal[calKey('rec',d)]={[+d.slice(8)]:'カラオケ'};
   add(ids[1],'14:30','rec',{what:'カラオケ',join:'参加',memo:'笑顔で参加される'},'介護 B');
-  st.renraku={}; st.renraku[d+'|'+ids[0]]={msg:'本日の体温は36.0℃、血圧は115/85でした。\nお風呂は一般浴で入られました。\n昼食はほぼ全部召し上がりました。\n昼食後、他の利用者さんとのおしゃべりを楽しまれていました。\n次回のご利用をお待ちしております。',photos:[],family:'',done:true,by:'相談員'};
+  st.renraku={}; st.renraku[d+'|'+ids[0]]={msg:'本日の体温は36.0℃、血圧は115/85でした。\nお風呂は一般浴で入られました。\n昼食はほぼ全部召し上がりました。\n昼食後、他の利用者さんとのおしゃべりを楽しまれていました。\n次回のご利用もお待ちしております。',photos:[],family:'',done:true,by:'相談員'};
   return st;
 }
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -2101,7 +2101,11 @@ function getR(uid){ S.renraku=S.renraku||{}; return S.renraku[rkey(uid)]; }
 function renrakuStatus(uid){ const r=getR(uid); if(r&&r.done) return '<span class="st done">完成</span>'; if(r&&!isAuto(r)) return '<span class="st draft">作成中</span>'; return entriesOf(uid).length?'<span class="st auto">✨ 自動</span>':'<span class="st none">未作成</span>'; }
 /* 「ご家族様へ」の文：手で書いていなければ、その日の記録から自動で作る（記録が増えれば文も自動で増える） */
 function isAuto(r){ return !r||r.auto||!String(r.msg||'').trim(); }
-function msgOf(uid){ const r=getR(uid); return isAuto(r)?draftFor(uid):r.msg; }
+const BOOK_OPEN='本日もご利用頂きありがとうございます。', BOOK_CLOSE='次回のご利用もお待ちしております。';
+// 決まり：最初は必ず BOOK_OPEN、最後は必ず BOOK_CLOSE（手で書いた文でも、無ければ足す）
+function bookFrame(t){ const k=x=>x.replace(/[。．.！!\s　]/g,''); let L=String(t||'').split('\n'); while(L.length&&!L[0].trim()) L.shift(); while(L.length&&!L[L.length-1].trim()) L.pop();
+  if(!L.length||k(L[0])!==k(BOOK_OPEN)) L.unshift(BOOK_OPEN); if(k(L[L.length-1])!==k(BOOK_CLOSE)) L.push(BOOK_CLOSE); return L.join('\n'); }
+function msgOf(uid){ const r=getR(uid); return bookFrame(isAuto(r)?draftFor(uid):r.msg); }
 function daySummary(uid){
   const es=entriesOf(uid); const v=es.filter(e=>e.kind==='vital').pop(); const meal=es.find(e=>e.kind==='meal'); const snack=es.find(e=>e.kind==='snack'); const bath=es.find(e=>e.kind==='bath');
   const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
@@ -2112,7 +2116,7 @@ function daySummary(uid){
 }
 function draftFor(uid){
   const x=daySummary(uid); const p=[];
-  if(x.v){ const vs=[]; if(x.v.t) vs.push(`体温${x.v.t}℃`); if(x.v.sys) vs.push(`血圧${x.v.sys}/${x.v.dia}`); if(vs.length) p.push(`本日は${vs.join('、')}でした。`); }
+  if(x.v){ const vs=[]; if(x.v.t) vs.push(`体温${x.v.t}℃`); if(x.v.sys) vs.push(`血圧${x.v.sys}/${x.v.dia}`); if(vs.length) p.push(`${vs.join('、')}でした。`); }
   if(x.bath){ p.push(x.bath.how==='中止'?'本日の入浴はお休みしました。':`${x.bath.how?x.bath.how+'で':''}入浴され、さっぱりされました。`); }
   if(x.meal){ const m=+x.meal.main, s=+x.meal.side, menu=calOf('menu'); const ds=menu.split('・').filter(Boolean), main=ds.find(t=>!/^(ご飯|ごはん|御飯|白飯|米飯|麦ご飯|みそ汁|味噌汁|すまし汁|スープ|漬物|香の物|果物|フルーツ)/.test(t))||ds[0]; const mn=main?`（${main}${ds.length>1?'など':''}）`:'';
     p.push(m>=8&&s>=8?`昼食${mn}はほぼ全部召し上がりました。`:`昼食${mn}は主食${x.meal.main||'-'}割、おかず${x.meal.side||'-'}割${x.meal.soup?`、汁物${x.meal.soup}割`:''}召し上がりました。`); }
@@ -2124,8 +2128,7 @@ function draftFor(uid){
   if(x.rec) p.push(x.rec.what?(x.rec.join==='見学'?`レクの「${x.rec.what}」を見学されました。`:`レクの「${x.rec.what}」を楽しまれました。`):'レクリエーションに参加されました。');
   x.notes.forEach(n=>p.push(n));
   if(!p.length) p.push('今日も元気にお過ごしになりました。');
-  p.push('次回のご利用をお待ちしております。');
-  return p.join('\n');
+  return bookFrame(p.join('\n'));
 }
 let bookSel=new Set();
 function viewRenrakuList(){
