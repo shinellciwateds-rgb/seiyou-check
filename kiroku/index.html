@@ -738,7 +738,7 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   const m=document.getElementById('main');
   if(S.remote&&(!ready||!loadedDays.has(dayStr()))){
-    if(loadErr){ m.innerHTML=`<div class="panel" style="margin-top:16px"><b>⚠ 管理アプリから読み込めませんでした</b><div class="hint" style="margin:8px 0">${esc(loadErr)}</div><div class="rbtns"><button class="btn primary" onclick="location.reload()">もう一度読み込む</button><button class="btn ghost" onclick="openSettings()">設定を開く</button></div></div>`; return; }
+    if(loadErr){ m.innerHTML=`<div class="panel" style="margin-top:16px"><b>⚠ 管理アプリから読み込めませんでした</b><div class="hint" style="margin:8px 0">${esc(loadErr)}</div><div class="rbtns"><button class="btn primary" onclick="location.reload()">もう一度読み込む</button><button class="btn ghost" onclick="openSettings()">設定を開く</button></div><div class="hint" style="margin-top:10px">共有URLを貼り直して連携し直すこともできます。</div><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input class="tsearch" id="bnSync" placeholder="共有URLをここに貼り付け" style="flex:1;min-width:220px"><button class="btn primary" type="button" onclick="bannerLink()">連携する</button></div></div>`; return; }
     m.innerHTML='<div class="empty">管理アプリから読み込んでいます…</div>';
     if(ready){ const d=dayStr(); ensureDay(d).then(()=>{ if(dayStr()===d) render(); }).catch(e=>{ loadErr=String(e.message||e); render(); }); }
     return;
@@ -760,10 +760,11 @@ function banner(){
 }
 /* 共有URL（…#sync=URL|合言葉）を貼り付けて連携 */
 function parseSync(t){
-  t=String(t||'').trim(); try{ t=decodeURIComponent(t); }catch(e){}
+  t=String(t||'').replace(/[\s\u200b-\u200d\ufeff]/g,'');
+  for(let n=0;n<3&&/%[0-9a-f]{2}/i.test(t);n++){ try{ t=decodeURIComponent(t); }catch(e){ break; } }
   const i=t.indexOf('#sync='); if(i>=0) t=t.slice(i+6);
   const j=t.lastIndexOf('|'); if(j<0) return null;
-  const url=t.slice(0,j).trim(), key=t.slice(j+1).trim();
+  const url=t.slice(0,j).trim(), key=t.slice(j+1).trim().replace(/[)）\]」』。、.,>]+$/,'');
   return /^https:\/\/script\.google\.com\//.test(url)&&key?{url,key}:null;
 }
 function bannerLink(){
