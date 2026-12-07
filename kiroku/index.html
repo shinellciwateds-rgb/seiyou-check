@@ -278,7 +278,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .pg .book{box-shadow:none;border:1px solid #d8ccb4;border-radius:10px;font-size:15px}
 .pg .book .bph{grid-template-columns:repeat(2,1fr)}
 .pg .book .bph img{max-height:85mm;object-fit:cover}
-@page{size:A4;margin:0}
+@page{size:A4;margin:8mm}
 @media print{
   body.printing>*:not(#pv){display:none!important}
   body.printing{padding:0;background:#fff}
@@ -2182,14 +2182,29 @@ function openPreview(title,html,count){
   document.getElementById('pv').classList.add('show'); document.getElementById('pv').scrollTop=0;
 }
 let PV={};
-function printRecords(ids){ ids=ids.filter(id=>entriesOf(id).length); PV={kind:'経過記録',ids,date:dayStr(),file:`経過記録_${dayStr()}_${ids.length===1?userById(ids[0]).n.replace(/[\s　]/g,''):'全員'}.pdf`}; openPreview(`経過記録　${dateJP()}`,ids.map(recordPage).join(''),ids.length); }
+function printRecords(ids){ ids=ids.filter(id=>entriesOf(id).length); PV={kind:'経過記録',ids,date:dayStr(),file:`経過記録_${dayStr()}_${ids.length===1?userById(ids[0]).n.replace(/[\s　]/g,''):'全員'}.pdf`}; openPreview(`経過記録　${dateJP()}`,ids.map(id=>recordPage(id)).join(''),ids.length); }
 function printBooks(ids){ PV={kind:'連絡帳',ids,date:dayStr(),file:`連絡帳_${dayStr()}${ids.length===1?'_'+userById(ids[0]).n.replace(/[\s　]/g,''):''}.pdf`}; openPreview(`連絡帳　${dateJP()}`,ids.map(id=>`<div class="pg">${bookHTML(id)}</div>`).join(''),ids.length); }
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').classList.remove('show');
 document.getElementById('pvGo').onclick=()=>{
   if(window.top!==window){ toast('この確認用ページでは印刷できません。iPadのアプリ版で印刷できます'); return; }
-  document.body.classList.add('printing'); setTimeout(()=>{ window.print(); },50);
+  document.body.classList.add('printing'); fitPrintPages(); setTimeout(()=>{ window.print(); },50);
 };
-window.addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+window.addEventListener('afterprint',()=>{ document.body.classList.remove('printing'); unfitPrintPages(); });
+/* 印刷：1人分を必ずA4・1枚に収める（はみ出す分は縮小） */
+const PFIT={w:194,h:281};   // A4から余白8mmずつを引いた大きさ（mm）
+function fitPrintPages(){
+  const mm=96/25.4, W=PFIT.w*mm, H=PFIT.h*mm;
+  document.querySelectorAll('#pvPages .pg').forEach(pg=>{
+    let inn=pg.querySelector(':scope>.pgfit');
+    if(!inn){ inn=document.createElement('div'); inn.className='pgfit'; while(pg.firstChild) inn.appendChild(pg.firstChild); pg.appendChild(inn); }
+    pg.style.cssText=`width:${PFIT.w}mm;height:${PFIT.h}mm;min-height:0;max-width:none;padding:0;overflow:hidden;box-shadow:none`;
+    let sc=1;
+    for(let i=0;i<4;i++){ inn.style.cssText=`width:${W/sc}px;padding:6mm 7mm;transform-origin:0 0`; const h=inn.offsetHeight, n=Math.min(1,H/h); if(Math.abs(n-sc)<0.005){ sc=Math.min(sc,n); break; } sc=n; }
+    inn.style.width=(W/sc)+'px'; sc=Math.min(sc,H/inn.offsetHeight,1);
+    inn.style.transform=sc<1?`scale(${sc})`:'';
+  });
+}
+function unfitPrintPages(){ document.querySelectorAll('#pvPages .pg').forEach(pg=>{ pg.style.cssText=''; const inn=pg.querySelector(':scope>.pgfit'); if(inn) inn.style.cssText=''; }); }
 
 /* ===== LINE・Googleドライブ連携 ===== */
 function synced(){ return !!(S.sync&&S.sync.url&&S.sync.key); }
