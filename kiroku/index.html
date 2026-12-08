@@ -341,7 +341,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
   .panel{box-shadow:none;border:1px solid #999;break-inside:avoid;margin-bottom:10px}
   .tag{color:#000!important;background:none!important;border:1px solid #000;padding:0 4px}
 }
-.tledit{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:6px 8px;border-radius:10px;cursor:pointer}.tledit:hover,.tledit:active{background:var(--gray-bg)}.tledit .pen{font-size:13px;opacity:.6}
+.tledit{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:6px 8px;border-radius:10px;cursor:pointer}.tledit:hover,.tledit:active{background:var(--gray-bg)}.tledit{border:2px dashed var(--line)}.tledit .pen{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-bg);border-radius:999px;padding:2px 8px;margin-left:4px;white-space:nowrap}
 .daybox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 14px;margin-bottom:10px}
 .daybox b{white-space:nowrap}.daybox input{flex:1;min-width:200px;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .menuline{font-size:14px;color:var(--sub);margin:-2px 0 8px}
@@ -903,7 +903,7 @@ function editToday(type){
 }
 function todayLine(){
   const mn=calOf('menu'), rc=calOf('rec');
-  return `<div class="daybox noprint" style="padding:8px 14px"><button type="button" class="tledit" data-act="tlEdit" data-type="menu">🍚 <b>献立</b> ${mn?esc(mn):'<span class="hint">未入力</span>'} <span class="pen">✏️</span></button><button type="button" class="tledit" data-act="tlEdit" data-type="rec">🎲 <b>レク</b> ${rc?esc(rc):'<span class="hint">未入力</span>'} <span class="pen">✏️</span></button><span style="flex:1"></span><button class="btn ghost" data-act="cal" data-type="menu" style="min-height:38px">📅 献立</button><button class="btn ghost" data-act="cal" data-type="rec" style="min-height:38px">📅 レク</button></div>`;
+  return `<div class="daybox noprint" style="padding:8px 14px"><button type="button" class="tledit" data-act="tlEdit" data-type="menu">🍚 <b>献立</b> ${mn?esc(mn):'<span class="hint">未入力</span>'} <span class="pen">✏️ 押すと直せます</span></button><button type="button" class="tledit" data-act="tlEdit" data-type="rec">🎲 <b>レク</b> ${rc?esc(rc):'<span class="hint">未入力</span>'} <span class="pen">✏️ 押すと直せます</span></button><span style="flex:1"></span><button class="btn ghost" data-act="cal" data-type="menu" style="min-height:38px">📅 献立</button><button class="btn ghost" data-act="cal" data-type="rec" style="min-height:38px">📅 レク</button></div>`;
 }
 function viewPerson(uid){
   const u=userById(uid); const es=entriesOf(uid);
