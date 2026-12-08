@@ -140,7 +140,18 @@ main{padding-top:16px}
 .minis{display:flex;gap:4px;flex-wrap:wrap}
 .mini{border:2px solid var(--line);background:var(--bg);border-radius:10px;min-width:46px;height:44px;padding:0 8px;font-weight:700}
 .mini.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.minis.nw{flex-wrap:nowrap}.minis.nw .mini{min-width:40px;padding:0 6px}
 .mini.paidm small{font-weight:600;opacity:.75;font-size:12px}
+.wpick{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.wgrp{border-radius:12px;padding:8px 10px}.wgrp.free{background:var(--accent-bg)}.wgrp.paid{background:var(--amber-bg)}
+.wcap{font-weight:800;margin-bottom:6px}.wcap small{font-weight:600;color:var(--sub)}
+.mini.wpaid{border-color:var(--amber);color:inherit}.mini.wpaid small{font-weight:600;font-size:12px;opacity:.8}
+.mini.wpaid.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.wnow{font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--accent)}.wnow.paid{border-color:var(--amber)}
+.wnow .yen{margin-left:8px;font-size:13px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff}.wnow.paid .yen{background:var(--amber)}
+.wlist{display:flex;flex-wrap:wrap;gap:6px;min-width:220px}
+.wchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:2px 2px 2px 10px;border-radius:999px;background:var(--accent-bg);white-space:nowrap}.wchip.paid{background:var(--amber-bg)}
+.wx{border:0;background:transparent;color:var(--red);font-size:16px;font-weight:800;width:34px;height:34px;border-radius:50%}
 .pkcell{display:flex;flex-direction:column;gap:6px;min-width:250px}.pkrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pklab{font-size:14px;font-weight:700;color:var(--sub,#666)}
 .pktime{height:44px;font-size:18px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:inherit;width:140px}.pktime.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r)}
@@ -921,13 +932,15 @@ function viewBulk(){
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
   if(bulkKind==='rec') h+=`<div class="daybox"><b>🎲 今日のレク</b><input id="recToday" list="recList" value="${esc(calOf('rec'))}" placeholder="例：カラオケ、風船バレー"><datalist id="recList">${recItems().map(v=>`<option value="${esc(v)}">`).join('')}</datalist><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
-  if(bulkKind==='water') h+=`<div class="daybox"><b>🥤 飲み物</b><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div>
-    <div class="hint" style="margin:8px 0 4px">有料（諸費用に入ります。1回押すと1杯）</div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini paidm ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>`;
+  if(bulkKind==='water'){ const py=drinkYen(bulkDrink);
+    h+=`<div class="wpick"><div class="wgrp free"><div class="wcap">🍵 無料の飲み物</div><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini wfree ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>
+      <div class="wgrp paid"><div class="wcap">💴 有料の飲み物 <small>（諸費用に入ります・1回押すと1杯）</small></div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini wpaid ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>
+      <div class="wnow ${py?'paid':'free'}">いま選んでいる飲み物：<b>${esc(bulkDrink)}</b>${py?`<span class="yen">有料 ${py}円</span>`:'<span class="yen">無料</span>'}　→ 下の「＋100」などを押すと記録されます</div></div>`; }
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
-  if(bulkKind==='meal') h+='<th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
-  if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}）</th><th>本日合計</th>`;
+  if(bulkKind==='meal') h+='<th>時刻</th><th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
+  if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}${drinkYen(bulkDrink)?'・有料':''}）</th><th>今日入れた分（間違えたら ✕ で取り消し）</th><th>本日合計</th>`;
   if(bulkKind==='rec') h+='<th>レク（参加した時刻）</th><th>参加の様子</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
   if(bulkKind==='pick') h+='<th>お迎え（着いた時刻）</th><th>お送り（出発した時刻）</th>';
@@ -942,12 +955,16 @@ function viewBulk(){
       h+=inp('t','例 36.5')+inp('sys','例 120')+inp('dia','例 70')+inp('p','例 70')+inp('o','例 97')+`<td class="saved">${first?'✓ '+first.time:''}</td>`;
     }
     if(bulkKind==='meal'){
-      const sel=(f)=>`<td><div class="minis">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
-      h+=sel('main')+sel('side')+sel('soup')+`<td class="saved">${first?'✓':''}</td>`;
+      const sel=(f)=>`<td><div class="minis nw">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
+      const t=first?first.time:'';
+      h+=`<td><button class="mini pkt ${t==='12:00'?'on':''}" data-act="bmt" data-t="12:00">12:00</button></td>`+sel('main')+sel('side')+sel('soup')+`<td class="saved">${first?'✓ '+t:''}</td>`;
     }
     if(bulkKind==='water'){
       const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
-      h+=`<td><div class="minis">${['100','150','200','250'].map(v=>`<button class="mini" data-act="bw" data-v="${v}">＋${v}</button>`).join('')}</div></td><td style="font-weight:800;font-size:18px">${ml} ml</td>`;
+      const ws=es.filter(e=>e.kind==='water');
+      h+=`<td><div class="minis">${['100','150','200','250'].map(v=>`<button class="mini ${drinkYen(bulkDrink)?'wpaid':'wfree'}" data-act="bw" data-v="${v}">＋${v}</button>`).join('')}</div></td>
+        <td><div class="wlist">${ws.map(e=>`<span class="wchip ${+e.data.yen?'paid':''}">${esc(e.time)} ${esc(e.data.what||'水分')} ${esc(e.data.ml||'')}ml${+e.data.yen?` ${esc(e.data.yen)}円`:''}<button class="wx" data-act="bwx" data-eid="${e.id}" aria-label="取り消し">✕</button></span>`).join('')||'<span class="hint">まだありません</span>'}</div></td>
+        <td style="font-weight:800;font-size:18px;white-space:nowrap">${ml} ml</td>`;
     }
     if(bulkKind==='pick'){
       const pc=(dir,groups)=>{const e=es.find(e=>e.kind==='pick'&&e.data.dir===dir), t=e?e.time:'';
@@ -971,7 +988,7 @@ function viewBulk(){
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力すると自動で保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
   if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日自動で出ます。</div>`;
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
-  if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">上で飲み物を選んでからボタンを押すと、そのたびに、その時刻で水分の記録が1件追加されます。間違えたら利用者の画面から削除できます。</div>`;
+  if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">① 上で飲み物を選ぶ（有料はオレンジ色）→ ② その人の「＋100」などを押す。押すたびに、その時刻で1杯分が記録されます。間違えたら「今日入れた分」の ✕ で取り消せます。</div>`;
   return h;
 }
 
@@ -1018,7 +1035,7 @@ function bindMain(){
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
-      else if(a==='bm'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'){ bulkTap(el,a); }
+      else if(a==='bm'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
       else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
       else if(a==='cal'){ openCal(el.dataset.type); }
       else if(a==='uopen'){ openUserEdit(el.dataset.id); }
@@ -1027,6 +1044,9 @@ function bindMain(){
   });
   document.querySelectorAll('#main input[data-bpt]').forEach(inp=>{
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setPick(inp.closest('tr').dataset.uid,inp.dataset.bpt,inp.value); render(); }); };
+  });
+  document.querySelectorAll('#main input[data-bmt]').forEach(inp=>{
+    inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ const e=upsertFirst(inp.closest('tr').dataset.uid,'meal',{}); e.time=inp.value; save(); render(); }); };
   });
   document.querySelectorAll('#main input[data-brt]').forEach(inp=>{
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setRec(inp.closest('tr').dataset.uid,{},inp.value); render(); }); };
@@ -1077,7 +1097,9 @@ function setRec(uid,patch,time){
 function bulkTap(el,a){
   needStaff(()=>{
     const uid=el.closest('tr').dataset.uid;
-    if(a==='bm'){ upsertFirst(uid,'meal',{[el.dataset.f]:el.dataset.v}); }
+    if(a==='bm'){ const had=S.entries.some(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); const e=upsertFirst(uid,'meal',{[el.dataset.f]:el.dataset.v}); if(!had){ e.time='12:00'; save(); } }   // 食事は12:00で入れる（時刻は左で直せる）
+    if(a==='bmt'){ const e=upsertFirst(uid,'meal',{}); e.time=el.dataset.t==='now'?nowHM():el.dataset.t; save(); }
+    if(a==='bwx'){ const e=S.entries.find(x=>x.id===el.dataset.eid); S.entries=S.entries.filter(x=>x.id!==el.dataset.eid); save(); if(e) toast(`取り消しました：${dn(userById(uid).n)} 様 ${e.data.what||'水分'} ${e.data.ml}ml`); }
     if(a==='bb'){
       const d=dayStr();
       if(el.dataset.v==='なし'){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='bath')); save(); }
