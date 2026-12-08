@@ -341,6 +341,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
   .panel{box-shadow:none;border:1px solid #999;break-inside:avoid;margin-bottom:10px}
   .tag{color:#000!important;background:none!important;border:1px solid #000;padding:0 4px}
 }
+.tledit{border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:6px 8px;border-radius:10px;cursor:pointer}.tledit:hover,.tledit:active{background:var(--gray-bg)}.tledit .pen{font-size:13px;opacity:.6}
 .daybox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 14px;margin-bottom:10px}
 .daybox b{white-space:nowrap}.daybox input{flex:1;min-width:200px;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .menuline{font-size:14px;color:var(--sub);margin:-2px 0 8px}
@@ -884,9 +885,25 @@ function viewList(){
   });
   return h+'</div>';
 }
+// 今日の献立・レクを、その場で直す（カレンダーのその日の分が変わる）
+function editToday(type){
+  const nm=type==='rec'?'レク':'献立', v=calOf(type);
+  needStaff(()=>{
+    sh.innerHTML=`<h3>${type==='rec'?'🎲':'🍚'} 今日の${nm}を直す</h3><div class="who">${dateJP()}</div>
+      <div class="field"><textarea id="tlv" rows="3" style="width:100%;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)">${esc(v)}</textarea>
+      <div class="hint">${type==='rec'?'今日のレクの記録（まだ内容を直していないもの）もこの内容にそろえます。':'空にすると、今日の献立を消します。'}</div></div>
+      <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+    ov.classList.add('show'); const ta=document.getElementById('tlv'); ta.focus();
+    document.getElementById('cancel').onclick=closeSheet;
+    document.getElementById('ok').onclick=()=>{ const nv=ta.value.trim().replace(/\s*\n\s*/g,'・');
+      setCal(type,dayStr(),nv);
+      if(type==='rec'){ if(nv) addRecTpl([nv]); S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=nv; }); }
+      save(); closeSheet(); render(); toast(nv?`今日の${nm}を直しました`:`今日の${nm}を消しました`); };
+  });
+}
 function todayLine(){
   const mn=calOf('menu'), rc=calOf('rec');
-  return `<div class="daybox noprint" style="padding:8px 14px"><span>🍚 <b>献立</b> ${mn?esc(mn):'<span class="hint">未入力</span>'}</span><span>🎲 <b>レク</b> ${rc?esc(rc):'<span class="hint">未入力</span>'}</span><span style="flex:1"></span><button class="btn ghost" data-act="cal" data-type="menu" style="min-height:38px">📅 献立</button><button class="btn ghost" data-act="cal" data-type="rec" style="min-height:38px">📅 レク</button></div>`;
+  return `<div class="daybox noprint" style="padding:8px 14px"><button type="button" class="tledit" data-act="tlEdit" data-type="menu">🍚 <b>献立</b> ${mn?esc(mn):'<span class="hint">未入力</span>'} <span class="pen">✏️</span></button><button type="button" class="tledit" data-act="tlEdit" data-type="rec">🎲 <b>レク</b> ${rc?esc(rc):'<span class="hint">未入力</span>'} <span class="pen">✏️</span></button><span style="flex:1"></span><button class="btn ghost" data-act="cal" data-type="menu" style="min-height:38px">📅 献立</button><button class="btn ghost" data-act="cal" data-type="rec" style="min-height:38px">📅 レク</button></div>`;
 }
 function viewPerson(uid){
   const u=userById(uid); const es=entriesOf(uid);
@@ -1039,6 +1056,7 @@ function bindMain(){
       else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
       else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
       else if(a==='cal'){ openCal(el.dataset.type); }
+      else if(a==='tlEdit'){ editToday(el.dataset.type); }
       else if(a==='uopen'){ openUserEdit(el.dataset.id); }
       else if(a==='uadd'){ openUserEdit(''); }
     };
