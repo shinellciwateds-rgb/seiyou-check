@@ -497,7 +497,7 @@ const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カ�
 /* 排泄で使う諸費用（ナーシングネットの諸費用項目と同じ名前・単価） */
 const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100], cover:['オムツカバー(1枚)',100]};
 const STOOL = ['普通便','硬便','コロコロ便','やや軟便','軟便','泥状便','水様便','少量付着','血便','黒色便'];
-const FREE_DRINKS = ['お茶','水','牛乳','スポーツドリンク','とろみ茶','その他'];
+const FREE_DRINKS = ['お茶','冷たいお茶','水','牛乳','スポーツドリンク','とろみ茶','その他'];
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
   if(e.kind==='water'&&+e.data.yen>0){ const c=Math.max(1,parseInt(e.data.cups)||1), y=+e.data.yen/c; for(let i=0;i<c;i++) f.push({n:e.data.what,yen:y}); }
