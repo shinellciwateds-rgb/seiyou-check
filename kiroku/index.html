@@ -175,6 +175,9 @@ main{padding-top:16px}
 .vbox label{font-size:13px;color:var(--sub);font-weight:700}
 .vbox input{width:100%;border:0;background:transparent;font-size:28px;font-weight:800;padding:0;outline:none}
 .vbox .u{font-size:13px;color:var(--sub)}
+/* 例の数字は、入っている値と間違えないよう、小さく・薄く */
+.vbox input::placeholder,.num::placeholder{font-size:15px;font-weight:400;color:var(--sub);opacity:.45}
+.vbox input::-webkit-input-placeholder,.num::-webkit-input-placeholder{font-size:15px;font-weight:400;color:var(--sub);opacity:.45}
 .bp{display:flex;align-items:center;gap:4px}
 .bp input{width:50%}
 textarea{width:100%;min-height:110px;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:17px;resize:vertical}
@@ -936,7 +939,7 @@ function viewBulk(){
     h+=`<tr data-uid="${id}"><td class="nm">${esc(dn(u.n))}</td>`;
     if(bulkKind==='vital'){
       const inp=(k,ph)=>`<td><input class="num ${isBad(k,x[k])?'bad':''}" inputmode="decimal" data-bv="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"></td>`;
-      h+=inp('t','36.5')+inp('sys','120')+inp('dia','70')+inp('p','70')+inp('o','97')+`<td class="saved">${first?'✓ '+first.time:''}</td>`;
+      h+=inp('t','例 36.5')+inp('sys','例 120')+inp('dia','例 70')+inp('p','例 70')+inp('o','例 97')+`<td class="saved">${first?'✓ '+first.time:''}</td>`;
     }
     if(bulkKind==='meal'){
       const sel=(f)=>`<td><div class="minis">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
@@ -1108,9 +1111,9 @@ function openSheet(uid,kind,entry){
   let body='';
   if(kind==='vital'){
     const vb=(k,l,u2,ph)=>`<div class="vbox ${isBad(k,x[k])?'bad':''}"><label>${l}</label><input inputmode="decimal" data-f="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"><div class="u">${u2}</div></div>`;
-    body=`<div class="vgrid">${vb('t','体温','℃','36.5')}
-      <div class="vbox ${isBad('sys',x.sys)||isBad('dia',x.dia)?'bad':''}" id="bpbox"><label>血圧</label><div class="bp"><input inputmode="numeric" data-f="sys" value="${esc(x.sys||'')}" placeholder="120">/<input inputmode="numeric" data-f="dia" value="${esc(x.dia||'')}" placeholder="70"></div><div class="u">mmHg</div></div>
-      ${vb('p','脈拍','回/分','70')}${vb('o','SpO2','%','97')}</div>
+    body=`<div class="vgrid">${vb('t','体温','℃','例 36.5')}
+      <div class="vbox ${isBad('sys',x.sys)||isBad('dia',x.dia)?'bad':''}" id="bpbox"><label>血圧</label><div class="bp"><input inputmode="numeric" data-f="sys" value="${esc(x.sys||'')}" placeholder="例 120">/<input inputmode="numeric" data-f="dia" value="${esc(x.dia||'')}" placeholder="例 70"></div><div class="u">mmHg</div></div>
+      ${vb('p','脈拍','回/分','例 70')}${vb('o','SpO2','%','例 97')}</div>
       <div class="verr" id="verr"></div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('vital','memo')}</div>`;
   }
