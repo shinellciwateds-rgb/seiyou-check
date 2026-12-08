@@ -2438,7 +2438,10 @@ async function openPdfPicker(){
 function openPreview(title,html,count){
   if(!count){toast('印刷する記録がありません');return;}
   document.getElementById('pvTitle').textContent=title;
-  document.getElementById('pvHint').textContent=`A4・${count}枚。「⬇ PDFダウンロード」を押すとPDFファイルで保存できます。`;
+  const book=PV.kind==='連絡帳';
+  document.getElementById('pvHint').textContent=book?`A4・${count}枚。「紙に印刷＆ドライブに保存」を押すと、ドライブ（ご家族ページ）に保存してから印刷します。`:`A4・${count}枚。「⬇ PDFダウンロード」を押すとPDFファイルで保存できます。`;
+  document.getElementById('pvDl').style.display=book?'none':'';
+  document.getElementById('pvGo').textContent=book&&synced()?'🖨 紙に印刷＆ドライブに保存':'🖨 印刷';
   document.getElementById('pvPages').innerHTML=html;
   document.getElementById('pv').classList.add('show'); document.getElementById('pv').scrollTop=0;
 }
@@ -2448,6 +2451,7 @@ function printBooks(ids){ PV={kind:'連絡帳',ids,date:dayStr(),file:`連絡帳
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').classList.remove('show');
 const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 document.getElementById('pvGo').onclick=async()=>{
+  if(PV.kind==='連絡帳'&&synced()){ printAndSaveBooks(); return; }
   if(window.top!==window){ toast('この確認用ページでは印刷できません。iPadのアプリ版で印刷できます'); return; }
   if(!IS_IOS){ document.body.classList.add('printing'); fitPrintPages(); setTimeout(()=>{ window.print(); },50); return; }
   // iPad：ブラウザの印刷はA4からずれるので、1人1枚のA4のPDFを作って、そのPDFを印刷する
@@ -2586,20 +2590,41 @@ async function saveReportsToDrive(b){
 }
 // 送れたかどうかを、今までのリネームツールと同じように1人ずつ画面に出す（OKを押すまで消えない）
 let SENDLOG=[];
-function showSendLog(){
+// 紙に印刷するだけ（パソコン：ブラウザの印刷／iPad：作っておいたA4のPDFを共有→プリント）
+function printNow(blob){
+  if(!IS_IOS||!blob){ document.body.classList.add('printing'); fitPrintPages(); setTimeout(()=>{ window.print(); },50); return; }
+  const file=new File([blob],dlName(PV.file||'記録.pdf'),{type:'application/pdf'});
+  (async()=>{ try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    const url=URL.createObjectURL(blob); window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),120000); })();
+}
+// 連絡帳：1回押すだけで、ドライブ（ご家族ページ・16時のLINE）に保存して、そのあと紙に印刷できる
+async function printAndSaveBooks(){
+  const b=document.getElementById('pvGo'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
+  let blob=null;
+  try{
+    const pdf=await makePreviewPdf((i,n)=>{ b.textContent=`作成中 ${i}/${n}`; });
+    if(IS_IOS) blob=pdf.output('blob');
+    b.textContent='保存中…'; try{ await saveReportsToDrive(b); }catch(e){}
+    showSendLog(()=>printNow(blob));
+  }catch(e){ toast('⚠ 連絡帳のPDFを作れませんでした'); }
+  b.disabled=false; b.textContent=t0;
+}
+function showSendLog(onPrint){
   const L=SENDLOG; SENDLOG=[]; const ng=L.filter(x=>!x.ok).length;
   const w=document.createElement('div'); w.style.cssText='position:fixed;inset:0;background:rgba(15,23,32,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const row=x=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #e5e9ee">
       <span style="font-size:20px;line-height:1.4">${x.ok?'✅':'⚠️'}</span>
       <div><div style="font-weight:800;font-size:17px;color:#1f2933">${esc(dn(x.n))} 様</div>
-      <div style="font-size:14px;color:${x.ok?'#3d4b59':'#b3261e'};word-break:break-all">${x.ok?'Googleドライブに保存しました：'+esc(x.file):'送れませんでした。もう一度ダウンロードしてください'}</div></div></div>`;
+      <div style="font-size:14px;color:${x.ok?'#3d4b59':'#b3261e'};word-break:break-all">${x.ok?'Googleドライブに保存しました：'+esc(x.file):'送れませんでした。もう一度「紙に印刷＆ドライブに保存」を押してください'}</div></div></div>`;
   w.innerHTML=`<div style="background:#fff;color:#1f2933;opacity:1;border-radius:16px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.25)">
     <div style="font-size:19px;font-weight:800;color:${ng?'#b3261e':'#1f2933'};margin-bottom:6px">${ng?`⚠ ${ng}名分 送れませんでした`:`✅ 連絡帳を送りました（${L.length}名）`}</div>
-    ${PV_MISS?`<div style="color:#b3261e;font-weight:700;margin:6px 0">⚠ 写真が${PV_MISS}枚読み込めず、PDFに入っていません。通信を確かめて、もう一度ダウンロードしてください</div>`:''}
+    ${PV_MISS?`<div style="color:#b3261e;font-weight:700;margin:6px 0">⚠ 写真が${PV_MISS}枚読み込めず、PDFに入っていません。通信を確かめて、もう一度押してください</div>`:''}
     ${L.map(row).join('')||'<div style="color:#3d4b59">（対象なし）</div>'}
     <div style="font-size:13px;color:#5b6773;margin-top:10px">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
-    <button class="btn primary" style="margin-top:14px;width:100%">OK</button></div>`;
-  w.querySelector('button').onclick=()=>w.remove(); document.body.appendChild(w);
+    ${onPrint?`<div style="display:flex;gap:10px;margin-top:14px"><button class="btn ghost" data-x style="flex:1">閉じる</button><button class="btn primary" data-p style="flex:2">🖨 紙に印刷する</button></div>`:'<button class="btn primary" data-x style="margin-top:14px;width:100%">OK</button>'}</div>`;
+  w.querySelector('[data-x]').onclick=()=>w.remove();
+  if(onPrint) w.querySelector('[data-p]').onclick=()=>{ w.remove(); onPrint(); };
+  document.body.appendChild(w);
 }
 // 経過記録などはドライブの「経過記録PDF」に控えを残す
 async function saveOtherToDrive(){
