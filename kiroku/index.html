@@ -957,7 +957,7 @@ function viewBulk(){
     if(bulkKind==='meal'){
       const sel=(f)=>`<td><div class="minis nw">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
       const t=first?first.time:'';
-      h+=`<td><button class="mini pkt ${t==='12:00'?'on':''}" data-act="bmt" data-t="12:00">12:00</button></td>`+sel('main')+sel('side')+sel('soup')+`<td class="saved">${first?'✓ '+t:''}</td>`;
+      h+=`<td><button class="mini pkt ${t==='12:00'?'on':''}" data-act="bmt" data-t="12:00">12:00</button></td>`+sel('main')+sel('side')+sel('soup')+`<td class="saved">${first?`✓ ${t}<br><button class="mini" data-act="bmx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td>`;
     }
     if(bulkKind==='water'){
       const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
@@ -985,6 +985,7 @@ function viewBulk(){
     h+='</tr>';
   });
   h+='</tbody></table></div>';
+  if(bulkKind==='meal') h+=`<div class="hint" style="margin-top:8px">押した割をもう一度押すと外れます。その人の食事をまるごと消すときは右の「↩ 取消」。</div>`;
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力すると自動で保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
   if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日自動で出ます。</div>`;
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
@@ -1035,7 +1036,7 @@ function bindMain(){
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
-      else if(a==='bm'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
+      else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
       else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
       else if(a==='cal'){ openCal(el.dataset.type); }
       else if(a==='uopen'){ openUserEdit(el.dataset.id); }
@@ -1097,6 +1098,10 @@ function setRec(uid,patch,time){
 function bulkTap(el,a){
   needStaff(()=>{
     const uid=el.closest('tr').dataset.uid;
+    if(a==='bmx'){ const d=dayStr(); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='meal')); save(); toast(`取り消しました：${dn(userById(uid).n)} 様の食事`); }
+    if(a==='bm'){ const cur0=S.entries.find(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal');
+      if(cur0&&cur0.data[el.dataset.f]===el.dataset.v){ delete cur0.data[el.dataset.f]; cur0.by=S.me; cur0.ts=Date.now();   // 選んである割をもう一度押すと外れる
+        if(!['main','side','soup'].some(k=>cur0.data[k])) S.entries=S.entries.filter(x=>x!==cur0); save(); render(); return; } }
     if(a==='bm'){ const had=S.entries.some(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); const e=upsertFirst(uid,'meal',{[el.dataset.f]:el.dataset.v}); if(!had){ e.time='12:00'; save(); } }   // 食事は12:00で入れる（時刻は左で直せる）
     if(a==='bmt'){ const e=upsertFirst(uid,'meal',{}); e.time=el.dataset.t==='now'?nowHM():el.dataset.t; save(); }
     if(a==='bwx'){ const e=S.entries.find(x=>x.id===el.dataset.eid); S.entries=S.entries.filter(x=>x.id!==el.dataset.eid); save(); if(e) toast(`取り消しました：${dn(userById(uid).n)} 様 ${e.data.what||'水分'} ${e.data.ml}ml`); }
