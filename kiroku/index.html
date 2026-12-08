@@ -185,6 +185,17 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .sheet .acts{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:-18px;background:var(--card);padding:10px 0 4px}
 .sheet .acts .btn{flex:1;min-height:56px;font-size:18px}
 .sheet .acts .btn.danger{flex:0 0 auto}
+.pcal{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;max-width:460px}
+.pcal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.pcal-h .btn{min-width:44px;height:40px;padding:0}
+.pcal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.pcal-g .pw{font-size:12px;color:var(--sub,#888);padding:2px 0}
+.pc{position:relative;height:40px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px;color:inherit}
+.pc.sun,.pw.sun{color:#d0473a}.pc.sat,.pw.sat{color:#2f6fbd}
+.pc.today{box-shadow:inset 0 0 0 2px var(--line)}
+.pc.in{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.pc.edge{background:var(--accent);color:#fff}
+.pc i{position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor;opacity:.6}
+.pcal-sel{margin-top:8px;font-size:15px}
 .list-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:56vh;overflow:auto;padding:2px}
 .list-pick .opt{width:100%;text-align:left}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:#28323c;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
@@ -2345,8 +2356,10 @@ function recordPage(uid,d=dayStr()){
 /* 1か月分（1人ずつ。行が多いときは何枚かに分ける） */
 function daysOfMonth(ym){ const [y,m]=ym.split('-').map(Number); const n=new Date(y,m,0).getDate(); return Array.from({length:n},(_,i)=>`${ym}-${String(i+1).padStart(2,'0')}`); }
 function hasRecordsIn(uid,days){ return days.some(d=>entriesOf(uid,d).length); }
-function monthPages(uid,ym){
-  const u=userById(uid), days=daysOfMonth(ym), [y,m]=ym.split('-').map(Number);
+function monthPages(uid,ym){ const [y,m]=ym.split('-').map(Number); return rangePages(uid,daysOfMonth(ym),`${y}年${m}月分`,`${m}月合計`); }
+// 期間の記録（1人ずつ。行が多いときは何枚かに分ける）
+function rangePages(uid,days,label,feeLabel){
+  const u=userById(uid);
   const rows=[]; let yen=0, visits=0;
   days.forEach(d=>{ const es=entriesOf(uid,d); if(!es.length) return; visits++;
     feesOf(uid,d).forEach(f=>yen+=f.yen);
@@ -2355,39 +2368,68 @@ function monthPages(uid,ym){
   const PER=30, pages=[];
   for(let i=0;i<rows.length;i+=PER) pages.push(rows.slice(i,i+PER));
   if(!pages.length) pages.push([]);
-  return pages.map((r,pi)=>`<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${y}年${m}月分${pages.length>1?`（${pi+1}/${pages.length}枚目）`:''}</div></div>
+  return pages.map((r,pi)=>`<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${label}${pages.length>1?`（${pi+1}/${pages.length}枚目）`:''}</div></div>
   <div class="who2"><b>${esc(dn(u.n))} 様</b><span>${esc(u.lv||'')}</span><span>利用 ${visits}日</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>日付</th><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>${r.join('')||'<tr><td colspan="5">記録なし</td></tr>'}</tbody></table>
-  ${pi===pages.length-1?`${yen?`<div style="margin-top:8px;font-size:12px"><b>諸費用（${m}月合計）</b>　${yen}円</div>`:''}`:''}</div>`).join('');
+  ${pi===pages.length-1?`${yen?`<div style="margin-top:8px;font-size:12px"><b>諸費用（${feeLabel}）</b>　${yen}円</div>`:''}`:''}</div>`).join('');
 }
-/* 記録をPDFにする：だれ（全員・1人）といつ（この日・この月）を選ぶ */
-let pdfSel=new Set(), pdfSpan='day';   // pdfSel が空なら全員
+/* 記録をPDFにする：いつ（カレンダーで1日・1か月・好きな期間）と、だれ（全員・何人でも）を選ぶ */
+let pdfSel=new Set(), pdfFrom='', pdfTo='', pdfCal='', pdfTap=0;   // pdfSel が空なら全員。pdfTap: 1=始まりだけ選んだところ
+const ymAdd=(ym,n)=>{ const [y,m]=ym.split('-').map(Number), t=new Date(y,m-1+n,1); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; };
+const lastOf=ym=>daysOfMonth(ym).slice(-1)[0];
+function pdfLabel(f,t){
+  const a=new Date(f+'T00:00'), b=new Date(t+'T00:00');
+  if(f===t) return dateJPof(f);
+  if(f.slice(8)==='01'&&t===lastOf(t.slice(0,7))){ const fm=f.slice(0,7), tm=t.slice(0,7);
+    if(fm===tm) return `${a.getFullYear()}年${a.getMonth()+1}月分`;
+    return `${a.getFullYear()}年${a.getMonth()+1}月〜${b.getFullYear()!==a.getFullYear()?b.getFullYear()+'年':''}${b.getMonth()+1}月分`; }
+  return `${a.getFullYear()}年${a.getMonth()+1}月${a.getDate()}日〜${b.getFullYear()!==a.getFullYear()?b.getFullYear()+'年':''}${b.getMonth()+1}月${b.getDate()}日`;
+}
+async function pdfLoad(f,t){ if(!S.remote) return; const ds=datesBetween(f,t); if(ds.every(d=>loadedDays.has(d))) return; toast('記録を読み込んでいます…'); await loadDays(f,t); }
 async function openPdfPicker(){
-  const d=dayStr(), ym=d.slice(0,7), m=cur.getMonth()+1;
-  if(pdfSpan==='month'&&S.remote){ try{ toast('1か月分の記録を読み込んでいます…'); await ensureMonth(ym); }catch(e){ toast('⚠ 記録を読み込めませんでした'); return; } }
-  const days=pdfSpan==='day'?[d]:daysOfMonth(ym);
+  if(!pdfFrom){ pdfFrom=pdfTo=dayStr(); }
+  if(!pdfCal) pdfCal=pdfFrom.slice(0,7);
+  const f=pdfFrom, t=pdfTo, cm=pdfCal, today=dayStr(), [cy,cmo]=cm.split('-').map(Number);
+  try{ await pdfLoad(cm+'-01',lastOf(cm)); if(!pdfTap) await pdfLoad(f,t); }catch(e){ toast('⚠ 記録を読み込めませんでした'); }
+  const days=datesBetween(f,t);
   const withRec=S.users.filter(u=>hasRecordsIn(u.id,days));
   pdfSel=new Set([...pdfSel].filter(id=>withRec.some(u=>u.id===id)));
   const all=!pdfSel.size;
+  const recDay=d=>S.entries.some(e=>e.d===d);
+  const first=new Date(cy,cmo-1,1).getDay(), dm=daysOfMonth(cm);
+  const cells=Array(first).fill('<span></span>').concat(dm.map(d=>{ const n=+d.slice(8), w=new Date(d+'T00:00').getDay(), inR=d>=f&&d<=t, edge=d===f||d===t;
+    return `<button type="button" class="pc${inR?' in':''}${edge?' edge':''}${d===today?' today':''}${w===0?' sun':w===6?' sat':''}" data-pd="${d}">${n}${recDay(d)?'<i></i>':''}</button>`; })).join('');
+  const prevM=ymAdd(today.slice(0,7),-1), thisM=today.slice(0,7);
+  const quick=[['この日（'+(+cur.getMonth()+1)+'/'+cur.getDate()+'）',dayStr(),dayStr()],['今月まるごと',thisM+'-01',lastOf(thisM)],['先月まるごと',prevM+'-01',lastOf(prevM)],].concat(cm!==thisM&&cm!==prevM?[[`${cmo}月まるごと`,cm+'-01',lastOf(cm)]]:[]);
   sh.innerHTML=`<h3>📄 記録をPDFでダウンロード</h3>
-    <div class="field"><label>① いつの記録？</label><div class="rbtns">
-      <button class="opt ${pdfSpan==='day'?'on':''}" data-span="day">${m}月${cur.getDate()}日の分</button>
-      <button class="opt ${pdfSpan==='month'?'on':''}" data-span="month">${m}月の1か月分</button></div>
-      <div class="hint">ちがう日・月にするときは、いったん閉じて画面上の ← → で日付を変えてください。</div></div>
+    <div class="field"><label>① いつの記録？（カレンダーで、始まりの日 → 終わりの日 の順に押す。1日だけなら同じ日を2回）</label>
+      <div class="rbtns">${quick.map(([l,a,b])=>`<button type="button" class="opt ${f===a&&t===b&&!pdfTap?'on':''}" data-q="${a}|${b}">${l}</button>`).join('')}</div>
+      <div class="pcal"><div class="pcal-h"><button type="button" class="btn ghost" data-cm="-1" aria-label="前の月">‹</button><b>${cy}年${cmo}月</b><button type="button" class="btn ghost" data-cm="1" aria-label="次の月">›</button></div>
+        <div class="pcal-g">${[...W].map((x,i)=>`<span class="pw${i===0?' sun':i===6?' sat':''}">${x}</span>`).join('')}${cells}</div></div>
+      <div class="pcal-sel">${pdfTap?`始まり：${dateJPof(f)}　→ 終わりの日を押してください`:`選んでいる期間：<b>${pdfLabel(f,t)}</b>${f!==t?`（${days.length}日間）`:''}`}</div></div>
     <div class="field"><label>② だれの記録？（何人でも選べます）</label>
       <div class="rbtns" style="align-items:center"><button class="opt ${all?'on':''}" data-who="all">全員（${withRec.length}名）</button><span class="hint">${all?'下の名前を押すと、その人だけを選べます':`${pdfSel.size}名を選んでいます（もう一度押すと外れます）`}</span></div>
-      <div class="list-pick" style="max-height:34vh;overflow:auto;margin-top:8px">${withRec.map(u=>`<button class="opt ${pdfSel.has(u.id)?'on':''}" data-who="${u.id}">${pdfSel.has(u.id)?'✓ ':''}${esc(dn(u.n))}</button>`).join('')||'<div class="hint">この期間の記録はまだありません。</div>'}</div></div>
-    <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok" ${withRec.length?'':'disabled'}>③ PDFを作る（${all?'全員 '+withRec.length:pdfSel.size}名）</button></div>`;
+      <div class="list-pick" style="max-height:26vh;overflow:auto;margin-top:8px">${withRec.map(u=>`<button class="opt ${pdfSel.has(u.id)?'on':''}" data-who="${u.id}">${pdfSel.has(u.id)?'✓ ':''}${esc(dn(u.n))}</button>`).join('')||'<div class="hint">この期間の記録はまだありません。</div>'}</div></div>
+    <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok" ${withRec.length&&!pdfTap?'':'disabled'}>③ PDFを作る（${all?'全員 '+withRec.length:pdfSel.size}名）</button></div>`;
   ov.classList.add('show');
-  sh.querySelectorAll('[data-span]').forEach(b=>b.onclick=()=>{ pdfSpan=b.dataset.span; openPdfPicker(); });
-  sh.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ const id=b.dataset.who; if(id==='all') pdfSel.clear(); else if(pdfSel.has(id)) pdfSel.delete(id); else pdfSel.add(id); const st=sh.querySelector('.list-pick').scrollTop; openPdfPicker().then(()=>{ const l=sh.querySelector('.list-pick'); if(l) l.scrollTop=st; }); });
-  document.getElementById('cancel').onclick=closeSheet;
+  const again=()=>{ const l=sh.querySelector('.list-pick'), st=l?l.scrollTop:0; openPdfPicker().then(()=>{ const l2=sh.querySelector('.list-pick'); if(l2) l2.scrollTop=st; }); };
+  sh.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ [pdfFrom,pdfTo]=b.dataset.q.split('|'); pdfTap=0; pdfCal=pdfFrom.slice(0,7); again(); });
+  sh.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{ pdfCal=ymAdd(pdfCal,+b.dataset.cm); again(); });
+  sh.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{ const d=b.dataset.pd;
+    if(!pdfTap){ pdfFrom=pdfTo=d; pdfTap=1; } else { if(d<pdfFrom){ pdfTo=pdfFrom; pdfFrom=d; } else pdfTo=d; pdfTap=0; }
+    again(); });
+  sh.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ const id=b.dataset.who; if(id==='all') pdfSel.clear(); else if(pdfSel.has(id)) pdfSel.delete(id); else pdfSel.add(id); again(); });
+  document.getElementById('cancel').onclick=()=>{ pdfTap=0; closeSheet(); };
   document.getElementById('ok').onclick=()=>{
     const ids=all?withRec.map(u=>u.id):withRec.filter(u=>pdfSel.has(u.id)).map(u=>u.id);
     const who=all?'全員':ids.length===1?userById(ids[0]).n.replace(/[\s　]/g,''):`${userById(ids[0]).n.replace(/[\s　]/g,'')}ほか${ids.length-1}名`;
     closeSheet();
-    if(pdfSpan==='day'){ PV={kind:'経過記録',ids,date:d,file:`経過記録_${d}_${who}.pdf`}; openPreview(`経過記録　${dateJPof(d)}　${who}`,ids.map(id=>recordPage(id,d)).join(''),ids.length); }
-    else { const html=ids.map(id=>monthPages(id,ym)).join(''); PV={kind:'経過記録',ids,date:ym+'-01',file:`経過記録_${ym}_${who}.pdf`}; openPreview(`経過記録　${cur.getFullYear()}年${m}月分　${who}`,html,(html.match(/class="pg"/g)||[]).length); }
+    const lab=pdfLabel(f,t);
+    if(f===t){ PV={kind:'経過記録',ids,date:f,file:`経過記録_${f}_${who}.pdf`}; openPreview(`経過記録　${lab}　${who}`,ids.map(id=>recordPage(id,f)).join(''),ids.length); return; }
+    const fullM=f.slice(8)==='01'&&t===lastOf(t.slice(0,7))&&f.slice(0,7)===t.slice(0,7);
+    const html=ids.map(id=>rangePages(id,days,lab,fullM?`${+f.slice(5,7)}月合計`:'期間合計')).join('');
+    PV={kind:'経過記録',ids,date:f,file:fullM?`経過記録_${f.slice(0,7)}_${who}.pdf`:`経過記録_${f}〜${t}_${who}.pdf`};
+    openPreview(`経過記録　${lab}　${who}`,html,(html.match(/class="pg"/g)||[]).length);
   };
 }
 function openPreview(title,html,count){
