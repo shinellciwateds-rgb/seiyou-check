@@ -86,6 +86,7 @@ main{padding-top:16px}
 .absbar .absn{display:inline-flex;flex-direction:column;align-items:flex-start;background:#fff;color:#2b2110;border-radius:10px;padding:4px 10px;margin:6px 6px 2px 0;font-weight:800}
 .absbar .absn small{font-weight:400;color:#7a6a50;font-size:12px}
 .absbar .absx{margin-top:6px;border:1.5px solid #e0a64b;background:#fffaf0;color:#9a5b00;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.absbar.addbar{background:#eef8f0;border-color:#a9d8b4;color:#1f5130}
 .absbar .absx.sure{background:#e08a1e;color:#fff;border-color:#e08a1e}
 .ucard.sx-m{border-left:10px solid #3d7fc4}.ucard.sx-f{border-left:10px solid #e0679a}
 .sxb{display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border-radius:999px;padding:2px 9px;line-height:1.4;flex:none}
@@ -709,7 +710,7 @@ async function loadDays(from,to){
   Object.keys(S.renraku).forEach(k=>{ if(inR(k.split('|')[0])&&!keep.has('r|'+k)) delete S.renraku[k]; });
   r.rows.forEach(x=>{ snapRow(x); const key=x.t+'|'+x.k; if(keep.has(key)) return;
     if(x.t==='e') S.entries.push(x.v); else if(x.t==='a') S.att[x.k]=x.v; else if(x.t==='r') S.renraku[x.k]=x.v; });
-  if(r.abs){ days.forEach(d=>ABS[d]=[]); r.abs.forEach(a=>{ if(ABS[a.d]) ABS[a.d].push(a); }); }
+  if(r.abs){ days.forEach(d=>{ABS[d]=[];ADD[d]=[];}); r.abs.concat(r.add||[]).forEach(a=>{ const m=a.k==='add'?ADD:ABS; if(m[a.d]) m[a.d].push(a); }); }
   days.forEach(d=>loadedDays.add(d));
 }
 function ensureDay(d){
@@ -810,7 +811,7 @@ const W='日月火水木金土';
 function dayStr(){return ymd(cur)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function userById(id){return S.users.find(u=>u.id===id)}
-function todayIds(){const d=dayStr(); if(S.remote&&!loadedDays.has(d)) return []; if(!S.att[d]){ const off=(ABS[d]||[]).map(a=>a.uid); S.att[d]= (S.plan&&S.plan[d])?S.plan[d].filter(id=>!off.includes(id)):S.demo?attDefault(d,S.users):[]; save(); } return S.att[d].filter(id=>userById(id));}
+function todayIds(){const d=dayStr(); if(S.remote&&!loadedDays.has(d)) return []; if(!S.att[d]){ const off=(ABS[d]||[]).map(a=>a.uid), on=(ADD[d]||[]).map(a=>a.uid).filter(id=>id&&!off.includes(id)); S.att[d]= (S.plan&&S.plan[d])?[...new Set(S.plan[d].filter(id=>!off.includes(id)).concat(on))]:S.demo?attDefault(d,S.users):on; save(); } return S.att[d].filter(id=>userById(id));}
 function bathPlanned(uid){ const b=S.bathPlan&&S.bathPlan[dayStr()]; return !!(b&&b.includes(uid)); }
 function entriesOf(uid,d=dayStr()){return S.entries.filter(e=>e.d===d&&e.uid===uid).sort((a,b)=>a.time.localeCompare(b.time))}
 /* ===== 毎日の流れ（決まった内容だけ自動で入れる。数字の項目は「未入力」枠にする） =====
@@ -859,7 +860,7 @@ function slotsOf(uid,d=dayStr()){ const u=userById(uid); if(!u) return []; const
   if(!half&&!cnt('snack')) out.push({k:'snack',t:'15:00'});
   return out; }
 /* 申し送りボードの「お休み・キャンセル」（管理アプリが読んで、その日の利用者から外す） */
-const ABS={};
+const ADD={}, ABS={};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
 
 /* 異常値の目安（試作。施設長・看護師と要相談） */
@@ -985,6 +986,8 @@ function viewList(){
   let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div><button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`+todayLine();
   const ab=(ABS[dayStr()]||[]).filter((a,i,arr)=>a.uid&&!all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
   if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（自動で外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small><button class="absx" data-act="absUndo" data-uid="${esc(a.uid)}" data-d="${esc(a.d)}">↩ 取り消し（利用者に戻す）</button></span>`).join('')}</div><div class="hint" style="font-size:13px">👆 間違いのお休みや、来られた場合は「↩ 取り消し」を押してください。記録アプリだけで戻ります（申し送りボードはそのまま）。</div></div>`;
+  const ad=(ADD[dayStr()]||[]).filter((a,i,arr)=>a.uid&&all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
+  if(ad.length) h+=`<div class="absbar addbar">➕ <b>申し送りで追加・振替</b>（自動で入れました）<div>${ad.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small></span>`).join('')}</div></div>`;
   if(!all.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
   if(paidOnly){
     if(!ids.length) return h+`<div class="empty">この日は、有料の飲み物やリハビリパンツなどを出した方はいません。<br>もう一度「💴 有料品を出した人」を押すと全員に戻ります。</div>`;
