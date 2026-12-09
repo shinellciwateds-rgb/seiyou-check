@@ -136,6 +136,8 @@ function kirokuConfig_(){
 }
 function kirokuDays_(from, to){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(to))) return {status:'error', message:'日付がありません'};
+  var abs = [];
+  try { abs = kirokuAbsence_(from, to); } catch (e) { abs = []; }   // 先にお休みを反映してから読む
   var ss = SpreadsheetApp.getActiveSpreadsheet(), out = [], months = {};
   var y = +from.slice(0, 4), m = +from.slice(5, 7), ym;
   while ((ym = y + '-' + ('0' + m).slice(-2)) <= to.slice(0, 7) && Object.keys(months).length < 13) { months[ym] = true; if (++m > 12) { m = 1; y++; } }
@@ -146,8 +148,6 @@ function kirokuDays_(from, to){
       try { out.push({t: r[1], k: r[0].slice(2), d: r[2], v: JSON.parse(r[3])}); } catch (e) {}
     });
   });
-  var abs = [];
-  try { abs = kirokuAbsence_(from, to); } catch (e) { abs = []; }
   return {status:'ok', rows: out, abs: abs};
 }
 
@@ -217,7 +217,10 @@ function kirokuApplyAbsence_(items, alive, today){
     });
     gone.forEach(function(k){
       var x = done[k];
-      if (x && x.rm && x.d && x.d >= today) kirokuAttEdit_(x.d, k.split('|')[1], true);   // 申し送りを消した → 利用者に戻す
+      var uid = k.split('|')[1];
+      var other = items.filter(function(it){ return x && it.uid === uid && it.d === x.d && done[it.id + '|' + uid]; })[0];   // 同じ日のお休みの申し送りがまだ別にある
+      if (other) { if (x.rm) done[other.id + '|' + uid].rm = true; }   // 戻すのは、残りの申し送りも消えたとき
+      else if (x && x.rm && x.d && x.d >= today) kirokuAttEdit_(x.d, uid, true);   // 申し送りを消した → 利用者に戻す
       delete done[k];
     });
     var keys = Object.keys(done), keep = {};
