@@ -2334,7 +2334,7 @@ function daySummary(uid){
 const BOOK_SKIP=/報告|傾聴|拒否|トラブル|言い争い|失禁|発赤|浮腫|剥離|皮下出血|転倒|ずり落ち|つまずき|帰宅願望|不穏|イライラ|涙|ふらつき|痛み|疲労|吸引|褥瘡|ストーマ|インスリン|血糖|陰部|オムツ|パッド|リハパン|リハビリパンツ|看護師|中止|持参なし|飲み忘れ|繰り返|わからなく|口数が少な|活気がない|不安/;
 function softJP(t){
   t=String(t||'').replace(/\s+/g,' ').trim(); if(!t||BOOK_SKIP.test(t)) return '';
-  t=t.replace(/他利用者様?|他の利用者様?|利用者様/g,'ほかの利用者さん').replace(/職員/g,'スタッフ').replace(/レク(?!リエーション)/g,'レクリエーション')
+  t=t.replace(/他利用者様?|他の利用者様?|利用者様/g,'ほかの利用者様').replace(/職員/g,'スタッフ').replace(/レク(?!リエーション)/g,'レクリエーション')
      .replace(/笑顔多く/g,'笑顔がたくさん').replace(/を実施する/g,'をしました').replace(/にて/g,'で');
   return t.split(/(?<=。)/).map(x=>x.trim()).filter(Boolean).map(x=>{ x=x.replace(/。$/,'');
     x=x.replace(/くださる$/,'くださいました').replace(/される$/,'されました').replace(/られる$/,'られました').replace(/れる$/,'れました').replace(/する$/,'しました').replace(/ある$/,'ありました').replace(/いる$/,'いました').replace(/あり$/,'がありました').replace(/がが/,'が');
@@ -2388,8 +2388,8 @@ function draftFor(uid){
   if(v0&&(v0.t||v0.sys)){ const bt=isBad('t',v0.t), bb=isBad('sys',v0.sys)||isBad('dia',v0.dia);
     const tt=v0.t&&`${v0.t}℃`, bp=v0.sys&&`${v0.sys}/${v0.dia}`;
     if(!bt&&!bb){
-      if(tt&&bp) AM.push(pick(`朝の体温は${tt}、血圧は${bp}と、体調は落ち着いていました。`,`来られてすぐに測った体温は${tt}、血圧は${bp}で、お元気なご様子でした。`,`本日の体温は${tt}、血圧は${bp}で、体調も安定していました。`));
-      else AM.push(tt?`朝の体温は${tt}で、体調は落ち着いていました。`:`朝の血圧は${bp}で、体調は落ち着いていました。`); }
+      // 普段どおりの時は数字を並べない（数字は連絡帳のバイタル欄に出る）
+      AM.push(pick('本日も体調はお変わりなく、穏やかにお過ごしになりました。','朝の健康チェックでも特に変わりはなく、本日もお元気にお過ごしになりました。','本日も体調は安定しており、落ち着いてお過ごしになりました。')); }
     else { const rec=vN!==v0&&!isBad('t',vN.t)&&!isBad('sys',vN.sys)&&!isBad('dia',vN.dia), lowT=bt&&+v0.t<37.5; let t;
       if(bt&&!lowT) t=rec?`朝は${v0.t}℃と少しお熱が高めでしたが、しばらく休んでいただくと${vN.t?vN.t+'℃まで':''}下がりました。`:`朝のお熱が${v0.t}℃${vN!==v0&&vN.t?`あり、その後も${vN.t}℃と下がらなかった`:'あった'}ため、無理をせず横になるなどして、ゆっくり過ごしていただきました。`;
       else if(bb) t=rec?`朝は血圧が${v0.sys}/${v0.dia}と少し高めでしたが、休んでから測り直すと落ち着いていました。`:`血圧が${v0.sys}/${v0.dia}${vN!==v0&&vN.sys?`、測り直しても${vN.sys}/${vN.dia}`:''}と高めだったため、様子を見ながらゆっくり過ごしていただきました。`;
@@ -2397,38 +2397,34 @@ function draftFor(uid){
       if(!rec){ watch=true; if(bt&&!lowT) adv.add('fever'); else if(bb) adv.add('bp'); }
       AM.push(t); } }
   // お風呂 → お昼ごはん（1つの流れにつなげる）
-  let bathTe='', bathFull='';
+  let bathFull='';
   if(x.bath){ const h=x.bath.how, hair=/洗髪あり/.test(x.bath.hair||''), bm=String(x.bath.memo||'')+' '+String(x.bath.hair||'');
-    if(h==='中止') bathFull=/拒否|希望|嫌/.test(bm)?'お風呂は、ご本人のご希望で今日はお休みしました。':feverStay?'お熱があったので、今日はお風呂をお休みしています。':/バイタル|体調|熱|血圧/.test(bm)||(v0&&(isBad('t',v0.t)||isBad('sys',v0.sys)))?'念のため、今日はお風呂をお休みしています。':'今日はお風呂をお休みしました。';
-    else if(h==='清拭'){ bathTe='お風呂の代わりに温かいタオルでお体をお拭きし、'; bathFull='お風呂の代わりに、温かいタオルでお体をお拭きしました。'; }
-    else if(h==='シャワー浴'){ bathTe=`シャワーでお体${hair?'と髪':''}を洗ってさっぱりされたあと、`; bathFull=`シャワーでお体${hair?'と髪':''}を洗い、さっぱりされました。`; }
-    else { const v=pick(0,1,2);
-      bathTe=[`午前中にお風呂に入って${hair?'髪も洗い、':''}さっぱりされたあと、`,`お風呂では${hair?'髪も洗って':''}気持ちよさそうにされ、そのあと、`,`お風呂でゆっくり温まられてから、`][v];
-      bathFull=[`午前中はお風呂に入って${hair?'髪も洗い、':''}さっぱりされました。`,`お風呂では${hair?'髪も洗って':''}気持ちよさそうにされていました。`,`お風呂でゆっくり温まられ、${hair?'髪も洗って':''}すっきりされたご様子でした。`][v]; } }
-  if(x.meal){ const menu=calOf('menu'), ds=menu.split('・').filter(Boolean), main=ds.find(t=>!/^(ご飯|ごはん|御飯|白飯|米飯|麦ご飯|みそ汁|味噌汁|すまし汁|スープ|漬物|香の物|果物|フルーツ)/.test(t))||ds[0];
-    const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), dish=main?`${main}${ds.length>1?'など':''}`:'';
-    const low=Math.max(+x.meal.main||0,+x.meal.side||0)<5, split=wm&&ws&&wm!==ws, w=split?'':(wm||ws);
-    const ml=dish?`お昼の${dish}`:'お昼ごはん';   // 「お昼の鶏の照り焼きなど」
-    let eat, mo;   // mo：お風呂の文につなげるときの「〜も」の形
-    if(low||(!wm&&!ws)){ eat=`${ml}は、いつもより食が進まないようでした。`; adv.add('eat'); watch=true; }
-    else if(split) eat=`${ml}は、ご飯を${wm.replace('残さず','')}、おかずを${ws.replace('残さず','')}召し上がりました。`;
-    else if(w==='残さず全部'){ eat=pick(`${ml}は、残さず召し上がりました。`,`${ml}は、きれいに召し上がりました。`); mo=`${ml}も残さず召し上がりました。`; }
-    else if(w==='ほとんど'){ eat=pick(`${ml}は、ほとんど召し上がりました。`,`${ml}は、おいしそうにほとんど召し上がりました。`); mo=pick(`${ml}もほとんど召し上がりました。`,`${ml}もおいしそうに召し上がっていました。`); }
-    else eat=`${ml}は${w}召し上がりました。`;
-    if(bathTe&&!low) AM.push(bathTe+(mo||eat));
-    else { if(bathFull) AM.push(bathFull); AM.push(eat); } }
-  else if(bathFull) AM.push(bathFull);
-  if(x.nap) AM.push(pick('食後は少し横になって休まれました。','お昼のあとは、少しお休みになりました。'));
+    if(h==='中止') bathFull=/拒否|希望|嫌/.test(bm)?'入浴は、ご本人のご希望により本日はお休みしました。':feverStay?'お熱があったため、本日の入浴はお休みしています。':/バイタル|体調|熱|血圧/.test(bm)||(v0&&(isBad('t',v0.t)||isBad('sys',v0.sys)))?'体調を考慮し、本日の入浴は念のためお休みしています。':'本日の入浴はお休みしました。';
+    else if(h==='清拭') bathFull='入浴の代わりに、温かいタオルでお体をお拭きし、さっぱりとしていただきました。';
+    else if(h==='シャワー浴') bathFull=`シャワー浴で${hair?'お体と髪を':'お体を'}洗い、さっぱりとされたご様子でした。`;
+    else bathFull=pick(`午前中は入浴され、${hair?'髪も洗って':''}さっぱりとされたご様子でした。`,`入浴ではゆっくりと温まられ、${hair?'髪もきれいに洗って':''}気持ちよさそうにされていました。`,`午前中に入浴していただき、${hair?'髪も洗って':''}すっきりとされたご様子でした。`); }
+  if(bathFull) AM.push(bathFull);
+  // 昼食（献立名は書かない）
+  if(x.meal){ const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side);
+    const low=Math.max(+x.meal.main||0,+x.meal.side||0)<5, split=wm&&ws&&wm!==ws, w=split?'':(wm||ws), after=!!bathFull&&!/お休み/.test(bathFull);
+    const hd=after?'その後の昼食も':'昼食は';
+    let eat;
+    if(low||(!wm&&!ws)){ eat='昼食はいつもより食が進まないご様子でした。'; adv.add('eat'); watch=true; }
+    else if(split) eat=`${after?'その後の昼食は':'昼食は'}、ご飯を${wm.replace('残さず','')}、おかずを${ws.replace('残さず','')}召し上がりました。`;
+    else if(w==='残さず全部') eat=pick(`${hd}残さず召し上がりました。`,`${hd}おいしそうに完食されました。`);
+    else if(w==='ほとんど') eat=pick(`${hd}ほとんど召し上がりました。`,`${hd}おいしそうに、ほとんど召し上がりました。`);
+    else eat=`昼食は${w}召し上がりました。`;
+    AM.push(eat); }
+  if(x.nap) AM.push(pick('昼食後は少し横になり、ゆっくりと休まれました。','食後はベッドで横になり、しばらくお休みになりました。'));
   // 午後
-  const act=[]; if(x.train) act.push('体操'); if(x.rec) act.push(x.rec.what?`「${x.rec.what}」のレクリエーション`:'レクリエーション');
+  const act=[]; if(x.train) act.push(x.trainWhat&&/個別|歩行|マシン/.test(x.trainWhat)?'機能訓練':'体操'); if(x.rec) act.push(x.rec.what?`「${x.rec.what}」のレクリエーション`:'レクリエーション');
   const sn=x.snack&&(x.snack.what?`おやつの${x.snack.what}`:'おやつ');
   if(act.length){ const see=x.rec&&x.rec.join==='見学';
-    let t=pick('午後は','午後からは')+act.join('や')+(see?'を見て楽しまれ':pick('を楽しまれ','で体を動かし','に参加され'));
-    t+= sn?`、${sn}も${+x.snack.amt>=8?'おいしそうに':''}召し上がっていました。`:'ました。'; PM.push(t); }
-  else if(sn) PM.push(`午後には、${sn}を${+x.snack.amt>=8?'おいしそうに':''}召し上がりました。`);
+    PM.push(see?`午後は${act.join('や')}を見学され、皆様の様子を楽しそうにご覧になっていました。`:pick(`午後は${act.join('や')}に参加され、皆様と一緒に楽しく体を動かされました。`,`午後からは${act.join('や')}に参加され、笑顔で取り組まれていました。`,`午後は${act.join('や')}に積極的に参加され、楽しいひとときを過ごされました。`)); }
+  if(sn) PM.push(`${act.length?'その後、':'午後は、'}${sn}を${+x.snack.amt>=8?'おいしそうに':''}召し上がりました。`);
   const rm=x.rec&&!/参加/.test(x.rec.memo||'')&&softJP(x.rec.memo); if(rm) PM.push(rm);
-  if(x.ml||x.stool) PM.push(x.ml?`お茶などの飲み物は一日で${x.ml}mlほど飲まれ${x.stool?'、お通じもありました。':'ました。'}`:'お通じもありました。');
   x.notes.forEach(n=>{ const t=softJP(n); if(t) PM.push(t); });
+  if(x.ml||x.stool) (PM.length?PM:AM).push(x.ml?`一日を通して水分補給もこまめにしていただき${x.stool?'、お通じもありました。':'ました。'}`:'お通じもありました。');
   // 特変・アドバイス
   const tk=tokuOf(uid), rank=t=>/転倒|ずり落ち/.test(t)?0:/お薬/.test(t)?1:2;
   tk.lines.slice().sort((a,b)=>rank(a)-rank(b)).forEach((t,i)=>TK.push(i&&!/^(本日|今日)/.test(t)?['','また、','それから、',''][i%4]+t:t)); tk.keys.forEach(k=>adv.add(k));
@@ -2445,7 +2441,7 @@ function draftFor(uid){
   if(!use.length&&(watch||tk.watch)) TK.push(pick('ご自宅でも様子を見ていただけますと助かります。','ご自宅でも少し気にかけていただければと思います。','お家でも、様子を見ていただけるとありがたいです。'));
   const para=a=>a.filter((t,i)=>t&&a.indexOf(t)===i).join('');
   const out=[para(AM),para(PM),para(TK)].filter(Boolean);
-  if(!out.length) out.push('今日も笑顔で、元気にお過ごしになりました。');
+  if(!out.length) out.push('本日も体調はお変わりなく、穏やかにお過ごしになりました。');
   return bookFrame(out.join('\n'));
 }
 let bookSel=new Set();
