@@ -146,7 +146,60 @@ function kirokuDays_(from, to){
       try { out.push({t: r[1], k: r[0].slice(2), d: r[2], v: JSON.parse(r[3])}); } catch (e) {}
     });
   });
-  return {status:'ok', rows: out};
+  var abs = [];
+  try { abs = kirokuAbsence_(from, to); } catch (e) { abs = []; }
+  return {status:'ok', rows: out, abs: abs};
+}
+
+/* ===== 申し送りボードの「お休み・キャンセル」を介護記録に反映 =====
+   申し送りボードのスプレッドシートIDはスクリプトプロパティ MOUSHI_SS_ID に入れる（公開リポジトリには書かない）。
+   区分「欠席・変更」で、内容に お休み／欠席／キャンセル／入院／中止 がある申し送りが対象。
+   今日以降の日だけ、その日の「本日の利用者」から1回だけ外す（後でスタッフが戻した場合はそのまま）。 */
+var KIROKU_ABS_RE = /休み|お休|欠席|キャンセル|入院|中止|来られない|来所なし|利用なし/;
+function kirokuAbsence_(from, to){
+  var id = PropertiesService.getScriptProperties().getProperty('MOUSHI_SS_ID');
+  if (!id) return [];
+  var cache = CacheService.getScriptCache(), ck = 'kabs_' + from + '_' + to, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var sh = SpreadsheetApp.openById(id).getSheetByName('申し送り');
+  if (!sh || sh.getLastRow() < 2) return [];
+  var tz = 'Asia/Tokyo', today = kirokuToday_(), items = [];
+  sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function(r){
+    var d = r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'yyyy-MM-dd') : String(r[2]).trim();
+    if (!r[0] || !r[3] || d < from || d > to) return;
+    if (String(r[4]) !== '欠席・変更' || !KIROKU_ABS_RE.test(String(r[5]))) return;
+    items.push({id: String(r[0]), d: d, name: String(r[3]).trim(), text: String(r[5]).trim()});
+  });
+  if (items.length) {
+    var users = {};
+    kirokuConfig_().users.forEach(function(u){ users[kirokuKey_(u.n)] = u.id; });
+    items.forEach(function(it){ it.uid = users[kirokuKey_(it.name)] || ''; });
+    kirokuApplyAbsence_(items.filter(function(it){ return it.uid && it.d >= today; }));
+  }
+  cache.put(ck, JSON.stringify(items), 20);
+  return items;
+}
+// まだ反映していない申し送りだけ、その日の利用者から外す（日がまだ作られていなければ次の読み込みで）
+function kirokuApplyAbsence_(items){
+  if (!items.length) return;
+  var props = PropertiesService.getScriptProperties(), done = {};
+  try { (JSON.parse(props.getProperty('KIROKU_ABS_DONE') || '[]')).forEach(function(k){ done[k] = 1; }); } catch (e) {}
+  var todo = items.filter(function(it){ return !done[it.id + '|' + it.uid]; });
+  if (!todo.length) return;
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'), changed = false;
+    todo.forEach(function(it){
+      var sh = kirokuDataSheet_('a', it.d), rows = kirokuRows_(sh), row = -1;
+      rows.forEach(function(r, i){ if (r[0] === 'a:' + it.d) row = i + 2; });
+      if (row < 0) return;
+      var ids; try { ids = JSON.parse(rows[row - 2][3]); } catch (e) { return; }
+      var nx = ids.filter(function(x){ return x !== it.uid; });
+      if (nx.length !== ids.length) sh.getRange(row, 1, 1, 5).setValues([['a:' + it.d, 'a', it.d, JSON.stringify(nx), at]]);
+      done[it.id + '|' + it.uid] = 1; changed = true;
+    });
+    if (changed) props.setProperty('KIROKU_ABS_DONE', JSON.stringify(Object.keys(done).slice(-400)));
+  } finally { lock.releaseLock(); }
 }
 // ops: [{t, k, d, v}]。v が null なら消す
 function kirokuSync_(ops){
