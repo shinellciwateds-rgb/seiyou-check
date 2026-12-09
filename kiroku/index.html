@@ -310,7 +310,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .rwrap.on .rchk{background:var(--accent);border-color:var(--accent)}
 .st{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;display:inline-block}
 .st.none{background:var(--gray-bg);color:var(--sub)} .st.draft{background:var(--amber-bg);color:var(--amber)} .st.done{background:var(--ok-bg);color:var(--ok)} .autobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:#eef3fd;border:1px solid #cfdcf7;border-radius:14px;padding:10px 14px;margin:0 0 12px}.autobar{color:#1d2b45}.autobar b{font-size:16px}.autobar .hint{margin-top:2px;color:#3b4a62;font-size:14px}
-.st.auto{background:#e8f0fe;color:#3557b7}
+.st.auto{background:#e8f0fe;color:#3557b7} .st.sent{background:#1f7a4d;color:#fff;margin-left:4px}
 .redit{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 @media (max-width:900px){.redit{grid-template-columns:1fr}}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
@@ -1264,6 +1264,7 @@ function bindMain(){
       else if(a==='prBook'){ printBooks([el.dataset.id]); }
       else if(a==='bookSel'){ const id=el.dataset.id; bookSel.has(id)?bookSel.delete(id):bookSel.add(id); render(); }
       else if(a==='bookSelAll'){ const ids=todayIds(); if(bookSel.size===ids.length) bookSel.clear(); else ids.forEach(id=>bookSel.add(id)); render(); }
+      else if(a==='bookSelUnsent'){ bookSel.clear(); todayIds().forEach(id=>{ const r=getR(id); if(!(r&&r.sent)&&r&&r.done) bookSel.add(id); }); render(); if(!bookSel.size) toast('完成していて、まだ送っていない人はいません'); }
       else if(a==='bookSelDone'||a==='bookSelOpen'){ const ids=todayIds(); bookSel.clear(); ids.forEach(id=>{ const r=getR(id), d=!!(r&&r.done); if(d===(a==='bookSelDone')) bookSel.add(id); }); render(); }
       else if(a==='bookMarkDone'){ needStaff(()=>{ let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done) return; if(isAuto(r)){ r.auto=true; r.msg=draftFor(id); } r.done=true; r.by=S.me; n++; }); bookSel.clear(); save(); render(); toast(`${n}名分を完成にしました`); }); }
       else if(a==='bookMarkUndo'){ const b=el; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと作成中に戻します'; return; } let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const r=getR(id); if(r&&r.done){ r.done=false; n++; } }); bookSel.clear(); save(); render(); toast(`${n}名分を作成中に戻しました`); }
@@ -2484,6 +2485,8 @@ function openTpl(kind,ta){
 /* ===== 連絡帳 ===== */
 function rkey(uid,d=dayStr()){return d+'|'+uid}
 function getR(uid){ S.renraku=S.renraku||{}; return S.renraku[rkey(uid)]; }
+function sentOf(uid){ const r=getR(uid); return r&&r.sent; }
+function sentBadge(uid){ const x=sentOf(uid); return x?`<span class="st sent">📤 送信済 ${esc(x.at)}</span>`:''; }
 function renrakuStatus(uid){ const r=getR(uid); if(r&&r.done) return '<span class="st done">完成</span>'; if(r&&!isAuto(r)) return '<span class="st draft">作成中</span>'; return entriesOf(uid).length?'<span class="st auto">✨ 自動</span>':'<span class="st none">未作成</span>'; }
 /* 「ご家族様へ」の文：手で書いていなければ、その日の記録から自動で作る（記録が増えれば文も自動で増える） */
 function isAuto(r){ return !r||r.auto||!String(r.msg||'').trim(); }
@@ -2619,20 +2622,20 @@ function viewRenrakuList(){
   const ids=todayIds();
   for(const id of [...bookSel]) if(!ids.includes(id)) bookSel.delete(id);
   const n=ids.filter(id=>{const r=getR(id);return r&&r.done}).length, k=bookSel.size, all=ids.length&&k===ids.length;
-  let h=banner()+`<div class="bar"><h2>連絡帳</h2><span class="count">完成 ${n} / ${ids.length}名</span><div class="sp" style="flex:1"></div><button class="btn" data-act="lineImport">📥 LINEの写真を取り込む</button><button class="btn primary" data-act="prBookAll" ${n?'':'disabled'}>🖨 完成分をまとめて印刷・PDF</button></div>`;
+  let h=banner()+`<div class="bar"><h2>連絡帳</h2><span class="count">完成 ${n} / ${ids.length}名・📤 送信済 ${ids.filter(id=>sentOf(id)).length}名</span><div class="sp" style="flex:1"></div><button class="btn" data-act="lineImport">📥 LINEの写真を取り込む</button><button class="btn primary" data-act="prBookAll" ${n?'':'disabled'}>🖨 完成分をまとめて印刷・PDF</button></div>`;
   const autoN=ids.filter(id=>{const r=getR(id); return !(r&&r.done)&&isAuto(r)&&entriesOf(id).length;}).length;
   if(autoN) h+=`<div class="autobar"><div><b>✨ ${autoN}名分の連絡帳を、今日の記録から自動で作りました。</b><div class="hint">記録が増えると文章も自動で増えます。直したい人だけ開いて書き直してください。</div></div><button class="btn primary" data-act="bookAutoDone">✓ ${autoN}名分をまとめて完成にする</button></div>`;
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
   const kd=ids.filter(id=>bookSel.has(id)&&(getR(id)||{}).done).length, ko=k-kd;
-  h+=`<div class="bar" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><button class="btn ghost" data-act="bookSelDone">完成の人を全選択</button><button class="btn ghost" data-act="bookSelOpen">未完成の人を全選択</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div>
+  h+=`<div class="bar" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><button class="btn ghost" data-act="bookSelDone">完成の人を全選択</button><button class="btn ghost" data-act="bookSelOpen">未完成の人を全選択</button><button class="btn ghost" data-act="bookSelUnsent">まだ送っていない人を全選択</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div>
     <button class="btn" data-act="bookMarkDone" ${ko?'':'disabled'}>✓ 完成にする（${ko}名）</button><button class="btn ghost" data-act="bookMarkUndo" ${kd?'':'disabled'}>↩ 作成中に戻す（${kd}名）</button><button class="btn primary" data-act="prBookSel" ${k?'':'disabled'}>🖨 選んだ人を印刷・PDF（${k}名）</button></div>`;
   h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0]; const on=bookSel.has(id);
-    return `<div class="rwrap${on?' on':''}"><button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}${u.paper?' <span class="paperb">📄紙</span>':''}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button class="rchk" data-act="bookSel" data-id="${id}" aria-label="選択">${on?'✓':''}</button></div>`}).join('')+'</div>';
+    return `<div class="rwrap${on?' on':''}"><button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}${u.paper?' <span class="paperb">📄紙</span>':''}</div>${renrakuStatus(id)}${sentBadge(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button class="rchk" data-act="bookSel" data-id="${id}" aria-label="選択">${on?'✓':''}</button></div>`}).join('')+'</div>';
   return h;
 }
 function viewRenrakuEdit(uid){
   const u=userById(uid); S.renraku=S.renraku||{}; const r=getR(uid)||{msg:'',photos:[],family:'',done:false};
-  return `<div class="phead noprint"><button class="back" data-act="rback">‹ 連絡帳一覧へ</button><h2>${esc(dn(u.n))} 様の連絡帳</h2><span id="rst">${renrakuStatus(uid)}</span></div>
+  return `<div class="phead noprint"><button class="back" data-act="rback">‹ 連絡帳一覧へ</button><h2>${esc(dn(u.n))} 様の連絡帳</h2><span id="rst">${renrakuStatus(uid)}${sentBadge(uid)}</span></div>
   <div class="redit"><div class="panel noprint">
     <div class="field" style="margin-top:0"><label>今日のご様子（ご家族へ）</label>
       <div class="hint" id="rauto" style="margin-bottom:6px"></div>
@@ -2956,6 +2959,7 @@ async function saveReportsToDrive(b){
   const els=[...document.querySelectorAll('#pvPages .pg')], d=dayStr(); let n=0;
   for(let i=0;i<els.length;i++){ const u=userById(PV.ids[i]); if(b) b.textContent=`保存中 ${i+1}/${els.length}`;
     let r={}; try{ r=await api('POST',{action:'uploadPdf',kind:'連絡帳',date:d,name:u.n,filename:`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`,data:await pagesToPdf([els[i]])}); }catch(e){}
+    if(r.ok){ const k=rkey(PV.ids[i],d), rr=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); rr.sent={at:nowHM(),by:S.me||'',n:((rr.sent&&rr.sent.n)||0)+1}; save(); }
     SENDLOG.push({n:u.n, ok:!!r.ok, file:(r.data&&r.data.name)||r.name||`連絡帳${d.replace(/-/g,'')}_${u.n.replace(/[\s　]/g,'')}様.pdf`}); if(r.ok) n++; }
   return n;
 }
@@ -2974,11 +2978,13 @@ function printNow(blob){
 function paperSet(){ return S.users.some(u=>u.paper); }
 function paperIds(ids){ return paperSet()?ids.filter(id=>{ const u=userById(id); return u&&u.paper; }):ids.slice(); }
 function confirmBooks(go){
+  const sentIds=(PV.ids||[]).filter(id=>sentOf(id)), sentNames=sentIds.map(id=>`${dn(userById(id).n)}（${sentOf(id).at}）`);
   const names=(PV.ids||[]).map(id=>dn(userById(id).n)), pids=paperIds(PV.ids||[]), pn=pids.map(id=>dn(userById(id).n));
   const w=document.createElement('div'); w.style.cssText='position:fixed;inset:0;background:rgba(15,23,32,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   w.innerHTML=`<div style="background:#fff;color:#1f2933;border-radius:16px;max-width:520px;width:100%;max-height:80vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.25)">
     <div style="font-size:20px;font-weight:800;margin-bottom:8px">📋 内容の確認はOKですか？</div>
     <div style="font-size:15px;line-height:1.7;color:#3b4a62">「OK」を押すと、<b>ご家族ページに送られ</b>（LINEのお知らせは16時）、紙の連絡帳の方だけ紙に印刷できます。<br>名前・記録・ご家族へのメッセージにまちがいがないか、もう一度見てください。</div>
+    ${sentIds.length?`<div style="margin:10px 0 6px;padding:10px 12px;background:#fde7e3;border:2px solid #d55a4a;border-radius:10px;font-size:15px;color:#7a1f14"><b>⚠ 今日もう送った人が ${sentIds.length}名 います</b><br>${sentNames.map(esc).join('、')}<br>もう一度送ると、同じファイルが新しい内容で上書きされます（2通にはなりません）。直していないなら送らなくて大丈夫です。</div>`:''}
     <div style="margin:10px 0 6px;padding:8px 12px;background:#e8f1fb;border-radius:10px;font-size:15px;color:#1f2933"><b>☁ ドライブに保存（全員）${names.length}名</b><br>${names.map(esc).join('、')}</div>
     <div style="margin:0 0 10px;padding:8px 12px;background:#fff4d6;border-radius:10px;font-size:15px;color:#1f2933"><b>🖨 紙に印刷 ${pn.length}名</b>${paperSet()?'':'（紙の連絡帳の方がまだ決まっていないので全員）'}<br>${pn.map(esc).join('、')||'なし（紙の連絡帳の方はいません）'}</div>
     <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">戻って確認する</button><button class="btn primary" data-ok style="flex:1">OK、送って印刷する</button></div></div>`;
