@@ -173,9 +173,10 @@ function kirokuAbsence_(from, to){
   var sh = SpreadsheetApp.openById(id).getSheetByName('申し送り');
   if (!sh) return [];   // シートが読めないときは何も変えない（全員を戻してしまわないように）
   var tz = 'Asia/Tokyo', today = kirokuToday_(), items = [], alive = {};
-  if (sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function(r){
+  if (sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues().forEach(function(r){
     var d = r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'yyyy-MM-dd') : String(r[2]).trim();
     if (!r[0] || !r[3]) return;
+    if (r[9] === true || String(r[9]).trim() === '完了') return;   // ボードで消した（完了）申し送りは無いものとして扱う
     if (String(r[3]).trim() === '全体' || !kirokuIsAbs_(r[4], r[5])) return;
     alive[String(r[0])] = 1;
     if (d < from || d > to) return;
