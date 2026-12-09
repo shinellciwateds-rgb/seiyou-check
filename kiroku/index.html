@@ -980,7 +980,7 @@ function viewList(){
   const all=todayIds(), paidIds=all.filter(id=>feesOf(id).length);
   const ids=paidOnly?paidIds:all;
   let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div><button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`+todayLine();
-  const ab=(ABS[dayStr()]||[]).filter(a=>a.uid&&!all.includes(a.uid)&&userById(a.uid));
+  const ab=(ABS[dayStr()]||[]).filter((a,i,arr)=>a.uid&&!all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
   if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（自動で外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small></span>`).join('')}</div><div class="hint" style="font-size:13px">来られた場合は「＋ 利用者を選ぶ」から戻せます。</div></div>`;
   if(!all.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
   if(paidOnly){

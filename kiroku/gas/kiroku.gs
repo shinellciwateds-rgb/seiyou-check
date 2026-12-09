@@ -136,6 +136,8 @@ function kirokuConfig_(){
 }
 function kirokuDays_(from, to){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(from)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(to))) return {status:'error', message:'日付がありません'};
+  var abs = [];
+  try { abs = kirokuAbsence_(from, to); } catch (e) { abs = []; }   // 先にお休みを反映してから読む
   var ss = SpreadsheetApp.getActiveSpreadsheet(), out = [], months = {};
   var y = +from.slice(0, 4), m = +from.slice(5, 7), ym;
   while ((ym = y + '-' + ('0' + m).slice(-2)) <= to.slice(0, 7) && Object.keys(months).length < 13) { months[ym] = true; if (++m > 12) { m = 1; y++; } }
@@ -146,17 +148,23 @@ function kirokuDays_(from, to){
       try { out.push({t: r[1], k: r[0].slice(2), d: r[2], v: JSON.parse(r[3])}); } catch (e) {}
     });
   });
-  var abs = [];
-  try { abs = kirokuAbsence_(from, to); } catch (e) { abs = []; }
   return {status:'ok', rows: out, abs: abs};
 }
 
 /* ===== 申し送りボードの「お休み・キャンセル」を介護記録に反映 =====
    申し送りボードのスプレッドシートIDはスクリプトプロパティ MOUSHI_SS_ID に入れる（公開リポジトリには書かない）。
-   区分「欠席・変更」で、内容に お休み／欠席／キャンセル／入院／中止 がある申し送りが対象。
+   区分「欠席・変更」で、内容に お休み／欠席／キャンセル／入院／中止 がある申し送りが対象（ほかの区分でも「お休みです」などはっきりした文なら対象）。
    今日以降の日だけ、その日の「本日の利用者」から1回だけ外す（後でスタッフが戻した場合はそのまま）。
    間違いで申し送りを消した（または区分・内容を直した）ときは、外した人をその日の利用者に戻す。 */
 var KIROKU_ABS_RE = /休み|お休|欠席|キャンセル|入院|中止|来られない|来所なし|利用なし/;
+// 区分が「欠席・変更」以外（その他など）でも、はっきりお休みと分かる文は対象にする（入浴・昼寝の「お休み」は除く）
+var KIROKU_ABS_STRONG = /お?休み(です|になります|になる|の連絡|します|させ|とのこと|との連絡)|欠席|キャンセル|入院|来られない|来所なし|利用なし/;
+var KIROKU_ABS_NOT = /入浴|風呂|シャワー|清拭|午睡|昼寝|休憩|休まれ|休んで|休息|ベッド|横にな|食後|少し|しばらく|ソファ/;
+function kirokuIsAbs_(cat, text){
+  cat = String(cat); text = String(text);
+  if (cat === '欠席・変更') return KIROKU_ABS_RE.test(text);
+  return KIROKU_ABS_STRONG.test(text) && !KIROKU_ABS_NOT.test(text);
+}
 function kirokuAbsence_(from, to){
   var id = PropertiesService.getScriptProperties().getProperty('MOUSHI_SS_ID');
   if (!id) return [];
@@ -168,7 +176,7 @@ function kirokuAbsence_(from, to){
   if (sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function(r){
     var d = r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'yyyy-MM-dd') : String(r[2]).trim();
     if (!r[0] || !r[3]) return;
-    if (String(r[4]) !== '欠席・変更' || !KIROKU_ABS_RE.test(String(r[5]))) return;
+    if (String(r[3]).trim() === '全体' || !kirokuIsAbs_(r[4], r[5])) return;
     alive[String(r[0])] = 1;
     if (d < from || d > to) return;
     items.push({id: String(r[0]), d: d, name: String(r[3]).trim(), text: String(r[5]).trim()});
@@ -209,7 +217,10 @@ function kirokuApplyAbsence_(items, alive, today){
     });
     gone.forEach(function(k){
       var x = done[k];
-      if (x && x.rm && x.d && x.d >= today) kirokuAttEdit_(x.d, k.split('|')[1], true);   // 申し送りを消した → 利用者に戻す
+      var uid = k.split('|')[1];
+      var other = items.filter(function(it){ return x && it.uid === uid && it.d === x.d && done[it.id + '|' + uid]; })[0];   // 同じ日のお休みの申し送りがまだ別にある
+      if (other) { if (x.rm) done[other.id + '|' + uid].rm = true; }   // 戻すのは、残りの申し送りも消えたとき
+      else if (x && x.rm && x.d && x.d >= today) kirokuAttEdit_(x.d, uid, true);   // 申し送りを消した → 利用者に戻す
       delete done[k];
     });
     var keys = Object.keys(done), keep = {};
