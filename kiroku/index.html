@@ -1507,17 +1507,17 @@ function ageOf(b){ if(!b) return ''; const [y,m,d]=b.split('-').map(Number), t=n
 function birthJP(b){ if(!b) return ''; const [y,m,d]=b.split('-').map(Number); const e=y>2018?['令和',2018]:y>1988?['平成',1988]:y>1925?['昭和',1925]:y>1911?['大正',1911]:['明治',1867]; return `${e[0]}${y-e[1]===1?'元':y-e[1]}年${m}月${d}日`; }
 function userRows(){
   const ym=dayStr().slice(0,7), q=nkey(uq);
-  const list=S.users.filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')+(u.birth?birthJP(u.birth)+ageOf(u.birth)+'歳':'')).includes(q));
-  if(!list.length) return `<tr><td colspan="7" class="hint" style="text-align:center;padding:24px">${S.users.length?'見つかりませんでした。':'名簿がまだありません。「📄 PDFから読み込む」か「＋ 利用者を追加」で入れてください。'}</td></tr>`;
-  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td><b>${esc(dn(u.n))}</b></td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
+  const list=S.users.filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')+(u.birth?birthJP(u.birth)+ageOf(u.birth)+'歳':'')+(u.tel||'').replace(/-/g,'')+(u.tel||'')).includes(q));
+  if(!list.length) return `<tr><td colspan="8" class="hint" style="text-align:center;padding:24px">${S.users.length?'見つかりませんでした。':'名簿がまだありません。「📄 PDFから読み込む」か「＋ 利用者を追加」で入れてください。'}</td></tr>`;
+  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td><b>${esc(dn(u.n))}</b></td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td style="white-space:nowrap;font-size:14px">${u.tel?`<a href="tel:${esc(u.tel.replace(/-/g,''))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none">📞 ${esc(u.tel)}</a>`:'<span class="hint">—</span>'}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
 }
 function viewUsers(){
   const m=cur.getMonth()+1;
   return banner()+`<div class="bar"><h2>利用者一覧</h2><span class="count">${S.users.length}名</span><div class="sp" style="flex:1"></div>
     <label class="btn" style="cursor:pointer">📄 PDFから読み込む<input type="file" id="uPdf" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt" style="display:none"></label><button class="btn primary" data-act="uadd">＋ 利用者を追加</button></div>
-    <input class="tsearch" id="uq" placeholder="🔍 名前・介護度で探す" value="${esc(uq)}" style="margin-bottom:10px">
-    <div class="scrollx"><table class="ulist"><thead><tr><th>名前</th><th>介護度</th><th>生年月日</th><th>年齢</th><th>注意事項</th><th>${m}月の利用予定</th><th>次回の利用日</th></tr></thead><tbody id="ulist">${userRows()}</tbody></table></div>
-    <div class="hint" style="margin-top:8px">名前をタップすると、介護度・生年月日・注意事項を直したり、名簿から外したりできます。利用予定・次回の利用日は予定表から出ています。</div>`;
+    <input class="tsearch" id="uq" placeholder="🔍 名前・介護度・電話番号で探す" value="${esc(uq)}" style="margin-bottom:10px">
+    <div class="scrollx"><table class="ulist"><thead><tr><th>名前</th><th>介護度</th><th>生年月日</th><th>年齢</th><th>電話番号</th><th>注意事項</th><th>${m}月の利用予定</th><th>次回の利用日</th></tr></thead><tbody id="ulist">${userRows()}</tbody></table></div>
+    <div class="hint" style="margin-top:8px">名前をタップすると、介護度・生年月日・電話番号・注意事項を直したり、名簿から外したりできます。利用予定・次回の利用日は予定表から出ています。</div>`;
 }
 function openUserEdit(id){
   const u=id?userById(id):null; const LV=['要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','事業対象者'];
@@ -1525,6 +1525,7 @@ function openUserEdit(id){
     <div class="field"><label>名前</label><input class="tsearch" id="uN" value="${esc(u?u.n:'')}" placeholder="例：山田 花子"><div class="hint">予定表と同じ書き方にしてください（（障）が付く方は（障）のまま入れると、画面では（生活介護）と出ます）。</div></div>
     <div class="field"><label>介護度</label>${opts('lv',LV,u?u.lv:'')}<input class="tsearch" id="uLv" value="${esc(u&&!LV.includes(u.lv)?u.lv||'':'')}" placeholder="ほかの区分はここに（例：区分3）" style="margin-top:6px"></div>
     <div class="field"><label>生年月日 <span class="hint" id="uAge">${u&&u.birth?`（${birthJP(u.birth)}・${ageOf(u.birth)}歳）`:''}</span></label><input type="date" class="tsearch" id="uB" value="${esc(u?u.birth||'':'')}" max="${dayStr()}" style="max-width:240px"></div>
+    <div class="field"><label>電話番号</label><input type="tel" class="tsearch" id="uT" value="${esc(u?u.tel||'':'')}" placeholder="例：0197-00-0000" style="max-width:280px"></div>
     <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
     <div class="acts">${u?'<button class="btn danger" id="del">名簿から外す</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
@@ -1536,10 +1537,10 @@ function openUserEdit(id){
     S.users=S.users.filter(x=>x.id!==u.id); done('名簿から外しました'); };
   document.getElementById('ok').onclick=()=>{
     const n=document.getElementById('uN').value.trim().replace(/[ 　]+/g,' '); if(!n){ toast('名前を入れてください'); return; }
-    const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim(), birth=document.getElementById('uB').value||'';
+    const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim(), birth=document.getElementById('uB').value||'', tel=zen2han(document.getElementById('uT').value).replace(/[^\d\-]/g,'');
     const dup=S.users.find(x=>x!==u&&nkey(x.n)===nkey(n)); if(dup){ toast('同じ名前の方がもう名簿にいます'); return; }
-    if(u){ Object.assign(u,{n,lv,warn,birth}); done('保存しました'); }
-    else { S.users.push({id:nameId(n),n,lv,warn,birth}); done(`${dn(n)} 様を名簿に追加しました`); }
+    if(u){ Object.assign(u,{n,lv,warn,birth,tel}); done('保存しました'); }
+    else { S.users.push({id:nameId(n),n,lv,warn,birth,tel}); done(`${dn(n)} 様を名簿に追加しました`); }
   };
 }
 
@@ -1589,6 +1590,7 @@ const LV_RE=/(要介護|要支援)\s*[1-5]|事業対象者|区分\s*[1-6]|非該
 const NG_RE=/氏名|連絡先|メモ|その他|名前|利用者|介護度|ふりがな|フリガナ|住所|電話|生年月日|性別|年齢|備考|担当|事業所|一覧|合計|ページ|作成|印刷|保険|番号|月日|曜日|予定|実績|サービス|デイ|通所|介護|支援|居宅|ケアマネ|看護/;
 const JA='\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}々〆ヶー';
 const NAME_RE=new RegExp(`([（(]障[）)])?\\s*([\\p{sc=Han}々ヶ][${JA}]{0,4})[\\s　]+([${JA}]{1,6})(?:\\s*様)?`,'u');
+const TEL_RE=/0\d{1,4}\s*-\s*\d{1,4}\s*-\s*\d{3,4}|0[5-9]0\d{8}|0\d{9}/;
 function parseRoster(rows){
   const out=[], seen=new Set();
   rows.forEach(r=>{
@@ -1603,7 +1605,7 @@ function parseRoster(rows){
       if(c.replace(/\s/g,'').length>m[0].replace(/\s/g,'').length+12) continue;   // 長い文の一部は名前ではない
       name=(m[1]?'（障）':'')+m[2]+' '+m[3];
     }
-    if(!name||seen.has(nkey2(name))) return; seen.add(nkey2(name)); out.push({n:name,lv,birth:parseBirth(line)});
+    if(!name||seen.has(nkey2(name))) return; seen.add(nkey2(name)); const tm=line.match(TEL_RE); out.push({n:name,lv,birth:parseBirth(tm?line.replace(tm[0],' '):line),tel:tm?tm[0].replace(/\s/g,''):''});
   });
   return out;
 }
@@ -1621,8 +1623,8 @@ async function importUsersFile(file){
     document.getElementById('rosMsg').textContent=`${lines.length}名（名簿にない方 ${add}名・すでにいる方 ${lines.length-add}名）`; };
   sh.innerHTML=`<h3>📄 ${esc(file.name)} から読み込み</h3>
     <div class="who" id="rosMsg"></div>
-    <div class="hint" style="font-size:15px;line-height:1.7">読み取った名前です。1行に1人「名前,介護度,生年月日」。違う行は直すか消してから「名簿に入れる」を押してください。${S.demo?'<br><b>サンプルの名前は消えて、この名簿に入れ替わります。</b>':''}<br>名簿にいない方は足し、すでにいる方は介護度・生年月日だけ新しくします（名簿から消す方はいません）。</div>
-    <textarea id="rosTa" style="min-height:260px;margin-top:8px">${esc(list.map(x=>[x.n,x.lv||'',x.birth?birthJP(x.birth):''].join(',').replace(/,+$/,'')).join('\n'))}</textarea>
+    <div class="hint" style="font-size:15px;line-height:1.7">読み取った名前です。1行に1人「名前,介護度,生年月日,電話番号」。違う行は直すか消してから「名簿に入れる」を押してください。${S.demo?'<br><b>サンプルの名前は消えて、この名簿に入れ替わります。</b>':''}<br>名簿にいない方は足し、すでにいる方は介護度・生年月日だけ新しくします（名簿から消す方はいません）。</div>
+    <textarea id="rosTa" style="min-height:260px;margin-top:8px">${esc(list.map(x=>[x.n,x.lv||'',x.birth?birthJP(x.birth):'',x.tel||''].join(',').replace(/,+$/,'')).join('\n'))}</textarea>
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">名簿に入れる</button></div>`;
   ov.classList.add('show'); draw();
   document.getElementById('rosTa').oninput=draw;
@@ -1631,9 +1633,9 @@ async function importUsersFile(file){
     if(S.demo){ S.users=[]; S.entries=[]; S.renraku={}; S.att={}; S.demo=false; }
     let add=0, upd=0;
     document.getElementById('rosTa').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
-      const [n0,lv0,b0]=l.split(/[,，\t]/).map(s=>s.trim()); const n=(n0||'').replace(/[ 　]+/g,' '); if(!n) return; const lv=lv0||'', birth=parseBirth(b0||'');
+      const [n0,lv0,b0,t0]=l.split(/[,，\t]/).map(s=>s.trim()); const n=(n0||'').replace(/[ 　]+/g,' '); if(!n) return; const lv=lv0||'', birth=parseBirth(b0||''), tel=zen2han(t0||'').replace(/[^\d\-]/g,'');
       const u=S.users.find(u=>nkey2(u.n)===nkey2(n));
-      if(u){ let ch=false; if(lv&&u.lv!==lv){ u.lv=lv; ch=true; } if(birth&&u.birth!==birth){ u.birth=birth; ch=true; } if(ch) upd++; } else { S.users.push({id:nameId(n),n,lv,warn:'',birth}); add++; }
+      if(u){ let ch=false; if(lv&&u.lv!==lv){ u.lv=lv; ch=true; } if(birth&&u.birth!==birth){ u.birth=birth; ch=true; } if(tel&&u.tel!==tel){ u.tel=tel; ch=true; } if(ch) upd++; } else { S.users.push({id:nameId(n),n,lv,warn:'',birth,tel}); add++; }
     });
     save(); closeSheet(); tab='users'; personId=null; render(); toast(`名簿に${add}名を足しました${upd?`・${upd}名の情報を直しました`:''}`);
     if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{});
