@@ -1264,6 +1264,9 @@ function bindMain(){
       else if(a==='prBook'){ printBooks([el.dataset.id]); }
       else if(a==='bookSel'){ const id=el.dataset.id; bookSel.has(id)?bookSel.delete(id):bookSel.add(id); render(); }
       else if(a==='bookSelAll'){ const ids=todayIds(); if(bookSel.size===ids.length) bookSel.clear(); else ids.forEach(id=>bookSel.add(id)); render(); }
+      else if(a==='bookSelDone'||a==='bookSelOpen'){ const ids=todayIds(); bookSel.clear(); ids.forEach(id=>{ const r=getR(id), d=!!(r&&r.done); if(d===(a==='bookSelDone')) bookSel.add(id); }); render(); }
+      else if(a==='bookMarkDone'){ needStaff(()=>{ let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done) return; if(isAuto(r)){ r.auto=true; r.msg=draftFor(id); } r.done=true; r.by=S.me; n++; }); bookSel.clear(); save(); render(); toast(`${n}名分を完成にしました`); }); }
+      else if(a==='bookMarkUndo'){ const b=el; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと作成中に戻します'; return; } let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const r=getR(id); if(r&&r.done){ r.done=false; n++; } }); bookSel.clear(); save(); render(); toast(`${n}名分を作成中に戻しました`); }
       else if(a==='prBookSel'){ const ids=todayIds().filter(id=>bookSel.has(id)); if(ids.length) printBooks(ids); }
       else if(a==='bookAutoDone'){ needStaff(()=>{ let n=0; todayIds().forEach(id=>{ if(!entriesOf(id).length) return; const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done||!isAuto(r)) return; r.auto=true; r.msg=draftFor(id); r.done=true; r.by=S.me; n++; }); save(); render(); toast(`${n}名分を完成にしました`); }); }
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
@@ -2620,7 +2623,9 @@ function viewRenrakuList(){
   const autoN=ids.filter(id=>{const r=getR(id); return !(r&&r.done)&&isAuto(r)&&entriesOf(id).length;}).length;
   if(autoN) h+=`<div class="autobar"><div><b>✨ ${autoN}名分の連絡帳を、今日の記録から自動で作りました。</b><div class="hint">記録が増えると文章も自動で増えます。直したい人だけ開いて書き直してください。</div></div><button class="btn primary" data-act="bookAutoDone">✓ ${autoN}名分をまとめて完成にする</button></div>`;
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
-  h+=`<div class="bar"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div><button class="btn primary" data-act="prBookSel" ${k?'':'disabled'}>🖨 選んだ人を印刷・PDF（${k}名）</button></div>`;
+  const kd=ids.filter(id=>bookSel.has(id)&&(getR(id)||{}).done).length, ko=k-kd;
+  h+=`<div class="bar" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><button class="btn ghost" data-act="bookSelDone">完成の人を全選択</button><button class="btn ghost" data-act="bookSelOpen">未完成の人を全選択</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div>
+    <button class="btn" data-act="bookMarkDone" ${ko?'':'disabled'}>✓ 完成にする（${ko}名）</button><button class="btn ghost" data-act="bookMarkUndo" ${kd?'':'disabled'}>↩ 作成中に戻す（${kd}名）</button><button class="btn primary" data-act="prBookSel" ${k?'':'disabled'}>🖨 選んだ人を印刷・PDF（${k}名）</button></div>`;
   h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0]; const on=bookSel.has(id);
     return `<div class="rwrap${on?' on':''}"><button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}${u.paper?' <span class="paperb">📄紙</span>':''}</div>${renrakuStatus(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button class="rchk" data-act="bookSel" data-id="${id}" aria-label="選択">${on?'✓':''}</button></div>`}).join('')+'</div>';
   return h;
