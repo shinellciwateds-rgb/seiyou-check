@@ -2506,7 +2506,7 @@ function printBooks(ids){ PV={kind:'連絡帳',ids,date:dayStr(),file:`連絡帳
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').classList.remove('show');
 const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 document.getElementById('pvGo').onclick=async()=>{
-  if(PV.kind==='連絡帳'&&synced()){ printAndSaveBooks(); return; }
+  if(PV.kind==='連絡帳'&&synced()){ confirmBooks(printAndSaveBooks); return; }
   if(window.top!==window){ toast('この確認用ページでは印刷できません。iPadのアプリ版で印刷できます'); return; }
   if(!IS_IOS){ document.body.classList.add('printing'); fitPrintPages(); setTimeout(()=>{ window.print(); },50); return; }
   // iPad：ブラウザの印刷はA4からずれるので、1人1枚のA4のPDFを作って、そのPDFを印刷する
@@ -2653,6 +2653,19 @@ function printNow(blob){
     const url=URL.createObjectURL(blob); window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),120000); })();
 }
 // 連絡帳：1回押すだけで、ドライブ（ご家族ページ・16時のLINE）に保存して、そのあと紙に印刷できる
+// 送る前に一度だけ確認（ご家族ページ・LINEに出るので、まちがいを送らないように）
+function confirmBooks(go){
+  const names=(PV.ids||[]).map(id=>dn(userById(id).n));
+  const w=document.createElement('div'); w.style.cssText='position:fixed;inset:0;background:rgba(15,23,32,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  w.innerHTML=`<div style="background:#fff;color:#1f2933;border-radius:16px;max-width:520px;width:100%;max-height:80vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.25)">
+    <div style="font-size:20px;font-weight:800;margin-bottom:8px">📋 内容の確認はOKですか？</div>
+    <div style="font-size:15px;line-height:1.7;color:#3b4a62">「OK」を押すと、<b>ご家族ページに送られ</b>（LINEのお知らせは16時）、紙に印刷できます。<br>名前・記録・ご家族へのメッセージにまちがいがないか、もう一度見てください。</div>
+    <div style="margin:10px 0;padding:8px 12px;background:#f1f4f8;border-radius:10px;font-weight:700;font-size:15px">${names.length}名：${names.map(esc).join('、')}</div>
+    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn ghost" data-x style="flex:1">戻って確認する</button><button class="btn primary" data-ok style="flex:1">OK、送って印刷する</button></div></div>`;
+  w.querySelector('[data-x]').onclick=()=>w.remove();
+  w.querySelector('[data-ok]').onclick=()=>{ w.remove(); go(); };
+  document.body.appendChild(w);
+}
 async function printAndSaveBooks(){
   const b=document.getElementById('pvGo'); if(b.disabled) return; b.disabled=true; const t0=b.textContent; b.textContent='作成中…';
   let blob=null;
