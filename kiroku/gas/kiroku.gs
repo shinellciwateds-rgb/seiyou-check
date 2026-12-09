@@ -77,6 +77,13 @@ function kirokuPost_(json){
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
     finally { lock.releaseLock(); }
   }
+  if (json.action === 'kAbsUndo') {
+    var needA = kirokuNeedKey_(json.key); if (needA) return needA;
+    var lockA = LockService.getScriptLock(); lockA.waitLock(25000);
+    try { return kirokuJson_(kirokuAbsUndo_(String(json.uid || ''), String(json.d || ''))); }
+    catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
+    finally { lockA.releaseLock(); }
+  }
   if (json.action === 'kOcr') {
     var needO = kirokuNeedKey_(json.key); if (needO) return needO;
     try { return kirokuJson_(kirokuOcr_(json)); }
@@ -185,10 +192,27 @@ function kirokuAbsence_(from, to){
   if (items.length) {
     kirokuConfig_().users.forEach(function(u){ users[kirokuKey_(u.n)] = u.id; });
     items.forEach(function(it){ it.uid = users[kirokuKey_(it.name)] || ''; });
+    var cx = kirokuAbsCx_();   // 記録アプリの「取り消し」で戻した人・日は、お休みにしない
+    items = items.filter(function(it){ return !cx[it.uid + '|' + it.d]; });
   }
   kirokuApplyAbsence_(items.filter(function(it){ return it.uid && it.d >= today; }), alive, today);
   cache.put(ck, JSON.stringify(items), 20);
   return items;
+}
+function kirokuAbsCx_(){
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('KIROKU_ABS_CX') || '{}'); } catch (e) { return {}; }
+}
+// 記録アプリの「↩ 取り消し」：申し送りのお休みを、記録アプリの中だけ取り消して利用者に戻す（申し送りボードはそのまま）
+function kirokuAbsUndo_(uid, d){
+  if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return {status:'error', message:'利用者または日付がありません'};
+  var cx = kirokuAbsCx_(), keys;
+  cx[uid + '|' + d] = 1;
+  keys = Object.keys(cx);
+  if (keys.length > 400) { var keep = {}; keys.slice(-400).forEach(function(k){ keep[k] = 1; }); cx = keep; }
+  PropertiesService.getScriptProperties().setProperty('KIROKU_ABS_CX', JSON.stringify(cx));
+  var r = kirokuAttEdit_(d, uid, true);
+  CacheService.getScriptCache().remove('kabs_' + d + '_' + d);
+  return {status:'ok', added: r === true};
 }
 // その日の「本日の利用者」から外す／戻す。戻り値：実際に変えたか
 function kirokuAttEdit_(d, uid, add){
