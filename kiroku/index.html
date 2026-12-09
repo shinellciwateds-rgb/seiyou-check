@@ -233,6 +233,13 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .micbtn{border:0;background:#e9f7ef;color:#1f8a4c;font-weight:800;border-radius:999px;padding:7px 16px;font-size:15px}
 .micbtn.rec{background:#d93b3b;color:#fff;animation:micp 1.2s ease-in-out infinite}
 @keyframes micp{0%,100%{box-shadow:0 0 0 0 rgba(217,59,59,.5)}50%{box-shadow:0 0 0 8px rgba(217,59,59,0)}}
+.tplbtn.reg{background:#fff4d6;color:#8a5a00;border:1.5px dashed #e0a526}
+.phr.mine button{background:#fff8e6;border-color:#e8c46a;color:#6b4700;font-weight:700}
+.myhint{font-size:13px;color:#6b4700;margin-top:6px}
+.mylist{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:40vh;overflow:auto}
+.mylist .it{display:flex;align-items:center;gap:8px;background:#fff8e6;border:1px solid #f0d58f;border-radius:12px;padding:8px 10px;font-size:16px}
+.mylist .it span{flex:1}
+.mylist .it button{border:0;background:#fde2df;color:#c0392b;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .tplbtn{border:0;background:var(--accent-bg);color:var(--accent);font-weight:800;border-radius:999px;padding:7px 14px;font-size:15px;margin-top:8px}
 #ov2{z-index:60}
 .tsearch{width:100%;height:50px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:18px}
@@ -401,7 +408,7 @@ table.ulist tr.row{cursor:pointer}table.ulist tr.row:active{background:var(--acc
       <button class="gear" id="gearBtn" aria-label="設定">⚙</button>
     </div>
     <nav class="tabs" id="tabs">
-      <button data-tab="list" class="on">本日の記録</button>
+      <button data-tab="list" class="on">個別の記録</button>
       <button data-tab="bulk">一括入力</button>
       <button data-tab="renraku">連絡帳</button>
       <button data-tab="report">経過記録</button>
@@ -593,7 +600,7 @@ if(OLD&&OLD.sync&&OLD.sync.url&&!connGet().url) connSet({url:OLD.sync.url,key:OL
 let S = load();
 function load(){
   const c=connGet();
-  if(c.url&&c.key) return {users:[],staff:[],me:c.me||'',att:{},entries:[],renraku:{},plan:{},bathPlan:{},planAt:{},lineDone:{},myTpl:[],recTpl:[],cal:{},sync:{url:c.url,key:c.key},demo:false,remote:true};
+  if(c.url&&c.key) return {users:[],staff:[],me:c.me||'',att:{},entries:[],renraku:{},plan:{},bathPlan:{},planAt:{},lineDone:{},myTpl:[],utpl:{},recTpl:[],cal:{},sync:{url:c.url,key:c.key},demo:false,remote:true};
   const st=demoState(); st.sync={url:c.url||'',key:c.key||''}; st.me=c.me||''; return st;
 }
 function save(){
@@ -615,6 +622,7 @@ function rowsOfState(){
   S.users.forEach(u=>put('u',u.id,'',u));
   put('c','staff','',S.staff); put('c','myTpl','',S.myTpl||[]); put('c','recTpl','',S.recTpl||[]);
   Object.keys(S.cal||{}).forEach(k=>put('c',k,'',S.cal[k]));
+  Object.keys(S.utpl||{}).forEach(n=>put('c','utpl:'+n,'',S.utpl[n]));
   Object.keys(S.lineDone||{}).forEach(id=>put('l',id,'',1));
   return m;
 }
@@ -663,6 +671,7 @@ async function loadConfig(){
   S.users=r.users||[]; S.staff=r.conf.staff||DEMO_STAFF.slice(); S.myTpl=r.conf.myTpl||[];
   S.lineDone={}; (r.line||[]).forEach(id=>S.lineDone[id]=1);
   S.recTpl=r.conf.recTpl||[]; if(r.conf.recTpl) snapRow({t:'c',k:'recTpl',v:S.recTpl});
+  S.utpl={}; Object.keys(r.conf).forEach(k=>{ if(/^utpl:/.test(k)&&r.conf[k]){ S.utpl[k.slice(5)]=r.conf[k]; snapRow({t:'c',k,v:r.conf[k]}); } });
   S.cal={}; Object.keys(r.conf).forEach(k=>{ if(/^(rec|menu)-\d{4}-\d{2}$/.test(k)&&r.conf[k]){ S.cal[k]=r.conf[k]; snapRow({t:'c',k,v:r.conf[k]}); } });
   S.users.forEach(u=>snapRow({t:'u',k:u.id,v:u})); if(r.conf.staff) snapRow({t:'c',k:'staff',v:S.staff}); if(r.conf.myTpl) snapRow({t:'c',k:'myTpl',v:S.myTpl});
   (r.line||[]).forEach(id=>snapRow({t:'l',k:id,v:1}));
@@ -992,7 +1001,7 @@ function viewBulk(){
       <div class="wgrp paid"><div class="wcap">💴 有料の飲み物 <small>（諸費用に入ります・1回押すと1杯）</small></div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini wpaid ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>
       <div class="wnow ${py?'paid':'free'}">いま選んでいる飲み物：<b>${esc(bulkDrink)}</b>${py?`<span class="yen">有料 ${py}円</span>`:'<span class="yen">無料</span>'}　→ 下の「＋100」などを押すと記録されます</div></div>`; }
   if(bulkKind==='weight') return h+viewWeight(ids);
-  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
+  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
   if(bulkKind==='meal') h+='<th>時刻</th><th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
@@ -1056,7 +1065,7 @@ function viewWeight(ids){
   let h=`<div class="daybox"><div class="wmode"><button class="btn ${wView==='day'?'primary':'ghost'}" data-act="wv" data-v="day">✏️ ${cur.getMonth()+1}月${cur.getDate()}日の体重を入れる</button><button class="btn ${wView==='month'?'primary':'ghost'}" data-act="wv" data-v="month">📅 月ごとの体重を見る</button></div></div>`;
   if(wView==='month') return h+viewWeightMonth();
   const ready=needWeightMonths(ym,4);
-  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
+  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+=`<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th><th>今日の体重（kg）</th><th>前回</th><th>前回との差（自動）</th><th></th></tr></thead><tbody>`;
   ids.forEach(id=>{
     const u=userById(id), es=entriesOf(id), e=es.filter(x=>x.kind==='weight').pop(), x=e?e.data:{};
@@ -1241,7 +1250,11 @@ const ov=document.getElementById('ov'), sh=document.getElementById('sheet');
 function closeSheet(){micStop();ov.classList.remove('show')}
 ov.onclick=e=>{if(e.target===ov) closeSheet()};
 function opts(name,list,val){return `<div class="opts" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${val===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
-function phr(kind,target){const p=PHRASES[kind]||[]; return `<div class="rbtns" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" class="tplbtn" style="margin-top:0" data-kind="${kind}" data-target="${target}">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" data-mic="${target}">🎤 音声入力</button></div>`+(p.length?`<div class="phr" data-target="${target}">`+p.map(t=>`<button type="button">${esc(t)}</button>`).join('')+'</div>':'')}
+/* 自分の定型文（スタッフごと。記録者の名前で管理アプリに保存されるので、どのiPadでも出る） */
+function myTplOf(kind,me=S.me){ return (((S.utpl||{})[me]||{})[kind])||[]; }
+function myChips(kind,target){ const m=myTplOf(kind); return `<div class="phr mine" data-target="${target}" data-mykind="${kind}">`+m.map(t=>`<button type="button">⭐ ${esc(t)}</button>`).join('')+'</div>'; }
+function phr(kind,target){const p=PHRASES[kind]||[]; return `<div class="rbtns" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" class="tplbtn" style="margin-top:0" data-kind="${kind}" data-target="${target}">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" data-mic="${target}">🎤 音声入力</button><button type="button" class="tplbtn reg" style="margin-top:0" data-reg="${kind}" data-target="${target}">⭐ 自分の定型文を登録</button></div>
+  <div class="myhint">⭐ 毎回書く文は「自分の定型文を登録」で登録すると、次から下の⭐ボタン1回で入ります。</div>`+myChips(kind,target)+(p.length?`<div class="phr" data-target="${target}">`+p.map(t=>`<button type="button">${esc(t)}</button>`).join('')+'</div>':'')}
 
 function openSheet(uid,kind,entry){
   needStaff(()=>{
@@ -1360,11 +1373,14 @@ function openSheet(uid,kind,entry){
     cupShow();
   }));
   if(document.getElementById('cupMinus')){ document.getElementById('cupMinus').onclick=()=>{ const on=sh.querySelector('.opt.paid.on'); if(on&&+on.dataset.cups>1){ on.dataset.cups=+on.dataset.cups-1; cupShow(); } }; cupShow(); }
-  sh.querySelectorAll('.phr').forEach(p=>p.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    const ta=sh.querySelector(`[data-f="${p.dataset.target}"]`); appendText(ta,b.textContent); ta.focus();
+  const bindPhr=()=>sh.querySelectorAll('.phr').forEach(p=>p.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const ta=sh.querySelector(`[data-f="${p.dataset.target}"]`); appendText(ta,b.textContent.replace(/^⭐ /,'')); ta.focus();
   }));
+  bindPhr();
+  sh.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>openMyTpl(b.dataset.reg,sh.querySelector(`[data-f="${b.dataset.target}"]`),()=>{
+    sh.querySelectorAll(`.phr.mine[data-mykind="${b.dataset.reg}"]`).forEach(p=>p.outerHTML=myChips(b.dataset.reg,p.dataset.target)); bindPhr(); }));
   sh.querySelectorAll('#recChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=what]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
-  sh.querySelectorAll('.tplbtn').forEach(b=>b.onclick=()=>openTpl(b.dataset.kind,sh.querySelector(`[data-f="${b.dataset.target}"]`)));
+  sh.querySelectorAll('.tplbtn:not(.reg)').forEach(b=>b.onclick=()=>openTpl(b.dataset.kind,sh.querySelector(`[data-f="${b.dataset.target}"]`)));
   micStop(); sh.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>micToggle(sh.querySelector(`[data-f="${b.dataset.mic}"]`),b));
   const vcheck=(all)=>{ const x={}; sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>x[i.dataset.f]=i.value.trim());
     sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>{ const box=i.dataset.f==='sys'||i.dataset.f==='dia'?document.getElementById('bpbox'):i.closest('.vbox'); box.classList.remove('err'); });
@@ -2240,22 +2256,50 @@ async function recStop(cancel){
   }catch(e){ toast('⚠ 文字にできませんでした。通信を確認してください'); }
   idle();
 }
+function openMyTpl(kind,ta,after){
+  needStaff(()=>{
+  const ov2=document.getElementById('ov2'), s2=document.getElementById('sheet2');
+  const kn=kind==='renraku'?'連絡帳（ご家族へ）':(KINDS[kind]?KINDS[kind].n:kind);
+  const cur0=ta&&ta.value.trim();
+  const draw=()=>{ const m=myTplOf(kind);
+    s2.innerHTML=`<h3>⭐ 自分の定型文を登録（${esc(kn)}）</h3>
+      <div class="who"><b>${esc(S.me)}</b> さん専用です。毎回書く文を登録しておくと、次から⭐ボタン1回で入ります。どのiPadでも同じものが出ます。</div>
+      <div class="field"><label>① 登録したい文を書く</label><textarea id="myIn" style="min-height:80px" placeholder="例：本日も笑顔で過ごされる。"></textarea>
+        ${cur0?`<button type="button" class="btn ghost" id="myCur" style="margin-top:6px">↓ いま書いてある文をそのまま使う</button>`:''}</div>
+      <div class="field"><button type="button" class="btn primary" id="myAdd" style="width:100%">② ＋ 登録する</button></div>
+      <div class="field"><label>登録した文（${m.length}件）　いらない文は「削除」</label><div class="mylist">${m.map((t,i)=>`<div class="it"><span>⭐ ${esc(t)}</span><button type="button" data-del="${i}">削除</button></div>`).join('')||'<div class="hint">まだありません</div>'}</div></div>
+      <div class="acts"><button class="btn primary" id="myClose">閉じる</button></div>`;
+    const inp=document.getElementById('myIn');
+    if(cur0) document.getElementById('myCur').onclick=()=>{ inp.value=cur0; inp.focus(); };
+    document.getElementById('myAdd').onclick=()=>{ const v=inp.value.trim(); if(!v){ toast('文を書いてから「登録する」を押してください'); inp.focus(); return; }
+      S.utpl=S.utpl||{}; const o=S.utpl[S.me]=Object.assign({},S.utpl[S.me]||{}); const L=(o[kind]||[]).slice(); if(L.includes(v)){ toast('もう登録されています'); return; }
+      L.push(v); o[kind]=L; save(); toast('登録しました'); draw(); };
+    s2.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと削除'; return; }
+      const o=S.utpl[S.me]=Object.assign({},S.utpl[S.me]||{}); o[kind]=(o[kind]||[]).filter((_,i)=>i!==+b.dataset.del); save(); toast('削除しました'); draw(); });
+    document.getElementById('myClose').onclick=()=>{ ov2.classList.remove('show'); if(after) after(); };
+  };
+  draw(); ov2.classList.add('show'); ov2.onclick=e=>{ if(e.target===ov2){ ov2.classList.remove('show'); if(after) after(); } };
+  setTimeout(()=>{ const i=document.getElementById('myIn'); if(i) i.focus(); },150);
+  });
+}
 function appendText(ta,t){ const v=ta.value.replace(/\s+$/,''); ta.value = v ? v+(/[。！？\n]$/.test(v)?'':'。')+(ta.dataset.nl?'\n':'')+t : t; ta.dispatchEvent(new Event('input')); }
 function allTpl(){ const my=(S.myTpl||[]); return (my.length?[{c:'マイテンプレート',k:[],t:my}]:[]).concat(TPL); }
 function openTpl(kind,ta){
-  const cats=allTpl();
-  let cat=(cats.find(c=>c.k.includes(kind))||cats[0]).c; let q='';
+  const mine=myTplOf(kind), cats=allTpl(); if(S.me) cats.unshift({c:'⭐ 自分の定型文',k:[],t:mine,mine:1});
+  let cat=mine.length?cats[0].c:(cats.find(c=>c.k.includes(kind))||cats[0]).c; let q='';
   const ov2=document.getElementById('ov2'), s2=document.getElementById('sheet2');
   const total=TPL.reduce((a,c)=>a+c.t.length,0);
   s2.innerHTML=`<h3>📋 テンプレート</h3><div class="who">タップすると文章に追加されます（続けて何個でも選べます）。全${total}文</div>
     <input class="tsearch" id="tq" placeholder="🔍 ことばで探す（例：入浴、ムセ、発赤）">
     <div class="tcats" id="tcats"></div><div class="tlist" id="tlist"></div>
     <div class="tprev" id="tprev"></div>
-    <div class="acts"><button class="btn primary" id="tclose">閉じる</button></div>`;
+    <div class="acts"><button class="btn" id="treg" style="background:#fff4d6;color:#8a5a00">⭐ 自分の定型文を登録</button><button class="btn primary" id="tclose">閉じる</button></div>`;
   ov2.classList.add('show');
+  document.getElementById('treg').onclick=()=>openMyTpl(kind,ta,()=>openTpl(kind,ta));
   const draw=()=>{
     document.getElementById('tcats').innerHTML=cats.map(c=>`<button class="${!q&&c.c===cat?'on':''}" data-c="${esc(c.c)}">${esc(c.c)}（${c.t.length}）</button>`).join('');
     const items = q ? cats.flatMap(c=>c.t.filter(t=>t.includes(q)).map(t=>({t,c:c.c}))) : cats.find(c=>c.c===cat).t.map(t=>({t}));
+    if(!q&&!items.length&&cats.find(c=>c.c===cat).mine){ document.getElementById('tlist').innerHTML='<div class="hint">まだ登録していません。下の「⭐ 自分の定型文を登録」から、毎回書く文を登録できます。</div>'; document.getElementById('tprev').textContent=ta.value||'（まだ何も入っていません）'; document.querySelectorAll('#tcats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;q='';document.getElementById('tq').value='';draw();}); return; }
     document.getElementById('tlist').innerHTML = items.length? items.map(it=>`<button data-t="${esc(it.t)}" class="${ta.value.includes(it.t)?'used':''}">${it.c?`<span class="cat">${esc(it.c)}</span>`:''}${esc(it.t)}</button>`).join('') : '<div class="hint">見つかりませんでした。</div>';
     document.getElementById('tprev').textContent=ta.value||'（まだ何も入っていません）';
     document.querySelectorAll('#tcats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;q='';document.getElementById('tq').value='';draw();});
@@ -2425,7 +2469,8 @@ function viewRenrakuEdit(uid){
     <div class="field" style="margin-top:0"><label>今日のご様子（ご家族へ）</label>
       <div class="hint" id="rauto" style="margin-bottom:6px"></div>
       <textarea id="rmsg" data-nl="1" style="min-height:170px">${esc(msgOf(uid))}</textarea>
-      <div class="rbtns"><button class="btn ghost" id="rdraft">✨ 記録から作り直す</button><button type="button" class="tplbtn" id="rtpl" style="margin-top:0">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" id="rmic">🎤 音声入力</button></div></div>
+      <div class="rbtns"><button class="btn ghost" id="rdraft">✨ 記録から作り直す</button><button type="button" class="tplbtn" id="rtpl" style="margin-top:0">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" id="rmic">🎤 音声入力</button><button type="button" class="tplbtn reg" id="rreg" style="margin-top:0">⭐ 自分の定型文を登録</button></div>
+      <div class="myhint">⭐ 毎回書く文は「自分の定型文を登録」で登録すると、「📋 テンプレートから選ぶ」の一番上（⭐ 自分の定型文）から1回で入れられます。</div></div>
     <div class="field"><label>写真</label>
       <label class="addph">📷 写真を撮る・選ぶ<input type="file" accept="image/*" multiple id="rph"></label>
       <div class="photos" id="rphotos"></div></div>
@@ -2480,6 +2525,7 @@ function bindRenraku(uid){
   drawNx();
   document.getElementById('rdraft').onclick=()=>{ if(!isAuto(getR(uid))&&!msg.dataset.sure){msg.dataset.sure=1;toast('もう一度押すと、今の文章を記録から作った文で置きかえます');return;} delete msg.dataset.sure; const r=get(); r.auto=true; r.msg=draftFor(uid); r.by=S.me; msg.value=r.msg; save(); prev(); drawAuto(); toast('記録から作り直しました'); };
   document.getElementById('rtpl').onclick=()=>openTpl('renraku',msg);
+  document.getElementById('rreg').onclick=()=>openMyTpl('renraku',msg);
   const mic=document.getElementById('rmic'); micStop(); mic.onclick=()=>micToggle(msg,mic);
   document.getElementById('rph').onchange=async e=>{
     const files=[...e.target.files]; e.target.value='';
