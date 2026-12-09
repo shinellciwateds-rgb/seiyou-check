@@ -19,7 +19,7 @@
   --accent:#3b7fb0; --accent-bg:#e1eef8; --accent-ink:#ffffff;
   --red:#d55a4a; --red-bg:#fde7e3; --amber:#c98a1d; --amber-bg:#fcf0d6; --ok:#3f9a74; --ok-bg:#e0f2e9;
   --gray-bg:#eef1f4; --shadow:0 2px 12px rgba(30,55,80,.08); --r:16px;
-  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e; --c-snack:#c4825a;
+  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e; --c-snack:#c4825a; --c-weight:#4f8f86;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -84,7 +84,7 @@ main{padding-top:16px}
 .chip.done{color:#fff}
 .chip.k-vital.done{background:var(--c-vital)} .chip.k-meal.done{background:var(--c-meal)} .chip.k-water.done{background:var(--c-water)}
 .chip.k-toilet.done{background:var(--c-toilet)} .chip.k-bath.done{background:var(--c-bath)} .chip.k-note.done{background:var(--c-note)}
-.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-groom.done{background:var(--c-groom)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)} .chip.k-snack.done{background:var(--c-snack)}
+.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-groom.done{background:var(--c-groom)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)} .chip.k-snack.done{background:var(--c-snack)} .chip.k-weight.done{background:var(--c-weight)}
 .ucard .last{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{background:var(--card);border-radius:var(--r);padding:40px 20px;text-align:center;color:var(--sub)}
 
@@ -104,7 +104,7 @@ main{padding-top:16px}
 .kbtn small{font-weight:600;font-size:12px;opacity:.9}
 .kbtn:active{filter:brightness(.92)}
 .k-vital.kbtn{background:var(--c-vital)} .k-meal.kbtn{background:var(--c-meal)} .k-water.kbtn{background:var(--c-water)} .k-toilet.kbtn{background:var(--c-toilet)}
-.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)} .k-snack.kbtn{background:var(--c-snack)}
+.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)} .k-snack.kbtn{background:var(--c-snack)} .k-weight.kbtn{background:var(--c-weight)}
 .feebar{background:var(--amber-bg);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;font-weight:700;font-size:15px}
 .sumrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 @media (max-width:620px){.sumrow{grid-template-columns:repeat(2,1fr)}}
@@ -122,7 +122,20 @@ main{padding-top:16px}
 .tl .by{width:90px;color:var(--sub);font-size:14px}
 .tag{display:inline-block;color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .tag.k-vital{background:var(--c-vital)} .tag.k-meal{background:var(--c-meal)} .tag.k-water{background:var(--c-water)} .tag.k-toilet{background:var(--c-toilet)}
-.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)} .tag.k-snack{background:var(--c-snack)}
+.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)} .tag.k-snack{background:var(--c-snack)} .tag.k-weight{background:var(--c-weight)}
+/* 体重 */
+.wd{display:inline-block;font-weight:800;font-size:17px;white-space:nowrap;padding:2px 10px;border-radius:999px;background:var(--gray-bg)}
+.wd.up{color:#c0392b;background:#fdecea}.wd.down{color:#1f6fb2;background:#e8f1fb}.wd.same{color:#3b4a62}
+.wd.big{outline:2px solid currentColor}
+.wprev{font-size:14px;color:#3b4a62;white-space:nowrap}
+.btable input.num.kg{width:110px}
+.wmonths{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+.wmonths button{min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;font-weight:700;color:var(--ink,#1d2b45);position:relative}
+.wmonths button.on{background:var(--c-weight);border-color:var(--c-weight);color:#fff}
+.wmonths button small{display:block;font-size:11px;font-weight:600;opacity:.8}
+.wmonth-tbl td.mv{white-space:nowrap}.wmonth-tbl td.mv b{font-size:17px}.wmonth-tbl td.mv .d{font-size:12px;color:#5b6b82;margin-right:4px}
+.wmonth-tbl tr.edit{cursor:pointer}
+.wmode{display:flex;gap:8px;flex-wrap:wrap}
 .bad{color:var(--red);font-weight:800}
 
 /* bulk */
@@ -482,6 +495,7 @@ const KINDS = {
   vital:{n:'バイタル',i:'🌡',short:'バイタル'},
   meal:{n:'食事',i:'🍚',short:'食事'},
   snack:{n:'おやつ',i:'🍪',short:'おやつ'},
+  weight:{n:'体重',i:'⚖️',short:'体重'},
   water:{n:'水分',i:'🥤',short:'水分'},
   toilet:{n:'排泄',i:'🚻',short:'排泄'},
   bath:{n:'入浴',i:'🛁',short:'入浴'},
@@ -507,7 +521,29 @@ function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
 function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
   for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); for(let i=0;i<cnt(x.cover);i++) f.push(SUPPLIES.cover); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
 function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
-const KORDER = ['pick','vital','meal','snack','water','toilet','bath','med','care','groom','nap','train','rec','note'];
+const KORDER = ['pick','vital','weight','meal','snack','water','toilet','bath','med','care','groom','nap','train','rec','note'];
+/* ===== 体重（月に1回くらい測る） =====
+   前月比は「その月より前で、いちばん新しい体重」と比べる（先月が無ければ、その前の月と比べて「◯月比」と出す） */
+const wSort=(a,b)=>(a.d+a.time).localeCompare(b.d+b.time);
+function wList(uid){ return S.entries.filter(e=>e.kind==='weight'&&e.uid===uid&&+e.data.kg>0).sort(wSort); }
+function weightIn(uid,ym){ return wList(uid).filter(e=>e.d.slice(0,7)===ym).pop(); }
+function weightBefore(uid,ym){ return wList(uid).filter(e=>e.d.slice(0,7)<ym).pop(); }
+function kgFmt(v){ const n=Math.round(+v*100)/100; return String(n); }
+function wDiffHtml(kg,prev,ym){
+  if(!(+kg>0)) return '';
+  if(!prev) return '<span class="hint">比べる前回なし</span>';
+  const df=Math.round((+kg - +prev.data.kg)*100)/100, pm=prev.d.slice(0,7), lab=pm===ymAdd(ym,-1)?'前月比':(+pm.slice(5,7))+'月比';
+  const cls=df>0?'up':df<0?'down':'same', sg=df>0?'＋':df<0?'−':'±';
+  return `<span class="wd ${cls} ${Math.abs(df)>=2?'big':''}" title="${lab}">${sg}${kgFmt(Math.abs(df))} kg</span> <span class="hint" style="font-size:12px">${lab}</span>`;
+}
+function wPrevText(prev){ return prev?`${+prev.d.slice(5,7)}/${+prev.d.slice(8,10)}　${kgFmt(prev.data.kg)} kg`:'—'; }
+function weightErr(v){ v=String(v??'').trim(); if(!v) return ''; const n=+v; if(!isFinite(n)) return '体重は数字で入れてください（例 52.3）'; if(n<20||n>150) return `体重 ${v} kg は多すぎ・少なすぎです。もう一度確かめてください`; return ''; }
+// 前の月の体重も読み込む（比べるため）。読み終わったら画面を描き直す
+const wLoaded=new Set(), wLoading=new Set();
+function needWeightMonths(ym,n){ if(!S.remote) return true; const want=[]; for(let i=0;i<n;i++){ const m=ymAdd(ym,-i); if(!wLoaded.has(m)) want.push(m); }
+  if(!want.length) return true;
+  want.forEach(m=>{ if(wLoading.has(m)) return; wLoading.add(m); ensureMonth(m).then(()=>wLoaded.add(m)).catch(()=>toast('前の月の体重を読み込めませんでした')).finally(()=>{ wLoading.delete(m); if(!wLoading.size&&tab==='bulk') render(); }); });
+  return false; }
 /* レクの項目（月間カレンダーから読み込んだレクは recTpl に貯まり、ここに足されて出ます） */
 const REC_ITEMS = ['集団体操','口腔体操','脳トレ','カラオケ','歌の会','風船バレー','ボーリング','輪投げ','玉入れ','的当て','ビンゴ','クイズ','しりとり','トランプ','オセロ','将棋','麻雀','塗り絵','ちぎり絵','貼り絵','書道','折り紙','手工芸','季節の壁飾り作り','おやつ作り','調理レク','園芸','散歩','外出レク','映画鑑賞','音楽療法','誕生日会','季節行事'];
 const REC_JOIN = ['参加','一部参加','見学','不参加'];
@@ -783,6 +819,7 @@ function describe(e){
       return p.join('　')+(x.memo?'<br>'+esc(x.memo):'');
     }
     case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.soup?`　汁物 ${esc(x.soup)}割`:'')+(x.memo?'　'+esc(x.memo):'');
+    case 'weight': { const pv=weightBefore(e.uid,e.d.slice(0,7)); return `<b>${esc(kgFmt(x.kg))} kg</b>`+(pv?`（${pv.d.slice(0,7)===ymAdd(e.d.slice(0,7),-1)?'前月比':(+pv.d.slice(5,7))+'月比'} ${(d=>(d>0?'＋':d<0?'−':'±')+kgFmt(Math.abs(d)))(Math.round((+x.kg - +pv.data.kg)*100)/100)} kg）`:'')+(x.memo?'　'+esc(x.memo):''); }
     case 'snack': return [x.what,x.amt&&x.amt+'割'].filter(Boolean).map(esc).join('　')+(x.memo?'　'+esc(x.memo):'');
     case 'water': return `${esc(x.what||'水分')}${+x.cups>1?` ${esc(x.cups)}杯`:''} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
@@ -854,7 +891,7 @@ function statusChips(uid){
   const c=(k,label,on)=>`<span class="chip k-${k} ${on?'done':''}">${label}</span>`;
   const pk=es.filter(e=>e.kind==='pick'); const pin=pk.find(e=>e.data.dir==='お迎え'), pout=pk.find(e=>e.data.dir==='お送り');
   const fee=feesOf(uid).reduce((a,x)=>a+x.yen,0);
-  return (fee?`<span class="chip k-water done" style="background:var(--amber)">諸費用 ${fee}円</span>`:'')+c('pick',pout?`送迎 ${pin?pin.time+'〜':''}${pout.time}`:pin?`お迎え ${pin.time}`:'送迎',pk.length>0)+c('vital','バイタル',has('vital'))+c('meal',meal?`食事 ${meal.data.main||'-'}/${meal.data.side||'-'}${meal.data.soup?'/'+meal.data.soup:''}`:'食事',!!meal)+(has('snack')?c('snack','おやつ',true):'')+c('water',ml?`水分 ${ml}ml`:'水分',ml>0)+c('toilet',tc?`排泄 ${tc}回`:'排泄',tc>0)+(bath||!bathPlanned(uid)?c('bath',bath?`入浴 ${bath.data.how}`:'入浴',!!bath):'<span class="chip plan">🛁 入浴予定</span>')+c('med','服薬',has('med'))+c('rec','レク',has('rec'))+c('note','様子',has('note'));
+  return (fee?`<span class="chip k-water done" style="background:var(--amber)">諸費用 ${fee}円</span>`:'')+c('pick',pout?`送迎 ${pin?pin.time+'〜':''}${pout.time}`:pin?`お迎え ${pin.time}`:'送迎',pk.length>0)+c('vital','バイタル',has('vital'))+c('meal',meal?`食事 ${meal.data.main||'-'}/${meal.data.side||'-'}${meal.data.soup?'/'+meal.data.soup:''}`:'食事',!!meal)+(has('snack')?c('snack','おやつ',true):'')+(has('weight')?c('weight',`体重 ${kgFmt(es.filter(e=>e.kind==='weight').pop().data.kg)}kg`,true):'')+c('water',ml?`水分 ${ml}ml`:'水分',ml>0)+c('toilet',tc?`排泄 ${tc}回`:'排泄',tc>0)+(bath||!bathPlanned(uid)?c('bath',bath?`入浴 ${bath.data.how}`:'入浴',!!bath):'<span class="chip plan">🛁 入浴予定</span>')+c('med','服薬',has('med'))+c('rec','レク',has('rec'))+c('note','様子',has('note'));
 }
 function vitalAlert(uid){
   const v=entriesOf(uid).filter(e=>e.kind==='vital').pop(); if(!v) return '';
@@ -944,7 +981,7 @@ const PICK_IN=[['',['09:00','09:30','10:30']]], PICK_OUT=[['',['16:00']],['午�
 let bulkDrink='お茶';
 function viewBulk(){
   const ids=todayIds();
-  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['bath','入浴'],['rec','レク']];
+  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['bath','入浴'],['rec','レク'],['weight','体重']];
   let h=banner()+`<div class="bar"><div class="seg">${segs.map(([k,n])=>`<button data-act="bk" data-kind="${k}" class="${bulkKind===k?'on':''}">${KINDS[k].i} ${n}</button>`).join('')}</div>
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
@@ -953,6 +990,7 @@ function viewBulk(){
     h+=`<div class="wpick"><div class="wgrp free"><div class="wcap">🍵 無料の飲み物</div><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini wfree ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>
       <div class="wgrp paid"><div class="wcap">💴 有料の飲み物 <small>（諸費用に入ります・1回押すと1杯）</small></div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini wpaid ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>
       <div class="wnow ${py?'paid':'free'}">いま選んでいる飲み物：<b>${esc(bulkDrink)}</b>${py?`<span class="yen">有料 ${py}円</span>`:'<span class="yen">無料</span>'}　→ 下の「＋100」などを押すと記録されます</div></div>`; }
+  if(bulkKind==='weight') return h+viewWeight(ids);
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
@@ -1010,6 +1048,46 @@ function viewBulk(){
   return h;
 }
 
+/* 一括入力：体重（その日の利用者にまとめて入れる／月ごとに一覧で見る） */
+let wView='day', wYm='';
+function viewWeight(ids){
+  const ym=dayStr().slice(0,7);
+  let h=`<div class="daybox"><div class="wmode"><button class="btn ${wView==='day'?'primary':'ghost'}" data-act="wv" data-v="day">✏️ ${cur.getMonth()+1}月${cur.getDate()}日の体重を入れる</button><button class="btn ${wView==='month'?'primary':'ghost'}" data-act="wv" data-v="month">📅 月ごとの体重を見る</button></div></div>`;
+  if(wView==='month') return h+viewWeightMonth();
+  const ready=needWeightMonths(ym,4);
+  if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「本日の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
+  h+=`<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th><th>今日の体重（kg）</th><th>前回</th><th>前回との差（自動）</th><th></th></tr></thead><tbody>`;
+  ids.forEach(id=>{
+    const u=userById(id), es=entriesOf(id), e=es.filter(x=>x.kind==='weight').pop(), x=e?e.data:{};
+    const pv=weightBefore(id,ym), other=wList(id).filter(w=>w.d.slice(0,7)===ym&&w.d!==dayStr()).pop();
+    h+=`<tr data-uid="${id}"><td class="nm">${esc(dn(u.n))}</td>
+      <td><input class="num kg" inputmode="decimal" data-bwt="1" value="${esc(x.kg||'')}" placeholder="例 52.3">${other&&!e?`<div class="hint" style="font-size:12px;margin-top:2px">今月は ${+other.d.slice(5,7)}/${+other.d.slice(8,10)} に測定済み（${esc(kgFmt(other.data.kg))} kg）</div>`:''}</td>
+      <td class="wprev">${ready?esc(wPrevText(pv)):'<span class="hint">読み込み中…</span>'}</td>
+      <td class="wdc">${ready?wDiffHtml(x.kg,pv,ym):''}</td>
+      <td class="saved">${e?`✓ ${e.time}<br><button class="mini" data-act="bwtx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td></tr>`;
+  });
+  h+='</tbody></table></div>';
+  h+=`<div class="hint" style="margin-top:8px">体重を入れると自動で保存され、前回（先月）の体重との差が「＋0.5 kg」「−1.2 kg」のように出ます。赤＝増えた、青＝減った。2kg以上の変化は枠で囲みます。先月測っていない人は、その前の月と比べます（「10月比」など）。</div>`;
+  return h;
+}
+function viewWeightMonth(){
+  if(!wYm) wYm=dayStr().slice(0,7);
+  const ym=wYm, y=+ym.slice(0,4), ready=needWeightMonths(ym,4), m1=ymAdd(ym,-1), m2=ymAdd(ym,-2);
+  const mlab=m=>(+m.slice(5,7))+'月';
+  let h=`<div class="panel" style="margin-bottom:10px"><div style="display:flex;align-items:center;gap:10px"><button class="btn ghost" data-act="wy" data-v="-1">‹ ${y-1}年</button><b style="flex:1;text-align:center;font-size:19px">${y}年　<span class="hint">見たい月を押してください</span></b><button class="btn ghost" data-act="wy" data-v="1">${y+1}年 ›</button></div>
+    <div class="wmonths">${Array.from({length:12},(_,i)=>{ const m=y+'-'+String(i+1).padStart(2,'0'); const n=(!S.remote||wLoaded.has(m))?S.users.filter(u=>weightIn(u.id,m)).length:null;
+      return `<button data-act="wm" data-v="${m}" class="${m===ym?'on':''}">${i+1}月${n?`<small>${n}名</small>`:''}</button>`; }).join('')}</div></div>`;
+  if(!ready) return h+'<div class="empty">読み込んでいます…</div>';
+  const rows=S.users.map(u=>({u,a:weightIn(u.id,m2),b:weightIn(u.id,m1),c:weightIn(u.id,ym)}));
+  const done=rows.filter(r=>r.c).length;
+  const cell=e=>e?`<td class="mv"><span class="d">${+e.d.slice(5,7)}/${+e.d.slice(8,10)}</span><b>${esc(kgFmt(e.data.kg))}</b> kg</td>`:'<td class="mv hint">—</td>';
+  h+=`<div class="bar"><h2>${y}年${+ym.slice(5,7)}月の体重</h2><span class="count">測定 ${done} / ${S.users.length}名</span></div>
+    <div class="scrollx"><table class="btable wmonth-tbl"><thead><tr><th>利用者</th><th>${mlab(m2)}</th><th>${mlab(m1)}</th><th>${mlab(ym)}</th><th>前月比（自動）</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr${r.c?` class="edit" data-act="edit" data-eid="${r.c.id}"`:''}><td class="nm">${esc(dn(r.u.n))}</td>${cell(r.a)}${cell(r.b)}${cell(r.c)}<td>${r.c?wDiffHtml(r.c.data.kg,weightBefore(r.u.id,ym),ym):'<span class="hint">未測定</span>'}</td></tr>`).join('')+
+    '</tbody></table></div><div class="hint" style="margin-top:8px">その月に2回以上測ったときは、最後の体重を出します。数字を直すときは、その人の行を押してください。</div>';
+  return h;
+}
+
 /* 経過記録（介護経過表のような一覧） */
 function viewReport(){
   const ids=todayIds();
@@ -1055,6 +1133,10 @@ function bindMain(){
       else if(a==='rback'){ personId=null; render(); }
       else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
       else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
+      else if(a==='wv'){ wView=el.dataset.v; render(); }
+      else if(a==='wm'){ wYm=el.dataset.v; render(); }
+      else if(a==='wy'){ const y=+(wYm||dayStr()).slice(0,4)+ +el.dataset.v; wYm=y+(wYm||dayStr()).slice(4,7); render(); }
+      else if(a==='bwtx'){ needStaff(()=>{ const uid=el.closest('tr').dataset.uid, d=dayStr(); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='weight')); save(); render(); toast(`取り消しました：${dn(userById(uid).n)} 様の体重`); }); }
       else if(a==='cal'){ openCal(el.dataset.type); }
       else if(a==='tlEdit'){ editToday(el.dataset.type); }
       else if(a==='uopen'){ openUserEdit(el.dataset.id); }
@@ -1076,6 +1158,16 @@ function bindMain(){
     S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=v; }); save(); render(); toast(v?`今日のレク：${v}`:'今日のレクを消しました'); };
   const uqi=document.getElementById('uq'); if(uqi) uqi.oninput=()=>{ uq=uqi.value; document.getElementById('ulist').innerHTML=userRows(); document.querySelectorAll('#ulist [data-act]').forEach(r=>r.onclick=()=>openUserEdit(r.dataset.id)); };
   const up=document.getElementById('uPdf'); if(up) up.onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) importUsersFile(f); };
+  document.querySelectorAll('#main input[data-bwt]').forEach(inp=>{
+    inp.onchange=()=>{ const v=inp.value.trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)), uid=inp.closest('tr').dataset.uid, er=weightErr(v);
+      if(er){ inp.classList.add('bad'); errAlert([dn(userById(uid).n)+' 様の'+er]); inp.focus(); inp.select&&inp.select(); return; }
+      inp.classList.remove('bad');
+      needStaff(()=>{ const d=dayStr();
+        if(!v){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='weight')); save(); render(); return; }
+        const e=upsertFirst(uid,'weight',{kg:kgFmt(v)}); const pv=weightBefore(uid,d.slice(0,7)); toast(`${dn(userById(uid).n)} 様 体重 ${kgFmt(v)} kg`);
+        const tr=inp.closest('tr'); tr.querySelector('.wdc').innerHTML=wDiffHtml(v,pv,d.slice(0,7)); tr.querySelector('.saved').innerHTML=`✓ ${e.time}`; });
+    };
+  });
   document.querySelectorAll('#main input[data-bv]').forEach(inp=>{
     inp.onchange=()=>bulkVital(inp);
     inp.oninput=()=>inp.classList.toggle('bad',isBad(inp.dataset.bv,inp.value));
@@ -1169,6 +1261,12 @@ function openSheet(uid,kind,entry){
       <div class="field"><label>副食（割）</label>${opts('side',w,x.side)}</div>
       <div class="field"><label>汁物（割）</label>${opts('soup',w,x.soup)}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('meal','memo')}</div>`;
+  }
+  if(kind==='weight'){
+    const pv=weightBefore(uid,dayStr().slice(0,7));
+    body=`<div class="vgrid" style="grid-template-columns:1fr"><div class="vbox"><label>体重</label><input inputmode="decimal" data-f="kg" value="${esc(x.kg||'')}" placeholder="例 52.3"><div class="u">kg</div></div></div>
+      <div class="hint" style="margin-top:6px">前回：${esc(wPrevText(pv))}　（一括入力の「⚖️ 体重」なら、まとめて入れられて前月との差も出ます）</div>
+      <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px" placeholder="例：服を着たまま、車いすごと測定 など">${esc(x.memo||'')}</textarea></div>`;
   }
   if(kind==='snack'){
     const w=['10','9','8','7','6','5','4','3','2','1','0'];
@@ -1299,6 +1397,7 @@ function openSheet(uid,kind,entry){
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
     if(kind==='snack'&&!data.amt&&!data.what){toast('内容か摂取量を入れてください');return;}
+    if(kind==='weight'){ if(!data.kg){toast('体重を入れてください');return;} const er=weightErr(data.kg); if(er){ errAlert([er]); return; } data.kg=kgFmt(data.kg); }
     if(kind==='rec'){ if(!data.what&&!data.memo){toast('レクの内容を入れてください');return;} if(data.what&&addRecTpl([data.what])) {} }
     if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool;
       if(data.type==='有料品のみ'){ if(!f.length){ toast('有料品（パット・リハパンなど）を選んでください'); return; } delete data.where; delete data.amt; } }
