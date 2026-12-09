@@ -155,7 +155,7 @@ function kirokuDays_(from, to){
       try { out.push({t: r[1], k: r[0].slice(2), d: r[2], v: JSON.parse(r[3])}); } catch (e) {}
     });
   });
-  return {status:'ok', rows: out, abs: abs};
+  return {status:'ok', rows: out, abs: abs.filter(function(a){ return a.k !== 'add'; }), add: abs.filter(function(a){ return a.k === 'add'; })};
 }
 
 /* ===== 申し送りボードの「お休み・キャンセル」を介護記録に反映 =====
@@ -167,10 +167,69 @@ var KIROKU_ABS_RE = /休み|お休|欠席|キャンセル|入院|中止|来ら�
 // 区分が「欠席・変更」以外（その他など）でも、はっきりお休みと分かる文は対象にする（入浴・昼寝の「お休み」は除く）
 var KIROKU_ABS_STRONG = /お?休み(です|になります|になる|の連絡|します|させ|とのこと|との連絡)|欠席|キャンセル|入院|来られない|来所なし|利用なし/;
 var KIROKU_ABS_NOT = /入浴|風呂|シャワー|清拭|午睡|昼寝|休憩|休まれ|休んで|休息|ベッド|横にな|食後|少し|しばらく|ソファ/;
+var KIROKU_ADD_RE = /追加|振替|振り替え/;
 function kirokuIsAbs_(cat, text){
   cat = String(cat); text = String(text);
   if (cat === '欠席・変更') return KIROKU_ABS_RE.test(text);
   return KIROKU_ABS_STRONG.test(text) && !KIROKU_ABS_NOT.test(text);
+}
+function kirokuYmd_(dt){ return Utilities.formatDate(dt, 'Asia/Tokyo', 'yyyy-MM-dd'); }
+function kirokuAddDays_(ymd, n){ var p = ymd.split('-'); return kirokuYmd_(new Date(+p[0], +p[1] - 1, +p[2] + n, 12)); }
+// 月・日 → 日付（登録日の近く。過ぎた日付なら来年／来月）
+function kirokuMd_(ref, m, d){
+  var y = +ref.slice(0, 4), s = function(yy){ return yy + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); };
+  if (m < 1 || m > 12 || d < 1 || d > 31) return '';
+  return s(y) < kirokuAddDays_(ref, -60) ? s(y + 1) : s(y);
+}
+function kirokuDayOnly_(ref, d){
+  var y = +ref.slice(0, 4), m = +ref.slice(5, 7);
+  if (d < 1 || d > 31) return '';
+  if (d < +ref.slice(8, 10) - 3) { if (++m > 12) { m = 1; y++; } }
+  return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+}
+// 申し送り1件 → [{d: 日付, k: 'abs'(お休み) | 'add'(追加・振替)}]
+// 文の中の日付（本日・明日・12/14・25日・12/14〜22日）を読み、文の内容でお休みか追加かを決める
+function kirokuMoushiDays_(cat, text, base, reg){
+  text = String(text || '').replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/／/g, '/');
+  var absOk = kirokuIsAbs_(cat, text), out = {}, put = function(d, k){ if (d) out[d + '|' + k] = {d: d, k: k}; };
+  var sens = text.split(/[。\n！!]+/), anyTok = /本日|今日|明日|\d{1,2}\s*([\/月]\s*\d{1,2}|日)|\d{1,2}(?=\s*(が|は)\s*(お?休|欠席|キャンセル))/.test(text);
+  sens.forEach(function(sen){
+    if (!sen.trim()) return;
+    var isAbs = absOk && KIROKU_ABS_RE.test(sen) && !(cat !== '欠席・変更' && KIROKU_ABS_NOT.test(sen));
+    var isAdd = KIROKU_ADD_RE.test(sen) || /に(利用)?変更/.test(sen);
+    if (/ても|場合|ないように|受け付け|かもしれ|予定は未定/.test(sen)) return;   // 「休みの連絡があっても〜」など、決まったことではない文
+    if (!isAbs && !isAdd) return;
+    var toks = [], re = /(本日|今日)|(明後日)|(明日)|(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*日?|(\d{1,2})\s*日|(\d{1,2})(?=\s*(?:が|は)\s*(?:お?休|欠席|キャンセル))/g, mt;
+    while ((mt = re.exec(sen))) {
+      var d = mt[1] ? base : mt[2] ? kirokuAddDays_(reg, 2) : mt[3] ? kirokuAddDays_(reg, 1)
+        : mt[4] ? kirokuMd_(reg, +mt[4], +mt[5]) : kirokuDayOnly_(reg, +(mt[6] || mt[7]));
+      toks.push({d: d, s: mt.index, e: mt.index + mt[0].length});
+    }
+    // 「12/14〜22日」は間の日もすべて
+    for (var i = 0; i + 1 < toks.length; i++) {
+      var mid = sen.slice(toks[i].e, toks[i + 1].s);
+      if (/^\s*(\([^)]*\)|（[^）]*）)?\s*[〜~～\-ー]\s*$/.test(mid) && toks[i].d && toks[i + 1].d > toks[i].d) {
+        var x = toks[i].d, n = 0; toks[i].range = [];
+        while ((x = kirokuAddDays_(x, 1)) < toks[i + 1].d && n++ < 31) toks[i].range.push(x);
+      }
+    }
+    if (!toks.length) {   // 日付が書いていない文は、文全体にも日付がないときだけ「対象日」のこととする
+      if (anyTok) return;
+      if (isAbs && !isAdd && /休み|お休|欠席|キャンセル|中止|来られない|来所なし|利用なし|入院(の|す|し|に|と|中|予定)/.test(sen)) put(base, 'abs');
+      else if (isAdd && !isAbs && /追加/.test(sen) && !/毎週|毎月|より|から|以降/.test(text)) put(base, 'add');   // 「1月より毎週」などは予定表で
+      return;
+    }
+    toks.forEach(function(t){
+      var after = sen.slice(t.e, t.e + 8), k;
+      if (/^\s*(\([^)]*\)|（[^）]*）)?\s*(の\s*(ご)?利用)?\s*を/.test(after)) k = 'abs';                         // 26日を25日に変更 → 26日はお休み
+      else if (/^\s*(\([^)]*\)|（[^）]*）)?\s*の\s*振/.test(after)) k = 'abs';                // 18日の振替として → 18日はお休み
+      else if (isAdd && (/^\s*(\([^)]*\)|（[^）]*）)?\s*に(利用)?変更/.test(after) || /振替|振り替え/.test(sen.slice(0, t.s)) || /追加/.test(sen))) k = 'add';
+      else if (isAbs) k = 'abs';
+      if (!k) return;
+      put(t.d, k); (t.range || []).forEach(function(x){ put(x, k); });
+    });
+  });
+  return Object.keys(out).map(function(k){ return out[k]; });
 }
 function kirokuAbsence_(from, to){
   var id = PropertiesService.getScriptProperties().getProperty('MOUSHI_SS_ID');
@@ -179,23 +238,24 @@ function kirokuAbsence_(from, to){
   if (hit) return JSON.parse(hit);
   var sh = SpreadsheetApp.openById(id).getSheetByName('申し送り');
   if (!sh) return [];   // シートが読めないときは何も変えない（全員を戻してしまわないように）
-  var tz = 'Asia/Tokyo', today = kirokuToday_(), items = [], alive = {};
+  var tz = 'Asia/Tokyo', today = kirokuToday_(), all = [], alive = {};
   if (sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function(r){
-    var d = r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'yyyy-MM-dd') : String(r[2]).trim();
-    if (!r[0] || !r[3]) return;
-    if (String(r[3]).trim() === '全体' || !kirokuIsAbs_(r[4], r[5])) return;
+    if (!r[0] || !r[3] || String(r[3]).trim() === '全体') return;
+    var reg = r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]).trim().slice(0, 10).replace(/\//g, '-').replace(/-(\d)(?=-|$)/g, '-0$1');
+    var base = r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'yyyy-MM-dd') : String(r[2]).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(reg)) reg = /^\d{4}-\d{2}-\d{2}$/.test(base) ? base : today;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) base = reg;
+    var days = kirokuMoushiDays_(r[4], r[5], base, reg);
+    if (!days.length) return;
     alive[String(r[0])] = 1;
-    if (d < from || d > to) return;
-    items.push({id: String(r[0]), d: d, name: String(r[3]).trim(), text: String(r[5]).trim()});
+    days.forEach(function(x){ all.push({id: String(r[0]), d: x.d, k: x.k, name: String(r[3]).trim(), text: String(r[5]).trim()}); });
   });
-  var users = {};
-  if (items.length) {
-    kirokuConfig_().users.forEach(function(u){ users[kirokuKey_(u.n)] = u.id; });
-    items.forEach(function(it){ it.uid = users[kirokuKey_(it.name)] || ''; });
-    var cx = kirokuAbsCx_();   // 記録アプリの「取り消し」で戻した人・日は、お休みにしない
-    items = items.filter(function(it){ return !cx[it.uid + '|' + it.d]; });
-  }
-  kirokuApplyAbsence_(items.filter(function(it){ return it.uid && it.d >= today; }), alive, today);
+  var users = {}, cx = kirokuAbsCx_();
+  if (all.length) kirokuConfig_().users.forEach(function(u){ users[kirokuKey_(u.n)] = u.id; });
+  all.forEach(function(it){ it.uid = users[kirokuKey_(it.name)] || ''; });
+  all = all.filter(function(it){ return !(it.k === 'abs' && cx[it.uid + '|' + it.d]); });   // 記録アプリの「取り消し」で戻した人・日はお休みにしない
+  kirokuApplyAbsence_(all.filter(function(it){ return it.uid && it.d >= today && it.d >= from && it.d <= to; }), alive, today);
+  var items = all.filter(function(it){ return it.d >= from && it.d <= to; });
   cache.put(ck, JSON.stringify(items), 20);
   return items;
 }
@@ -226,29 +286,31 @@ function kirokuAttEdit_(d, uid, add){
   sh.getRange(row, 1, 1, 5).setValues([['a:' + d, 'a', d, JSON.stringify(nx), Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss')]]);
   return true;
 }
-// KIROKU_ABS_DONE = {'申し送りID|利用者ID': {d: 日付, rm: 外したか}}
+// KIROKU_ABS_DONE = {'申し送りID|利用者ID|日付|abs/add': {d: 日付, rm: 実際に変えたか, k: 'abs'/'add'}}（古い形 '申し送りID|利用者ID' も読む）
 function kirokuApplyAbsence_(items, alive, today){
   var props = PropertiesService.getScriptProperties(), done = {};
-  try { var o = JSON.parse(props.getProperty('KIROKU_ABS_DONE') || '{}'); if (!Array.isArray(o)) done = o; else o.forEach(function(k){ done[k] = {d: '', rm: false}; }); } catch (e) {}
-  var todo = items.filter(function(it){ return !done[it.id + '|' + it.uid]; });
+  try { var o = JSON.parse(props.getProperty('KIROKU_ABS_DONE') || '{}'); if (!Array.isArray(o)) done = o; } catch (e) {}
+  var keyOf = function(it){ return it.id + '|' + it.uid + '|' + it.d + '|' + it.k; };
+  var isDone = function(it){ var old = done[it.id + '|' + it.uid]; return !!done[keyOf(it)] || !!(old && old.d === it.d && it.k === 'abs'); };
+  var todo = items.filter(function(it){ return !isDone(it); });
   var gone = Object.keys(done).filter(function(k){ return !alive[k.split('|')[0]]; });
   if (!todo.length && !gone.length) return;
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     todo.forEach(function(it){
-      var r = kirokuAttEdit_(it.d, it.uid, false);
-      if (r !== null) done[it.id + '|' + it.uid] = {d: it.d, rm: r};
+      var r = kirokuAttEdit_(it.d, it.uid, it.k === 'add');
+      if (r !== null) done[keyOf(it)] = {d: it.d, rm: r, k: it.k};
     });
     gone.forEach(function(k){
-      var x = done[k];
-      var uid = k.split('|')[1];
-      var other = items.filter(function(it){ return x && it.uid === uid && it.d === x.d && done[it.id + '|' + uid]; })[0];   // 同じ日のお休みの申し送りがまだ別にある
-      if (other) { if (x.rm) done[other.id + '|' + uid].rm = true; }   // 戻すのは、残りの申し送りも消えたとき
-      else if (x && x.rm && x.d && x.d >= today) kirokuAttEdit_(x.d, uid, true);   // 申し送りを消した → 利用者に戻す
+      var x = done[k] || {}, uid = k.split('|')[1], kind = x.k || 'abs';
+      // 同じ人・同じ日・同じ種類の申し送りがまだ別にあれば、そちらに引き継ぐ
+      var other = items.filter(function(it){ return it.uid === uid && it.d === x.d && it.k === kind && done[keyOf(it)]; })[0];
+      if (other) { if (x.rm) done[keyOf(other)].rm = true; }
+      else if (x.rm && x.d && x.d >= today) kirokuAttEdit_(x.d, uid, kind !== 'add');   // 申し送りを消した → 元に戻す
       delete done[k];
     });
     var keys = Object.keys(done), keep = {};
-    keys.slice(-400).forEach(function(k){ keep[k] = done[k]; });
+    keys.slice(-600).forEach(function(k){ keep[k] = done[k]; });
     props.setProperty('KIROKU_ABS_DONE', JSON.stringify(keep));
   } finally { lock.releaseLock(); }
 }
