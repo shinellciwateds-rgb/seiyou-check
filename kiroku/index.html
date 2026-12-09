@@ -146,6 +146,21 @@ main{padding-top:16px}
 .wd{display:inline-block;font-weight:800;font-size:17px;white-space:nowrap;padding:2px 10px;border-radius:999px;background:var(--gray-bg)}
 .wd.up{color:#c0392b;background:#fdecea}.wd.down{color:#1f6fb2;background:#e8f1fb}.wd.same{color:#3b4a62}
 .wd.big{outline:2px solid currentColor}
+.wd.alarm{color:#fff;background:#d62828;font-size:20px;padding:4px 14px;animation:wpulse 1.1s ease-in-out infinite;box-shadow:0 0 0 3px #ffd6d6}
+@keyframes wpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.walarm-msg{color:#b3121f;font-weight:800;font-size:13px;line-height:1.4;margin-top:4px}
+tr.walarm>td{background:#ffe3e3!important;border-top:2px solid #d62828;border-bottom:2px solid #d62828}
+tr.walarm>td.nm{color:#b3121f;font-weight:800}
+.walarm-bar{background:#d62828;color:#fff;border-radius:14px;padding:12px 16px;margin:0 0 10px;font-weight:800;font-size:18px;box-shadow:0 4px 14px rgba(214,40,40,.35)}
+.walarm-bar div{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.walarm-bar span{background:#fff;color:#b3121f;border-radius:999px;padding:3px 12px;font-size:16px}
+.walarm-bar small{font-weight:600;font-size:14px}
+#wAlarm{position:fixed;inset:0;z-index:130;background:rgba(80,0,0,.55);display:none;align-items:center;justify-content:center}
+#wAlarm.show{display:flex}
+#wAlarm .wa-box{background:#fff;border:6px solid #d62828;border-radius:22px;padding:22px 26px;max-width:min(92vw,460px);text-align:center;animation:shake .4s}
+#wAlarm .wa-ic{font-size:54px;color:#d62828;line-height:1}#wAlarm .wa-t{font-size:24px;font-weight:900;color:#d62828;margin:4px 0 8px}
+#wAlarm .wa-n{font-size:22px;font-weight:800}#wAlarm .wa-k{font-size:20px;margin:6px 0}#wAlarm .wa-k b{color:#d62828;font-size:26px}
+#wAlarm .wa-m{font-size:16px;line-height:1.7;text-align:left;background:#fff3f3;border-radius:12px;padding:10px 14px;margin:10px 0 14px}
+#wAlarm .wa-ok{width:100%;min-height:52px;font-size:19px}
 .wprev{font-size:14px;color:#3b4a62;white-space:nowrap}
 .btable input.num.kg{width:110px}
 .wmonths{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
@@ -563,8 +578,20 @@ function wDiffHtml(kg,prev,ym){
   if(!prev) return '<span class="hint">比べる前回なし</span>';
   const df=Math.round((+kg - +prev.data.kg)*100)/100, pm=prev.d.slice(0,7), lab=pm===ymAdd(ym,-1)?'前月比':(+pm.slice(5,7))+'月比';
   const cls=df>0?'up':df<0?'down':'same', sg=df>0?'＋':df<0?'−':'±';
+  if(Math.abs(df)>=W_ALARM) return `<span class="wd alarm" title="${lab}">⚠ ${sg}${kgFmt(Math.abs(df))} kg</span><div class="walarm-msg">${lab}で${W_ALARM}kg以上${df>0?'増えて':'減って'}います！<br>測り直して、看護師・管理者に報告</div>`;
   return `<span class="wd ${cls} ${Math.abs(df)>=2?'big':''}" title="${lab}">${sg}${kgFmt(Math.abs(df))} kg</span> <span class="hint" style="font-size:12px">${lab}</span>`;
 }
+const W_ALARM=3; // 前回より3kg以上の増減は大きく警告
+function wDiffOf(kg,prev){ return (+kg>0&&prev)?Math.round((+kg - +prev.data.kg)*100)/100:0; }
+function isWAlarm(kg,prev){ return Math.abs(wDiffOf(kg,prev))>=W_ALARM; }
+function weightAlarm(name,kg,prev){ const df=wDiffOf(kg,prev); let el=document.getElementById('wAlarm');
+  if(!el){ el=document.createElement('div'); el.id='wAlarm'; el.className='noprint'; document.body.appendChild(el); }
+  el.innerHTML=`<div class="wa-box"><div class="wa-ic">⚠</div><div class="wa-t">体重が大きく変わっています</div>
+    <div class="wa-n">${esc(name)} 様</div>
+    <div class="wa-k">${esc(kgFmt(prev.data.kg))} kg → <b>${esc(kgFmt(kg))} kg</b>（${df>0?'＋':'−'}${esc(kgFmt(Math.abs(df)))} kg）</div>
+    <div class="wa-m">前回（${+prev.d.slice(5,7)}/${+prev.d.slice(8,10)}）より ${W_ALARM}kg 以上${df>0?'増えて':'減って'}います。<br>① もう一度測り直してください<br>② 間違いなければ、看護師・管理者に報告してください</div>
+    <button class="btn primary wa-ok">確認しました</button></div>`;
+  el.classList.add('show'); el.querySelector('.wa-ok').onclick=()=>el.classList.remove('show'); }
 function wPrevText(prev){ return prev?`${+prev.d.slice(5,7)}/${+prev.d.slice(8,10)}　${kgFmt(prev.data.kg)} kg`:'—'; }
 function weightErr(v){ v=String(v??'').trim(); if(!v) return ''; const n=+v; if(!isFinite(n)) return '体重は数字で入れてください（例 52.3）'; if(n<20||n>150) return `体重 ${v} kg は多すぎ・少なすぎです。もう一度確かめてください`; return ''; }
 // 前の月の体重も読み込む（比べるため）。読み終わったら画面を描き直す
@@ -1148,18 +1175,20 @@ function viewWeight(ids){
   if(wView==='month') return h+viewWeightMonth();
   const ready=needWeightMonths(ym,4);
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
+  if(ready){ const al=ids.map(id=>{ const e=entriesOf(id).filter(x=>x.kind==='weight').pop(); return e&&isWAlarm(e.data.kg,weightBefore(id,ym))?{u:userById(id),df:wDiffOf(e.data.kg,weightBefore(id,ym))}:null; }).filter(Boolean);
+    if(al.length) h+=`<div class="walarm-bar">⚠ 体重が前回より${W_ALARM}kg以上変わった人がいます（${al.length}名）<div>${al.map(a=>`<span>${esc(dn(a.u.n))} 様 ${a.df>0?'＋':'−'}${esc(kgFmt(Math.abs(a.df)))} kg</span>`).join('')}</div><small>測り直して、間違いなければ看護師・管理者に報告してください。</small></div>`; }
   h+=`<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th><th>今日の体重（kg）</th><th>前回</th><th>前回との差（自動）</th><th></th></tr></thead><tbody>`;
   ids.forEach(id=>{
     const u=userById(id), es=entriesOf(id), e=es.filter(x=>x.kind==='weight').pop(), x=e?e.data:{};
     const pv=weightBefore(id,ym), other=wList(id).filter(w=>w.d.slice(0,7)===ym&&w.d!==dayStr()).pop();
-    h+=`<tr data-uid="${id}"><td class="nm">${esc(dn(u.n))}</td>
+    h+=`<tr data-uid="${id}"${ready&&isWAlarm(x.kg,pv)?' class="walarm"':''}><td class="nm">${esc(dn(u.n))}</td>
       <td><input class="num kg" inputmode="decimal" data-bwt="1" value="${esc(x.kg||'')}" placeholder="例 52.3">${other&&!e?`<div class="hint" style="font-size:12px;margin-top:2px">今月は ${+other.d.slice(5,7)}/${+other.d.slice(8,10)} に測定済み（${esc(kgFmt(other.data.kg))} kg）</div>`:''}</td>
       <td class="wprev">${ready?esc(wPrevText(pv)):'<span class="hint">読み込み中…</span>'}</td>
       <td class="wdc">${ready?wDiffHtml(x.kg,pv,ym):''}</td>
       <td class="saved">${e?`✓ ${e.time}<br><button class="mini" data-act="bwtx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td></tr>`;
   });
   h+='</tbody></table></div>';
-  h+=`<div class="hint" style="margin-top:8px">体重を入れると自動で保存され、前回（先月）の体重との差が「＋0.5 kg」「−1.2 kg」のように出ます。赤＝増えた、青＝減った。2kg以上の変化は枠で囲みます。先月測っていない人は、その前の月と比べます（「10月比」など）。</div>`;
+  h+=`<div class="hint" style="margin-top:8px">体重を入れると自動で保存され、前回（先月）の体重との差が「＋0.5 kg」「−1.2 kg」のように出ます。赤＝増えた、青＝減った。2kg以上の変化は枠で囲みます。<b style="color:#c0392b">3kg以上の変化は赤く大きく警告します（測り直し・報告）。</b>先月測っていない人は、その前の月と比べます（「10月比」など）。</div>`;
   return h;
 }
 function viewWeightMonth(){
@@ -1175,7 +1204,7 @@ function viewWeightMonth(){
   const cell=e=>e?`<td class="mv"><span class="d">${+e.d.slice(5,7)}/${+e.d.slice(8,10)}</span><b>${esc(kgFmt(e.data.kg))}</b> kg</td>`:'<td class="mv hint">—</td>';
   h+=`<div class="bar"><h2>${y}年${+ym.slice(5,7)}月の体重</h2><span class="count">測定 ${done} / ${S.users.length}名</span></div>
     <div class="scrollx"><table class="btable wmonth-tbl"><thead><tr><th>利用者</th><th>${mlab(m2)}</th><th>${mlab(m1)}</th><th>${mlab(ym)}</th><th>前月比（自動）</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr${r.c?` class="edit" data-act="edit" data-eid="${r.c.id}"`:''}><td class="nm">${esc(dn(r.u.n))}</td>${cell(r.a)}${cell(r.b)}${cell(r.c)}<td>${r.c?wDiffHtml(r.c.data.kg,weightBefore(r.u.id,ym),ym):'<span class="hint">未測定</span>'}</td></tr>`).join('')+
+    rows.map(r=>`<tr${r.c?` class="edit${isWAlarm(r.c.data.kg,weightBefore(r.u.id,ym))?' walarm':''}" data-act="edit" data-eid="${r.c.id}"`:''}><td class="nm">${esc(dn(r.u.n))}</td>${cell(r.a)}${cell(r.b)}${cell(r.c)}<td>${r.c?wDiffHtml(r.c.data.kg,weightBefore(r.u.id,ym),ym):'<span class="hint">未測定</span>'}</td></tr>`).join('')+
     '</tbody></table></div><div class="hint" style="margin-top:8px">その月に2回以上測ったときは、最後の体重を出します。数字を直すときは、その人の行を押してください。</div>';
   return h;
 }
@@ -1267,7 +1296,8 @@ function bindMain(){
       needStaff(()=>{ const d=dayStr();
         if(!v){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='weight')); save(); render(); return; }
         const e=upsertFirst(uid,'weight',{kg:kgFmt(v)}); const pv=weightBefore(uid,d.slice(0,7)); toast(`${dn(userById(uid).n)} 様 体重 ${kgFmt(v)} kg`);
-        const tr=inp.closest('tr'); tr.querySelector('.wdc').innerHTML=wDiffHtml(v,pv,d.slice(0,7)); tr.querySelector('.saved').innerHTML=`✓ ${e.time}`; });
+        if(isWAlarm(v,pv)){ render(); weightAlarm(dn(userById(uid).n),v,pv); return; }
+        const tr=inp.closest('tr'); tr.classList.remove('walarm'); tr.querySelector('.wdc').innerHTML=wDiffHtml(v,pv,d.slice(0,7)); tr.querySelector('.saved').innerHTML=`✓ ${e.time}`; });
     };
   });
   document.querySelectorAll('#main input[data-bv]').forEach(inp=>{
@@ -1518,6 +1548,7 @@ function openSheet(uid,kind,entry,preTime){
     if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
     save(); closeSheet(); render(); toast('保存しました');
+    if(kind==='weight'){ const pv=weightBefore(uid,dayStr().slice(0,7)); if(isWAlarm(data.kg,pv)) weightAlarm(dn(userById(uid).n),data.kg,pv); }
   };
   });
 }
