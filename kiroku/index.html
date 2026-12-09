@@ -733,7 +733,8 @@ async function migrateOld(){
 }
 async function boot(){
   render(); if(!S.remote) return;
-  try{ await loadConfig(); await ensureDay(dayStr()); ready=true; await migrateOld(); loadErr=''; }
+  // 名簿・設定と今日の記録を同時に読む（順番に読むより約半分の時間で開く）
+  try{ await Promise.all([loadConfig(), ensureDay(dayStr())]); ready=true; await migrateOld(); loadErr=''; }
   catch(e){ loadErr=String(e.message||e); render(); return; }
   render(); pullPlan(true);
 }
