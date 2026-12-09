@@ -81,9 +81,12 @@ main{padding-top:16px}
 .miss{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:800;margin-right:4px}
 .autob{display:inline-block;background:#eef2f7;color:#64748b;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;vertical-align:middle}
 .ucard .missc{font-size:13px;font-weight:700;color:#b42318;background:#fff1f0;border-radius:8px;padding:3px 8px}
-.absbar{background:#fff7e6;border:1px solid #f3d19c;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px}
-.absbar .absn{display:inline-flex;flex-direction:column;background:#fff;border-radius:10px;padding:4px 10px;margin:6px 6px 2px 0;font-weight:800}
-.absbar .absn small{font-weight:400;color:var(--sub);font-size:12px}
+.absbar{background:#fff7e6;border:1px solid #f3d19c;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px;color:#5a3b00}
+.absbar .hint{color:#7a5a20}
+.absbar .absn{display:inline-flex;flex-direction:column;align-items:flex-start;background:#fff;color:#2b2110;border-radius:10px;padding:4px 10px;margin:6px 6px 2px 0;font-weight:800}
+.absbar .absn small{font-weight:400;color:#7a6a50;font-size:12px}
+.absbar .absx{margin-top:6px;border:1.5px solid #e0a64b;background:#fffaf0;color:#9a5b00;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.absbar .absx.sure{background:#e08a1e;color:#fff;border-color:#e08a1e}
 .ucard.sx-m{border-left:10px solid #3d7fc4}.ucard.sx-f{border-left:10px solid #e0679a}
 .sxb{display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border-radius:999px;padding:2px 9px;line-height:1.4;flex:none}
 .sxb.m{background:#e3eefa;color:#1f5f9e}.sxb.f{background:#fde6ef;color:#b23a6b}
@@ -981,7 +984,7 @@ function viewList(){
   const ids=paidOnly?paidIds:all;
   let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div><button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button></div>`+todayLine();
   const ab=(ABS[dayStr()]||[]).filter((a,i,arr)=>a.uid&&!all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
-  if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（自動で外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small></span>`).join('')}</div><div class="hint" style="font-size:13px">来られた場合は「＋ 利用者を選ぶ」から戻せます。</div></div>`;
+  if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（自動で外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small><button class="absx" data-act="absUndo" data-uid="${esc(a.uid)}" data-d="${esc(a.d)}">↩ 取り消し（利用者に戻す）</button></span>`).join('')}</div><div class="hint" style="font-size:13px">👆 間違いのお休みや、来られた場合は「↩ 取り消し」を押してください。記録アプリだけで戻ります（申し送りボードはそのまま）。</div></div>`;
   if(!all.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
   if(paidOnly){
     if(!ids.length) return h+`<div class="empty">この日は、有料の飲み物やリハビリパンツなどを出した方はいません。<br>もう一度「💴 有料品を出した人」を押すと全員に戻ります。</div>`;
@@ -1203,6 +1206,13 @@ function bindMain(){
       else if(a==='edit'){ const e=S.entries.find(x=>x.id===el.dataset.eid); if(e) openSheet(e.uid,e.kind,e); }
       else if(a==='pickAtt'){ openAttPicker(); }
       else if(a==='paidOnly'){ paidOnly=!paidOnly; render(); }
+      else if(a==='absUndo'){
+        if(!el.classList.contains('sure')){ el.classList.add('sure'); el.textContent='もう一度押すと戻します'; return; }
+        const uid=el.dataset.uid, d=el.dataset.d; el.disabled=true; el.textContent='戻しています…';
+        api('POST',{action:'kAbsUndo',uid,d}).then(r=>{ if(!r||r.status!=='ok') throw new Error((r&&r.message)||'失敗しました'); (ABS[d]||[]).splice(0); return loadDays(d,d); })
+          .then(()=>{ toast(dn((userById(uid)||{}).n||'')+' 様を利用者に戻しました'); render(); })
+          .catch(e=>{ toast('戻せませんでした：'+e.message); render(); });
+      }
       else if(a==='lsx'){ lSex=el.dataset.v; render(); }
       else if(a==='bk'){ bulkKind=el.dataset.kind; render(); }
       else if(a==='print'){ window.print(); }
