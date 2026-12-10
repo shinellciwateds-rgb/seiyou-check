@@ -232,6 +232,8 @@ tr.walarm>td.nm{color:#b3121f;font-weight:800}
 .vbox.err,.num.err{outline:3px solid #c0392b;background:#fdecea!important}
 #errAlert{pointer-events:none;position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:120;max-width:92vw;background:#c0392b;color:#fff;font-weight:700;font-size:20px;line-height:1.6;padding:16px 22px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none}
 #errAlert.show{display:block;animation:shake .35s}
+.vgmsg{margin-top:6px;background:#fdecea;border:2px solid #e57373;color:#b3261e;border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px;line-height:1.5}.vgmsg span{font-weight:400;color:#7a2a22}
+textarea.vgbad{border:2px solid #e53935!important;background:#fff6f5}
 @keyframes shake{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 8px))}75%{transform:translateX(calc(-50% + 8px))}}
 .verr.show{animation:none}
 .optsep{flex-basis:100%;font-size:14px;font-weight:700;color:var(--sub);margin-top:8px}
@@ -479,11 +481,11 @@ table.ulist tr.row{cursor:pointer}table.ulist tr.row:active{background:var(--acc
 /* 通所介護でよく使う記録テンプレート（試作。現場で追加・修正していく前提） */
 const TPL = [
  {c:'来所・体調', k:['vital','note'], t:[
-  '送迎車にて来所される。','笑顔で来所される。','表情穏やかに来所される。','来所時、体調の訴えなし。','来所時、ご本人より「変わりない」との事。',
+  '送迎車にて来所される。','笑顔で来所され、『〇〇』と話される。','表情穏やかに来所され、〇〇の話をされる。','来所時、体調の訴えなし。','来所時、ご本人より「変わりない」との事。',
   '来所時、やや疲れた表情が見られる。','来所時、眠そうな様子が見られる。','ご家族より「昨夜あまり眠れていない」との申し送りあり。','ご家族より「朝食は全量摂取」との申し送りあり。',
   'ご家族より「便秘気味」との申し送りあり。','ご家族より「咳が出ている」との申し送りあり。','顔色良好。','顔色やや不良。','咳・鼻汁なし。','咳嗽あり、マスク着用していただく。',
   '鼻汁あり。','微熱あり、様子観察とする。','頭痛の訴えあり。','腰痛の訴えあり。','膝の痛みの訴えあり。','倦怠感の訴えあり。','めまいの訴えあり。','食欲がないとの訴えあり。',
-  '体調の訴えなく、終日元気に過ごされる。','終日体調変化なく過ごされる。','特変なし。']},
+  '体調の訴えなく、終日元気に過ごされる。','終日体調変化なく過ごされる。']},
  {c:'送迎', k:['pick'], t:[
   'お迎え時、玄関でお待ちになっていた。','お迎え時、ご家族より「昨夜はよく眠れた」との事。','お迎え時、ご家族より体調に変わりないとの事。','お迎え時、準備ができておらず、声掛けして支度を手伝う。',
   '車いすで乗降される。','玄関から車まで手引き歩行で介助する。','段差で見守りを行う。','乗車時ふらつきあり、介助にて乗車される。','車内では穏やかに過ごされる。','車内で他利用者と会話を楽しまれる。','車内でうとうとされていた。',
@@ -513,13 +515,13 @@ const TPL = [
   '口腔体操に参加される。','嚥下体操に参加される。','脳トレに取り組まれる。','意欲的に取り組まれる。','声掛けで参加される。','疲労の訴えあり、休憩を入れながら実施する。','痛みの訴えあり、無理のない範囲で実施する。',
   '訓練への参加を拒否される。','前回より歩行が安定している。','歩行時ふらつきあり、見守りで実施する。','杖歩行にて実施する。','歩行器使用にて実施する。']},
  {c:'レク・活動', k:['note','rec'], t:[
-  'レクリエーションに参加される。','レクに積極的に参加され、笑顔が多く見られる。','見学で参加される。','カラオケで歌を披露される。','歌に合わせて手拍子される。','風船バレーに参加される。','ボーリングゲームに参加される。',
+  'レクリエーションに参加される。','レク（〇〇）に積極的に参加され、笑顔が多く見られる。','見学で参加される。','カラオケで歌を披露される。','歌に合わせて手拍子される。','風船バレーに参加される。','ボーリングゲームに参加される。',
   '輪投げに参加される。','ちぎり絵に取り組まれる。','塗り絵に集中して取り組まれる。','書道に取り組まれる。','脳トレプリントに取り組まれる。','計算ドリルに取り組まれる。','将棋を楽しまれる。','囲碁を楽しまれる。',
   'トランプを楽しまれる。','麻雀を楽しまれる。','おやつ作りに参加される。','季節の壁飾り作りに参加される。','お手玉で遊ばれる。','洗濯物たたみを手伝ってくださる。','テーブル拭きを手伝ってくださる。','新聞を読んで過ごされる。','テレビを観て過ごされる。']},
  {c:'様子・交流', k:['note'], t:[
-  '終日穏やかに過ごされる。','笑顔で過ごされる。','他利用者と会話を楽しまれる。','職員と昔の話をされる。','家族の話を嬉しそうにされる。','仲の良い利用者様と談笑される。','一人で静かに過ごされる。',
+  '〇〇の話をされ、笑顔が多く見られる。','〇〇をして穏やかに過ごされる。','『〇〇』と話される。','他利用者と会話を楽しまれる。','職員と昔の話をされる。','家族の話を嬉しそうにされる。','仲の良い利用者様と談笑される。','一人で静かに過ごされる。',
   'ソファで休まれる。','落ち着かない様子あり、職員が付き添う。','帰宅願望あり、傾聴し対応する。','同じ話を繰り返される。','物の置き場所がわからなくなる様子あり。','時間の確認を何度かされる。',
-  '不安そうな様子あり、声掛けすると落ち着かれる。','他利用者とのトラブルなし。','他利用者との言い争いあり、席を離して対応する。','イライラした様子が見られる。','涙ぐまれる場面あり、傾聴する。','いつもより口数が少ない。','いつもより活気がない。','普段通り元気に過ごされる。']},
+  '不安そうな様子あり、声掛けすると落ち着かれる。','他利用者とのトラブルなし。','他利用者との言い争いあり、席を離して対応する。','イライラした様子が見られる。','涙ぐまれる場面あり、傾聴する。','いつもより口数が少ない。','いつもより活気がない。','〇〇さんと〇〇の話で盛り上がる。']},
  {c:'午睡・休息', k:['nap'], t:[
   '昼食後、ベッドで休まれる。','よく眠られる。','横になるが眠らず過ごされる。','ソファで休まれる。','うたた寝される。','休息を勧めるも希望されず。','休息後、すっきりした表情で起きられる。']},
  {c:'移動・転倒', k:['note'], t:[
@@ -534,7 +536,7 @@ const TPL = [
   '看護師にて処置を実施する。','軟膏を塗布する。','湿布を貼り替える。','ガーゼ交換を行う。滲出液少量、汚染なし。','創部に発赤・腫れなし。','創部に軽度の発赤あり、経過観察とする。','保護テープを貼付する。',
   '点眼する。','爪切りを実施する。','耳垢の除去を行う。','血糖測定を実施する。','インスリン注射を確認する。','吸引を実施する。痰少量。','ストーマ周囲の皮膚に異常なし。','褥瘡の処置を行う。状態は前回と変わりなし。','処置内容をご家族へ連絡帳で報告する。']},
  {c:'送迎・帰宅', k:['note'], t:[
-  '送迎車にて帰宅される。','笑顔で帰宅される。','ご家族へ様子を伝える。','ご家族へ連絡帳を手渡す。','帰宅時、ご家族不在のため、鍵の場所を確認して入室介助する。','ご自宅内まで付き添う。','送迎中、車酔いの訴えあり。','送迎中、穏やかに過ごされる。','早退される（理由：）。']},
+  '送迎車にて帰宅される。','『〇〇』と笑顔で帰宅される。','ご家族へ様子を伝える。','ご家族へ連絡帳を手渡す。','帰宅時、ご家族不在のため、鍵の場所を確認して入室介助する。','ご自宅内まで付き添う。','送迎中、車酔いの訴えあり。','送迎中、穏やかに過ごされる。','早退される（理由：）。']},
  {c:'家族・ケアマネ連絡', k:['note'], t:[
   'ご家族へ電話にて報告する。','ご家族より電話あり。','ケアマネジャーへ報告する。','ケアマネジャーより連絡あり。','次回の利用日変更の連絡あり。','お休みの連絡あり（体調不良）。','お休みの連絡あり（受診のため）。','ご家族より、薬が変更になったと連絡あり。','持ち物の確認をご家族へ依頼する。']},
  {c:'口腔ケア', k:['oral'], t:[
@@ -685,7 +687,7 @@ function addRecTpl(texts){ S.recTpl=S.recTpl||[]; let n=0;
   texts.forEach(t=>parts(t).map(x=>x.trim()).filter(x=>x&&x.length<=30&&!/^\d+$/.test(x)).forEach(x=>{ if(!S.recTpl.includes(x)&&!REC_ITEMS.includes(x)){ S.recTpl.push(x); n++; } }));
   return n; }
 const PHRASES = {
-  note:['笑顔で過ごされる','穏やかに過ごされる','他利用者と会話を楽しまれる','職員と談笑される','レクに参加される','新聞・テレビを見て過ごされる','趣味活動に取り組まれる','落ち着かない様子あり','帰宅願望あり、傾聴する','眠そうにされている','疲れた様子あり','表情が乏しい','食欲がない様子','ご家族へ連絡済み','ケアマネへ報告済み','看護師へ報告済み'],
+  note:['〇〇の話をされ、笑顔が見られる','〇〇をして穏やかに過ごされる','『〇〇』と話される','他利用者と会話を楽しまれる','職員と談笑される','レクに参加される','新聞・テレビを見て過ごされる','趣味活動に取り組まれる','落ち着かない様子あり','帰宅願望あり、傾聴する','眠そうにされている','疲れた様子あり','表情が乏しい','食欲がない様子','ご家族へ連絡済み','ケアマネへ報告済み','看護師へ報告済み'],
   vital:['再検あり','再検にて正常値','ご本人より体調良好との事','頭痛の訴えあり','倦怠感の訴えあり','咳・鼻水あり','顔色不良','安静にて様子観察','看護師へ報告済み','ご家族へ連絡済み'],
   meal:['ムセなし','ムセあり','声掛けで摂取','自力摂取','一部介助','全介助','刻み食','とろみ使用','食べこぼしあり','義歯装着して摂取','おかわりされる','嫌いな物を残される','食欲旺盛','食欲低下'],
   snack:['ムセなし','ムセあり','声掛けで摂取','一部介助','おいしいと話される','手作りおやつ','完食される','残される'],
@@ -975,10 +977,45 @@ const VAGUE_W=['特変なし','特変無し','特変ありません','特記事�
 function isVague(t){ let x=String(t||'').replace(/[\s　。、．，.,!！?？・…~〜ー-]/g,''); if(!x) return false;
   const any=/特変|特記|特に|変わり|変わら|変化|著変|異常|問題|いつも|普段/.test(x); if(!any) return false;
   VAGUE_W.slice().sort((a,b)=>b.length-a.length).forEach(w=>{ x=x.split(w).join(''); }); return x.length<=1; }
-function vagueAlert(){ let el=document.getElementById('errAlert');
+/* 様子が分からない決まり文句だけの文か（笑顔で過ごされる・穏やかに過ごされる など） */
+const MOOD_W=['終日','本日も','本日は','本日','今日も','今日は','今日','一日中','一日','午前中','午前','午後','日中','全体的に','比較的','とても','すごく','大変','終始','特に',
+ '穏やかに','穏やかな','穏やか','笑顔で','笑顔が','笑顔も','笑顔の','笑顔','にこやかに','にこやか','楽しそうに','楽しそうな','楽しそう','楽しく','楽しまれ','元気に','元気な','元気','落ち着いて','落ち着かれ','落ち着いた','落ち着き',
+ '機嫌よく','機嫌良く','機嫌が良く','ご機嫌で','ご機嫌','上機嫌','機嫌','和やかに','和やか','穏和','明るく','明るい','意欲的に','積極的に','活気','表情','様子','雰囲気',
+ '過ごされていました','過ごされています','過ごされていた','過ごされました','過ごされている','過ごされた','過ごされる','過ごされ','過ごしていました','過ごしています','過ごしていた','過ごしました','過ごしている','過ごした','過ごす','過ごし',
+ '見られました','見られている','見られた','見られる','見られ','見受けられる','見受けられた','伺えた','伺える','されていました','されていた','されました','されている','された','される','され',
+ '参加されました','参加された','参加される','参加され','参加','良かった','良い','良く','よく','多く','多い','多かった','でした','です','ました','ます','あり','なし','ない','だった','な','が','を','に','で','は','も','と','の','て','く'];
+const MOOD_SORT=MOOD_W.slice().sort((a,b)=>b.length-a.length);
+function normTxt(t){ return String(t||'').replace(/[\s　。、．，.,!！?？・…~〜ー\-「」『』()（）]/g,''); }
+function isMoodOnly(t){ let x=normTxt(t); if(!x) return false;
+  if(!/笑顔|穏やか|にこやか|楽し|元気|落ち着|機嫌|和やか|明る|意欲|積極|過ごさ|過ごし|過ごす/.test(x)) return false;
+  MOOD_SORT.forEach(w=>{ x=x.split(w).join(''); }); return x.length<=2; }
+/* 今日、ほかの利用者に同じ「様子」の文が使われている人数（コピペ防止） */
+function sameNoteCount(t,uid,exceptId){ const x=normTxt(t); if(x.length<4) return 0; const d=dayStr();
+  return new Set(S.entries.filter(e=>e.kind==='note'&&e.uid!==uid&&e.id!==exceptId&&e.d===d&&normTxt(e.data&&e.data.text)===x).map(e=>e.uid)).size; }
+/* だめな書き方の理由。問題なければ '' */
+function vagueWhy(t,o){ o=o||{}; const s=String(t||'');
+  if(/〇〇|○○/.test(s)) return 'blank';
+  if(isVague(s)) return 'empty';
+  if(isMoodOnly(s)) return 'mood';
+  if(o.uid&&sameNoteCount(s,o.uid,o.except)>=2) return 'copy';
+  return ''; }
+const VAGUE_MSG={
+  blank:['「〇〇」のところが書かれていません','〇〇 を、実際にあったことに書きかえてください。'],
+  empty:['「特変なし」「変わりありません」だけでは、様子が伝わりません','何をしていたか・表情・会話など、見たことを1つ書いてください。'],
+  mood:['「笑顔で過ごされる」「穏やかに過ごされる」だけでは、何があったか分かりません','<b>何をしていて</b>・<b>誰と</b>・<b>どんな言葉や表情だったか</b>を1つ足してください。'],
+  copy:['ほかの利用者さんと同じ文になっています','その方だけの様子（話したこと・していたこと）を1つ足してください。']};
+function vagueAlert(why){ why=why||'empty'; let el=document.getElementById('errAlert');
   if(!el){ el=document.createElement('div'); el.id='errAlert'; el.className='noprint'; document.body.appendChild(el); }
-  el.innerHTML='⚠ 「特変なし」「変わりありません」だけでは、様子が伝わりません'+'<div style="font-size:15px;font-weight:400;margin-top:6px">何をしていたか・表情・会話など、見たことを1つ書いてください。<br>例：「ほかの利用者さんと昔の話をされ、笑顔が多く見られる。」<br>このままでよければ、もう一度押すと保存します。</div>'; el.classList.add('show');
-  clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),7000); el.onclick=()=>el.classList.remove('show'); }
+  const m=VAGUE_MSG[why]||VAGUE_MSG.empty;
+  el.innerHTML='⚠ '+m[0]+'<div style="font-size:15px;font-weight:400;margin-top:6px">'+m[1]+'<br>例：「お孫さんの運動会の話をされ、笑顔が多く見られる。」<br>例：「塗り絵で紅葉を丁寧に塗られ、『きれいにできた』と話される。」<br><b>直すまで保存できません。</b>（書き足すとすぐ保存できます）</div>'; el.classList.add('show');
+  clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),9000); el.onclick=()=>el.classList.remove('show'); }
+/* 入力欄のすぐ下に赤い説明を出す（書き直すと消える） */
+function vagueMark(ta,why){ if(!ta) return; const box=ta.closest('.field')||ta.parentNode; let n=box.querySelector('.vgmsg');
+  if(!n){ n=document.createElement('div'); n.className='vgmsg'; ta.insertAdjacentElement('afterend',n); }
+  n.innerHTML='⚠ '+(VAGUE_MSG[why]||VAGUE_MSG.empty)[0]+'<br><span>ヒント：何をしていた？ だれと？ どんな言葉・表情？ どれか1つでOK</span>'; ta.classList.add('vgbad');
+  const clr=()=>{ n.remove(); ta.classList.remove('vgbad'); ta.removeEventListener('input',clr); }; ta.addEventListener('input',clr);
+  selBlank(ta); }
+function selBlank(ta){ if(!ta) return; const i=ta.value.search(/〇〇|○○/); if(i<0) return; try{ ta.focus(); ta.setSelectionRange(i,i+2); }catch(e){} }
 function errAlert(msgs){ let el=document.getElementById('errAlert');
   if(!el){ el=document.createElement('div'); el.id='errAlert'; el.className='noprint'; document.body.appendChild(el); }
   el.innerHTML='⚠ '+msgs.map(esc).join('<br>⚠ ')+'<div style="font-size:14px;font-weight:400;margin-top:4px">保存していません。入れ直してください。</div>'; el.classList.add('show');
@@ -1690,7 +1727,7 @@ function openSheet(uid,kind,entry,preTime){
   }));
   if(document.getElementById('cupMinus')){ document.getElementById('cupMinus').onclick=()=>{ const on=sh.querySelector('.opt.paid.on'); if(on&&+on.dataset.cups>1){ on.dataset.cups=+on.dataset.cups-1; cupShow(); } }; cupShow(); }
   const bindPhr=()=>sh.querySelectorAll('.phr').forEach(p=>p.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    const ta=sh.querySelector(`[data-f="${p.dataset.target}"]`); appendText(ta,b.textContent.replace(/^⭐ /,'')); ta.focus();
+    const ta=sh.querySelector(`[data-f="${p.dataset.target}"]`); appendText(ta,b.textContent.replace(/^⭐ /,'')); ta.focus(); selBlank(ta);
   }));
   bindPhr();
   sh.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>openMyTpl(b.dataset.reg,sh.querySelector(`[data-f="${b.dataset.target}"]`),()=>{
@@ -1732,8 +1769,8 @@ function openSheet(uid,kind,entry,preTime){
     if(kind==='pick'){ if(data.how==='送迎車') delete data.no; else delete data.driver; }
     if(kind==='bath'&&data.how!=='中止') delete data.stop;
     if((kind==='care'||kind==='oral')&&!data.what&&!data.memo){toast('内容を選んでください');return;}
-    const okb=document.getElementById('ok'), vg=[kind==='note'&&data.text, !['care','vital','med'].includes(kind)&&data.memo].some(isVague);
-    if(vg&&!okb.dataset.vague){ okb.dataset.vague=1; vagueAlert(); return; }
+    { const chk=[]; if(kind==='note') chk.push(['text',vagueWhy(data.text,{uid,except:entry&&entry.id})]); if(data.memo&&/〇〇|○○/.test(data.memo)) chk.push(['memo','blank']);
+      const bad=chk.find(c=>c[1]); if(bad){ vagueAlert(bad[1]); vagueMark(sh.querySelector(`[data-f="${bad[0]}"]`),bad[1]); return; } }
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
@@ -2625,7 +2662,7 @@ function openMyTpl(kind,ta,after){
   const draw=()=>{ const m=myTplOf(kind);
     s2.innerHTML=`<h3>⭐ 自分の定型文を登録（${esc(kn)}）</h3>
       <div class="who"><b>${esc(S.me)}</b> さん専用です。毎回書く文を登録しておくと、次から⭐ボタン1回で入ります。どのiPadでも同じものが出ます。</div>
-      <div class="field"><label>① 登録したい文を書く</label><textarea id="myIn" style="min-height:80px" placeholder="例：本日も笑顔で過ごされる。"></textarea>
+      <div class="field"><label>① 登録したい文を書く</label><textarea id="myIn" style="min-height:80px" placeholder="例：〇〇の話をされ、笑顔が見られる。（〇〇は毎回書きかえます）"></textarea>
         ${cur0?`<button type="button" class="btn ghost" id="myCur" style="margin-top:6px">↓ いま書いてある文をそのまま使う</button>`:''}</div>
       <div class="field"><button type="button" class="btn primary" id="myAdd" style="width:100%">② ＋ 登録する</button></div>
       <div class="field"><label>登録した文（${m.length}件）　いらない文は「削除」</label><div class="mylist">${m.map((t,i)=>`<div class="it"><span>⭐ ${esc(t)}</span><button type="button" data-del="${i}">削除</button></div>`).join('')||'<div class="hint">まだありません</div>'}</div></div>
@@ -2633,6 +2670,7 @@ function openMyTpl(kind,ta,after){
     const inp=document.getElementById('myIn');
     if(cur0) document.getElementById('myCur').onclick=()=>{ inp.value=cur0; inp.focus(); };
     document.getElementById('myAdd').onclick=()=>{ const v=inp.value.trim(); if(!v){ toast('文を書いてから「登録する」を押してください'); inp.focus(); return; }
+      { const w=vagueWhy(v); if(w==='empty'||w==='mood'){ vagueAlert(w); return; } }
       S.utpl=S.utpl||{}; const o=S.utpl[S.me]=Object.assign({},S.utpl[S.me]||{}); const L=(o[kind]||[]).slice(); if(L.includes(v)){ toast('もう登録されています'); return; }
       L.push(v); o[kind]=L; save(); toast('登録しました'); draw(); };
     s2.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと削除'; return; }
@@ -2667,7 +2705,7 @@ function openTpl(kind,ta){
     document.querySelectorAll('#tlist button').forEach(b=>b.onclick=()=>{appendText(ta,b.dataset.t);b.classList.add('used');document.getElementById('tprev').textContent=ta.value;});
   };
   document.getElementById('tq').oninput=e=>{q=e.target.value.trim();draw();};
-  document.getElementById('tclose').onclick=()=>ov2.classList.remove('show');
+  document.getElementById('tclose').onclick=()=>{ ov2.classList.remove('show'); selBlank(ta); };
   ov2.onclick=e=>{if(e.target===ov2) ov2.classList.remove('show')};
   draw();
 }
@@ -2900,7 +2938,7 @@ function bindRenraku(uid){
     drawPh(); prev();
   };
   document.getElementById('rdone').onclick=()=>needStaff(()=>{const r=get();
-    if(!r.done&&!isAuto(r)){ const body=String(r.msg||'').split('\n').filter(l=>!/ご利用頂きありがとう|ご利用もお待ち/.test(l)).join(''); const b=document.getElementById('rdone'); if(isVague(body)&&!b.dataset.vague){ b.dataset.vague=1; vagueAlert(); return; } }
+    if(!r.done&&!isAuto(r)){ const body=String(r.msg||'').split('\n').filter(l=>!/ご利用頂きありがとう|ご利用もお待ち/.test(l)).join(''); const b=document.getElementById('rdone'); const why=vagueWhy(body); if(why){ vagueAlert(why); vagueMark(document.getElementById('rmsg'),why); return; } }
     if(isAuto(r)){ r.auto=true; r.msg=draftFor(uid); } r.done=!r.done; r.by=S.me; save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
   drawPh(); prev();
 }
