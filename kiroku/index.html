@@ -1235,7 +1235,7 @@ function viewBulk(){
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
-  if(bulkKind==='meal') h+='<th>時刻</th><th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th></th>';
+  if(bulkKind==='meal') h+='<th>時刻</th><th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th>お茶（ml）</th><th></th>';
   if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}${drinkYen(bulkDrink)?'・有料':''}）</th><th>今日入れた分（間違えたら ✕ で取り消し）</th><th>本日合計</th>`;
   if(bulkKind==='rec') h+='<th>レク（参加した時刻）</th><th>参加の様子</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
@@ -1253,7 +1253,7 @@ function viewBulk(){
     if(bulkKind==='meal'){
       const sel=(f)=>`<td><div class="minis nw">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
       const t=first?first.time:'';
-      h+=`<td><button class="mini pkt ${t==='12:00'?'on':''}" data-act="bmt" data-t="12:00">12:00</button></td>`+sel('main')+sel('side')+sel('soup')+`<td class="saved">${first?`✓ ${t}<br><button class="mini" data-act="bmx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td>`;
+      h+=`<td><button class="mini pkt ${t==='12:00'?'on':''}" data-act="bmt" data-t="12:00">12:00</button></td>`+sel('main')+sel('side')+sel('soup')+(w=>`<td><div class="minis nw">${['100','150','200'].map(v=>`<button class="mini wfree ${w&&w.data.ml===v?'on':''}" data-act="bmw" data-v="${v}">${v}</button>`).join('')}</div></td>`)(lunchWaterOf(first))+`<td class="saved">${first?`✓ ${t}<br><button class="mini" data-act="bmx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td>`;
     }
     if(bulkKind==='water'){
       const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
@@ -1281,7 +1281,7 @@ function viewBulk(){
     h+='</tr>';
   });
   h+='</tbody></table></div>';
-  if(bulkKind==='meal') h+=`<div class="hint" style="margin-top:8px">押した割をもう一度押すと外れます。その人の食事をまるごと消すときは右の「↩ 取消」。</div>`;
+  if(bulkKind==='meal') h+=`<div class="hint" style="margin-top:8px">食事を入れると、昼食時のお茶（150ml）も一緒に入ります。量が違うときは「お茶」の数字を押して直します。押した割をもう一度押すと外れます。その人の食事をまるごと消すときは右の「↩ 取消」。</div>`;
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力するとすぐ保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
   if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日出ます。</div>`;
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
@@ -1452,7 +1452,7 @@ function bindMain(){
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setPick(inp.closest('tr').dataset.uid,inp.dataset.bpt,inp.value); render(); }); };
   });
   document.querySelectorAll('#main input[data-bmt]').forEach(inp=>{
-    inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ const e=upsertFirst(inp.closest('tr').dataset.uid,'meal',{}); e.time=inp.value; save(); render(); }); };
+    inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ const e=upsertFirst(inp.closest('tr').dataset.uid,'meal',{}); e.time=inp.value; const w=lunchWaterOf(e); setLunchWater(e,w?w.data.ml:'150'); save(); render(); }); };
   });
   document.querySelectorAll('#main input[data-brt]').forEach(inp=>{
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setRec(inp.closest('tr').dataset.uid,{},inp.value); render(); }); };
@@ -1486,6 +1486,12 @@ function upsertFirst(uid,kind,patch){
   if(!e){ e={id:uid+kind+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,uid,time:nowHM(),kind,data:{},by:S.me,ts:Date.now()}; S.entries.push(e); }
   Object.assign(e.data,patch); e.by=S.me; e.ts=Date.now(); save(); return e;
 }
+// 昼食と水分はセット：食事を入れると、同じ時刻に「お茶（昼食時）」の水分も入る
+function lunchWaterOf(m){ return m&&S.entries.find(x=>x.id===m.uid+'mw'+m.d.replace(/-/g,'')); }
+function setLunchWater(m,ml){ const id=m.uid+'mw'+m.d.replace(/-/g,''); let w=S.entries.find(x=>x.id===id);
+  if(!ml){ if(w) S.entries=S.entries.filter(x=>x!==w); return; }
+  if(!w){ w={id,d:m.d,uid:m.uid,time:m.time,kind:'water',data:{},by:S.me,ts:Date.now()}; S.entries.push(w); }
+  Object.assign(w,{time:m.time,data:{...w.data,ml:String(ml),what:w.data.what||'お茶',with:'昼食'},by:S.me,ts:Date.now()}); }
 function bulkVital(inp){
   const err=vitalErr(inp.dataset.bv,inp.value);
   inp.classList.toggle('err',!!err);
@@ -1515,12 +1521,13 @@ function setRec(uid,patch,time){
 function bulkTap(el,a){
   needStaff(()=>{
     const uid=el.closest('tr').dataset.uid;
-    if(a==='bmx'){ const d=dayStr(); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='meal')); save(); toast(`取り消しました：${dn(userById(uid).n)} 様の食事`); }
+    if(a==='bmx'){ const d=dayStr(); S.entries.filter(x=>x.d===d&&x.uid===uid&&x.kind==='meal').forEach(m=>setLunchWater(m,'')); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='meal')); save(); toast(`取り消しました：${dn(userById(uid).n)} 様の食事`); }
     if(a==='bm'){ const cur0=S.entries.find(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal');
       if(cur0&&cur0.data[el.dataset.f]===el.dataset.v){ delete cur0.data[el.dataset.f]; cur0.by=S.me; cur0.ts=Date.now();   // 選んである割をもう一度押すと外れる
-        if(!['main','side','soup'].some(k=>cur0.data[k])) S.entries=S.entries.filter(x=>x!==cur0); save(); render(); return; } }
-    if(a==='bm'){ const had=S.entries.some(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); const e=upsertFirst(uid,'meal',{[el.dataset.f]:el.dataset.v}); if(!had){ e.time='12:00'; save(); } }   // 食事は12:00で入れる（時刻は左で直せる）
-    if(a==='bmt'){ const e=upsertFirst(uid,'meal',{}); e.time=el.dataset.t==='now'?nowHM():el.dataset.t; save(); }
+        if(!['main','side','soup'].some(k=>cur0.data[k])){ setLunchWater(cur0,''); S.entries=S.entries.filter(x=>x!==cur0); } save(); render(); return; } }
+    if(a==='bm'){ const had=S.entries.some(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); const e=upsertFirst(uid,'meal',{[el.dataset.f]:el.dataset.v}); if(!had){ e.time='12:00'; setLunchWater(e,'150'); save(); } }   // 食事は12:00で入れる（時刻は左で直せる）
+    if(a==='bmt'){ const e=upsertFirst(uid,'meal',{}); e.time=el.dataset.t==='now'?nowHM():el.dataset.t; const w=lunchWaterOf(e); setLunchWater(e,w?w.data.ml:'150'); save(); }
+    if(a==='bmw'){ const e=S.entries.find(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); if(!e){ toast('先に主食・副食の割を入れてください'); return; } const w=lunchWaterOf(e); setLunchWater(e,w&&w.data.ml===el.dataset.v?'':el.dataset.v); save(); }
     if(a==='bwx'){ const e=S.entries.find(x=>x.id===el.dataset.eid); S.entries=S.entries.filter(x=>x.id!==el.dataset.eid); save(); if(e) toast(`取り消しました：${dn(userById(uid).n)} 様 ${e.data.what||'水分'} ${e.data.ml}ml`); }
     if(a==='bb'){
       const d=dayStr();
@@ -1575,6 +1582,7 @@ function openSheet(uid,kind,entry,preTime){
       <div class="field"><label>汁物（割）</label>${opts('soup',w,x.soup)}</div>
       <div class="field"><label>食事の形（いくつでも）</label>${mopts('form',OPT.mealForm,x.form)}</div>
       <div class="field"><label>介助</label>${opts('help',OPT.eatHelp,x.help||'')}</div>
+      <div class="field"><label>昼食時の水分（お茶・ml）</label>${(w=>opts('_wml',['100','150','200','250','300','なし'],entry?(w?w.data.ml:'なし'):'150'))(lunchWaterOf(entry))}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('meal','memo')}</div>`;
   }
   if(kind==='weight'){
@@ -1764,7 +1772,7 @@ function openSheet(uid,kind,entry,preTime){
   let by=entry?entry.by:S.me;
   sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); });
   document.getElementById('cancel').onclick=closeSheet;
-  if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
+  if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} if(entry.kind==='meal') setLunchWater(entry,''); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
   document.getElementById('ok').onclick=()=>{
     const data={};
     sh.querySelectorAll('.opts').forEach(g=>{ if(g.classList.contains('multi')){ data[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(o=>o.dataset.v).join('・'); return; } const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
@@ -1781,6 +1789,7 @@ function openSheet(uid,kind,entry,preTime){
       const bad=chk.find(c=>c[1]); if(bad){ vagueAlert(bad[1]); vagueMark(sh.querySelector(`[data-f="${bad[0]}"]`),bad[1]); return; } }
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
+    const wml=data._wml; delete data._wml;
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
     if(kind==='snack'&&!data.amt&&!data.what){toast('内容か摂取量を入れてください');return;}
     if(kind==='weight'){ if(!data.kg){toast('体重を入れてください');return;} const er=weightErr(data.kg); if(er){ errAlert([er]); return; } data.kg=kgFmt(data.kg); }
@@ -1794,6 +1803,7 @@ function openSheet(uid,kind,entry,preTime){
     if(entry&&entry.data.auto&&kind==='rec') data.auto=entry.data.auto;
     if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
+    if(kind==='meal') setLunchWater(entry||S.entries[S.entries.length-1],wml&&wml!=='なし'?wml:'');   // 昼食時のお茶も一緒に
     save(); closeSheet(); render(); toast('保存しました');
     if(kind==='weight'){ const pv=weightBefore(uid,dayStr().slice(0,7)); if(isWAlarm(data.kg,pv)) weightAlarm(dn(userById(uid).n),data.kg,pv); }
   };
