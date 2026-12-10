@@ -955,6 +955,10 @@ function slotsOf(uid,d=dayStr()){ const u=userById(uid); if(!u) return []; const
   if(cnt('water')<1) out.push({k:'water',t:st('09:30'),n:'水分（朝）'});
   if(bathPlanned(uid)&&!cnt('bath')) out.push({k:'bath',t:st('09:30')});
   if(cnt('water')<2&&b.e>'10:30') out.push({k:'water',t:st('10:30'),n:'水分（10時半）'});
+  // 昼食時・午後・おやつ時の水分補給も必ず記録する（入るまで赤い「未入力」）
+  if(cnt('water')<3&&b.e>'12:00') out.push({k:'water',t:'12:00',n:'水分（昼食時）'});
+  if(!half&&cnt('water')<4) out.push({k:'water',t:'14:00',n:'水分（午後）'});
+  if(!half&&cnt('water')<5) out.push({k:'water',t:'15:00',n:'水分（おやつ時）'});
   if(b.e>'12:00'&&!cnt('meal')) out.push({k:'meal',t:'12:00'});
   if(!half&&!es.some(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ')) out.push({k:'toilet',t:'14:20'});
   if(!half&&!cnt('snack')) out.push({k:'snack',t:'15:00'});
