@@ -2719,7 +2719,7 @@ function rkey(uid,d=dayStr()){return d+'|'+uid}
 function getR(uid){ S.renraku=S.renraku||{}; return S.renraku[rkey(uid)]; }
 function sentOf(uid){ const r=getR(uid); return r&&r.sent; }
 function sentBadge(uid){ const x=sentOf(uid); return x?`<span class="st sent">📤 送信済 ${esc(x.at)}</span>`:''; }
-function renrakuStatus(uid){ const r=getR(uid); if(r&&r.done) return '<span class="st done">完成</span>'; if(r&&!isAuto(r)) return '<span class="st draft">作成中</span>'; return entriesOf(uid).length?'<span class="st auto">✨ 下書き</span>':'<span class="st none">未作成</span>'; }
+function renrakuStatus(uid){ const r=getR(uid); if(r&&r.done) return '<span class="st done">完成</span>'; if(r&&!isAuto(r)) return '<span class="st draft">作成中</span>'; return entriesOf(uid).length?'<span class="st auto">✨ 確認待ち</span>':'<span class="st none">未作成</span>'; }
 /* 「ご家族様へ」の文：手で書いていなければ、その日の記録から自動で作る（記録が増えれば文も自動で増える） */
 function isAuto(r){ return !r||r.auto||!String(r.msg||'').trim(); }
 const BOOK_OPEN='本日もご利用頂きありがとうございます。', BOOK_CLOSE='次回のご利用もお待ちしております。';
