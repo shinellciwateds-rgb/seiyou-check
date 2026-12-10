@@ -19,7 +19,7 @@
   --accent:#3b7fb0; --accent-bg:#e1eef8; --accent-ink:#ffffff;
   --red:#d55a4a; --red-bg:#fde7e3; --amber:#c98a1d; --amber-bg:#fcf0d6; --ok:#3f9a74; --ok-bg:#e0f2e9;
   --gray-bg:#eef1f4; --shadow:0 2px 12px rgba(30,55,80,.08); --r:16px;
-  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e; --c-snack:#c4825a; --c-weight:#4f8f86; --c-oral:#3f9fb5;
+  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e; --c-snack:#c4825a; --c-weight:#4f8f86; --c-acc:#c0392b; --c-emg:#d35400; --c-restr:#6c3483; --c-comp:#7f8c8d; --c-oral:#3f9fb5;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -124,7 +124,7 @@ main{padding-top:16px}
 .kbtn small{font-weight:600;font-size:12px;opacity:.9}
 .kbtn:active{filter:brightness(.92)}
 .k-vital.kbtn{background:var(--c-vital)} .k-meal.kbtn{background:var(--c-meal)} .k-water.kbtn{background:var(--c-water)} .k-toilet.kbtn{background:var(--c-toilet)}
-.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)} .k-snack.kbtn{background:var(--c-snack)} .k-weight.kbtn{background:var(--c-weight)} .k-oral.kbtn{background:var(--c-oral)}
+.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)} .k-snack.kbtn{background:var(--c-snack)} .k-weight.kbtn{background:var(--c-weight)} .k-oral.kbtn{background:var(--c-oral)} .k-acc.kbtn{background:var(--c-acc)} .k-emg.kbtn{background:var(--c-emg)} .k-restr.kbtn{background:var(--c-restr)} .k-comp.kbtn{background:var(--c-comp)}
 .feebar{background:var(--amber-bg);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;font-weight:700;font-size:15px}
 .sumrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 @media (max-width:620px){.sumrow{grid-template-columns:repeat(2,1fr)}}
@@ -142,7 +142,11 @@ main{padding-top:16px}
 .tl .by{width:90px;color:var(--sub);font-size:14px}
 .tag{display:inline-block;color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .tag.k-vital{background:var(--c-vital)} .tag.k-meal{background:var(--c-meal)} .tag.k-water{background:var(--c-water)} .tag.k-toilet{background:var(--c-toilet)}
-.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)} .tag.k-snack{background:var(--c-snack)} .tag.k-weight{background:var(--c-weight)} .tag.k-oral{background:var(--c-oral)}
+.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)} .tag.k-snack{background:var(--c-snack)} .tag.k-weight{background:var(--c-weight)} .tag.k-oral{background:var(--c-oral)} .tag.k-acc{background:var(--c-acc)} .tag.k-emg{background:var(--c-emg)} .tag.k-restr{background:var(--c-restr)} .tag.k-comp{background:var(--c-comp)}
+.kinds2{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)} .kinds2 .hint{margin-bottom:6px}
+.uncbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff7e0;border:2px solid #f0c36d;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:15px} .uncbar .btn{min-height:44px;padding:6px 14px}
+.autob.unc{background:#fff1cc;color:#9a6a00}
+.evbar{background:var(--red-bg);border:2px solid var(--red);border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:15px;color:#7a1f1f}
 /* 体重 */
 .wd{display:inline-block;font-weight:800;font-size:17px;white-space:nowrap;padding:2px 10px;border-radius:999px;background:var(--gray-bg)}
 .wd.up{color:#c0392b;background:#fdecea}.wd.down{color:#1f6fb2;background:#e8f1fb}.wd.same{color:#3b4a62}
@@ -560,8 +564,15 @@ const KINDS = {
   nap:{n:'午睡',i:'💤',short:'午睡'},
   train:{n:'機能訓練',i:'💪',short:'訓練'},
   rec:{n:'レク',i:'🎲',short:'レク'},
-  note:{n:'様子',i:'📝',short:'様子'}
+  note:{n:'様子',i:'📝',short:'様子'},
+  acc:{n:'事故・ヒヤリハット',i:'⚠️',short:'事故'},
+  emg:{n:'急変・緊急対応',i:'🚑',short:'急変'},
+  restr:{n:'身体拘束',i:'⛓',short:'拘束'},
+  comp:{n:'苦情・ご意見',i:'📮',short:'苦情'}
 };
+/* 運営指導で見られる「もしもの記録」（ふだんは使わない。連絡帳の表には出さない） */
+const KORDER2 = ['acc','emg','restr','comp'];
+const STAFF_ONLY = new Set(KORDER2);
 /* 有料の飲み物（ナーシングネットの諸費用項目と同じ名前・単価） */
 const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カフェオレ',50],['ミルクティー',50],['ココア',50],['オレンジジュース',50],['りんごジュース',50],['ぶどうジュース',50],['コカコーラ',50],['三ツ矢サイダー',50],['ノンアルコールビール',200],['ノンアルコールビール(500ml)',250],['ノンアルコールカクテル',200],['ノンアルコール日本酒',500]];
 /* 排泄で使う諸費用（ナーシングネットの諸費用項目と同じ名前・単価） */
@@ -578,6 +589,19 @@ function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
 function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
 /* 記録の選択肢（通所介護でよく使う内容を一通り）。複数選べる所は「・」でつないで保存する */
 const OPT = {
+  pickNo:['ご家族の希望','ご本人の希望','受診先・外出先から直接','体調のため','その他'],
+  bathStop:['体調不良（発熱など）','血圧が高い','ご本人の希望・拒否','皮膚の状態','時間の都合','その他'],
+  accType:['事故','ヒヤリハット'],
+  accCat:['転倒','転落','ずり落ち','誤嚥・むせ込み','誤薬','異食','皮膚の傷・内出血','やけど','離設（無断外出）','送迎中','物の破損・紛失','その他'],
+  accPlace:['ホール','トイレ','浴室','脱衣所','廊下','玄関','送迎車','屋外','その他'],
+  accHurt:['けがなし','軽いけが（施設で処置）','受診した','入院した'],
+  accTell:['ご家族','ケアマネジャー','主治医','管理者','市町村（事故報告）'],
+  emgAct:['安静','バイタル再測定','看護師が対応','主治医へ連絡','ご家族へ連絡','ケアマネジャーへ連絡','救急車を呼んだ','受診','早退'],
+  restrHow:['車いすのベルト・Y字帯','ミトン','つなぎ服','立ち上がれない椅子','ベッド柵で囲む','部屋に閉じ込める','その他'],
+  restrReq:['切迫性（命や体に危険がせまっている）','非代替性（ほかに方法がない）','一時性（一時的なもの）'],
+  restrTell:['ご家族に説明した','これから説明する'],
+  compFrom:['ご本人','ご家族','ケアマネジャー','その他'],
+  compDone:['対応済み','対応中'],
   mealForm:['常食','軟飯','全粥','五分粥','刻み','粗刻み','極刻み','ミキサー','ムース','ソフト食','とろみ付き','減塩食','糖尿病食','別メニュー'],
   eatHelp:['自立','声掛け','見守り','一部介助','全介助'],
   toiletWhere:['トイレ','Pトイレ','尿器','差し込み便器','パッド','リハパン','オムツ'],
@@ -733,7 +757,7 @@ async function flushSync(){
     await uploadPhotos();
     const ops=diffOps(); pendingN=ops.length; showSync();
     if(ops.length){
-      const r=await api('POST',{action:'kSync',ops:ops.map(o=>({t:o.t,k:o.k,d:o.d,v:o.v}))});
+      const r=await api('POST',{action:'kSync',who:S.me||'',ops:ops.map(o=>({t:o.t,k:o.k,d:o.d,v:o.v}))});
       if(!r.ok) throw new Error(r.message||'保存できませんでした');
       ops.forEach(o=>{ const key=o.t+'|'+o.k; if(o.v===null) SNAP.delete(key); else SNAP.set(key,{j:o.j,d:o.d}); });
       if(OLD&&OLD.migrating){ try{ localStorage.removeItem(KEY); }catch(e){} OLD=null; }
@@ -915,6 +939,9 @@ function fillAuto(){
     autoPlan(uid,d).forEach(p=>{ if(es.some(e=>sameSlot(e,p))) return;
       S.entries.push({id:uid+'A'+d.replace(/-/g,'')+p.key,d,uid,time:p.time,kind:p.kind,data:{...p.data,af:now},by:'',ts:now}); n++; });
   });
+  // 機能訓練アプリから個別機能訓練の記録が届いた人は、自動の「10:30 個別機能訓練」（未確認のもの）を外す（二重記録を防ぐ）
+  const kn=new Set(S.entries.filter(e=>e.d===d&&e.from==='機能訓練アプリ').map(e=>e.uid));
+  if(kn.size) S.entries=S.entries.filter(e=>!(e.d===d&&kn.has(e.uid)&&e.kind==='train'&&untouched(e)&&/kt$/.test(e.id)));
   if(n||S.entries.length!==n0) save();
 }
 // まだ入っていない項目（赤い「未入力」枠）
@@ -971,20 +998,26 @@ function describe(e){
     case 'snack': return [x.what,x.amt&&x.amt+'割',x.help].filter(Boolean).map(esc).join('　')+(x.memo?'　'+esc(x.memo):'');
     case 'water': return `${esc(x.what||'水分')}${+x.cups>1?` ${esc(x.cups)}杯`:''} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
     case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool,x.help,x.inc&&x.inc!=='なし'&&x.inc].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
-    case 'bath': return [x.how,x.how!=='中止'&&x.hair,x.help].filter(Boolean).map(esc).join('・')+(x.skin?'　皮膚：'+esc(x.skin):'')+(x.after?'　入浴後：'+esc(x.after):'')+(x.memo?'　'+esc(x.memo):'');
+    case 'bath': return (x.how==='中止'?`<span class="bad">入浴なし（中止）</span>${x.stop?'　理由：'+esc(x.stop):''}　`:'')+[x.how!=='中止'&&x.how,x.how!=='中止'&&x.hair,x.help].filter(Boolean).map(esc).join('・')+(x.skin?'　皮膚：'+esc(x.skin):'')+(x.after?'　入浴後：'+esc(x.after):'')+(x.memo?'　'+esc(x.memo):'');
     case 'med': return esc(x.when||'')+(x.type?'・'+esc(x.type):'')+(x.how?'・'+(/拒否|持参なし/.test(x.how)?`<span class="bad">${esc(x.how)}</span>`:esc(x.how)):'')+(x.memo?'　'+esc(x.memo):'');
     case 'groom': return esc(x.what||'')+(x.memo?'　'+esc(x.memo):'');
     case 'oral': return [x.what,x.when,x.help].filter(Boolean).map(esc).join('・')+(x.check?'　状態：'+(/異常なし/.test(x.check)&&!/・/.test(x.check)?esc(x.check):`<span class="${/出血|口内炎|痛み|ぐらつき/.test(x.check)?'bad':''}">${esc(x.check)}</span>`):'')+(x.memo?'　'+esc(x.memo):'');
     case 'care': return [x.what,x.part&&('部位：'+x.part)].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
-    case 'pick': return [x.dir,x.how,x.walk].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
+    case 'pick': return [x.dir,x.how,x.walk].filter(Boolean).map(esc).join('・')+(x.driver?'　送迎：'+esc(x.driver):'')+(x.how&&x.how!=='送迎車'&&x.no?'　理由：'+esc(x.no):'')+(x.memo?'　'+esc(x.memo):'');
     case 'nap': return `${esc(x.from||'')}〜${esc(x.to||'')}`+(x.place?'　'+esc(x.place):'')+(x.memo?'　'+esc(x.memo):'');
     case 'train': return [x.what,x.how2].filter(Boolean).map(esc).join('')+(x.memo?'　'+esc(x.memo):'');
     case 'rec': return [x.what,x.join].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'note': return esc(x.text||'').replace(/\n/g,'<br>');
+    case 'acc': return `<b class="bad">${esc(x.type||'事故')}</b>・${esc(x.cat||'')}${x.place?'（'+esc(x.place)+'）':''}${x.hurt?'・'+esc(x.hurt):''}`+(x.what?'<br>状況：'+esc(x.what):'')+(x.act?'<br>対応：'+esc(x.act):'')+(x.tell?'<br>連絡：'+esc(x.tell)+(x.tellAt?'（'+esc(x.tellAt)+'）':''):'')+(x.prevent?'<br>再発防止：'+esc(x.prevent):'');
+    case 'emg': return (x.what?'状態：'+esc(x.what):'')+(x.act?'<br>対応：'+esc(x.act):'')+(x.memo?'<br>'+esc(x.memo):'');
+    case 'restr': return `<b>${esc(x.how||'')}</b>　${esc(x.from||'')}〜${esc(x.to||'')}`+(x.state?'<br>心身の状況：'+esc(x.state):'')+(x.reason?'<br>緊急やむを得ない理由：'+esc(x.reason):'')+(x.req?'<br>要件の確認：'+esc(x.req):'')+(x.tell?'　'+esc(x.tell):'');
+    case 'comp': return `${esc(x.from||'')}より`+(x.what?'：'+esc(x.what):'')+(x.act?'<br>対応：'+esc(x.act):'')+(x.done?'　（'+esc(x.done)+'）':'');
   }
   return '';
 }
 function plain(e){const d=document.createElement('div');d.innerHTML=describe(e);return d.textContent}
+// 自動で入れたまま誰も確認していない記録には「自動・未確認」と付ける（画面・経過記録PDFとも。運営指導で事実と予定を区別できるように）
+function describeRec(e){ return describe(e)+(untouched(e)?' <span class="autob unc">自動・未確認</span>':''); }
 
 /* ===== 画面 ===== */
 function render(){
@@ -1116,19 +1149,20 @@ function viewPerson(uid){
   if(u.warn) h+=`<div class="note-banner" style="background:var(--red-bg)">⚠ <div><b style="color:var(--red)">注意事項：</b>${esc(u.warn)}</div></div>`;
   h+=`<div class="person"><div class="panel noprint"><div class="hint" style="margin-bottom:8px">記録する項目をタップ</div><div class="kinds">`+
     KORDER.map(k=>`<button class="kbtn k-${k}" data-act="new" data-kind="${k}"><span>${KINDS[k].i}</span>${KINDS[k].n}</button>`).join('')+
-    `</div><button class="btn" style="width:100%;margin-top:10px;min-height:56px" data-act="toRenraku">📒 連絡帳を書く ${renrakuStatus(uid)}</button></div><div class="panel">
+    `</div><div class="kinds2"><div class="hint">もしものときの記録（運営指導で確認されます）</div><div class="kinds">`+KORDER2.map(k=>`<button class="kbtn k-${k}" data-act="new" data-kind="${k}"><span>${KINDS[k].i}</span>${KINDS[k].n}</button>`).join('')+`</div></div><button class="btn" style="width:100%;margin-top:10px;min-height:56px" data-act="toRenraku">📒 連絡帳を書く ${renrakuStatus(uid)}</button></div><div class="panel">
     <div class="sumrow">
       <div class="sum"><div class="l">バイタル（最新）</div><div class="v">${v?describeShortVital(v.data):'—'}</div></div>
       <div class="sum"><div class="l">食事 主食/副食/汁物</div><div class="v">${meal?`${meal.data.main||'-'} / ${meal.data.side||'-'} / ${meal.data.soup||'-'} 割`:'—'}</div>${calOf('menu')?`<div class="hint" style="font-size:12px;margin-top:2px">${esc(calOf('menu'))}</div>`:''}</div>
       <div class="sum"><div class="l">水分 合計</div><div class="v">${ml?ml+' ml':'—'}</div></div>
       <div class="sum"><div class="l">排泄</div><div class="v">${tc?tc+' 回':'—'}</div></div>
     </div>${feeText(uid)?`<div class="feebar">💴 諸費用：${esc(feeText(uid))}</div>`:''}
+    ${(n=>n?`<div class="uncbar">⚠ 自動で入れた予定が <b>${n}件</b> まだ確認されていません。<span class="hint">やらなかった項目は行を押して削除・修正してから</span><button class="btn primary" data-act="confirmAuto" data-id="${uid}">✓ 実施した（確認者：${esc(S.me||'記録者を選ぶ')}）</button></div>`:'')(es.filter(untouched).length)}
     <table class="tl"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`;
   const sl=slotsOf(uid);
   if(!es.length&&!sl.length) h+=`<tr><td colspan="4" class="hint" style="padding:30px;text-align:center">まだ記録がありません。左の項目ボタンから記録します。</td></tr>`;
   es.map(e=>({t:e.time,e})).concat(sl.map(s=>({t:s.t,s}))).sort((a,b)=>a.t.localeCompare(b.t)||(a.e?0:1)-(b.e?0:1)).forEach(({e,s})=>{
     if(s){ h+=`<tr class="row slot" data-act="slot" data-kind="${s.k}" data-time="${s.t}"><td class="tm">${s.t}</td><td class="kd"><span class="tag k-${s.k}">${KINDS[s.k].short}</span></td><td><span class="miss">未入力</span> ${esc(s.n||KINDS[s.k].n)}<span class="pen">✏️ 押して入力</span></td><td class="by"></td></tr>`; return; }
-    h+=`<tr class="row" data-act="edit" data-eid="${e.id}"><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describe(e)}${untouched(e)?' <span class="autob">自動</span>':''}</td><td class="by">${esc(e.by||'')}</td></tr>`; });
+    h+=`<tr class="row" data-act="edit" data-eid="${e.id}"><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describeRec(e)}</td><td class="by">${esc(e.by||'')}</td></tr>`; });
   h+=`</tbody></table><div class="hint" style="margin-top:8px">行をタップすると修正・削除できます。${sl.length?'<b style="color:var(--red)">赤い「未入力」</b>を押すと、その項目をすぐ記録できます。':''}</div></div></div>`;
   return h;
 }
@@ -1261,7 +1295,7 @@ function viewReport(){
     const u=userById(id);
     h+=`<div class="panel" style="margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px"><b style="font-size:19px">${esc(dn(u.n))} 様</b><span class="hint">${esc(u.lv||'')}</span><span style="flex:1"></span><button class="btn ghost noprint" data-act="prRec" data-id="${id}" style="min-height:38px;padding:4px 12px">🖨 この方だけ</button></div>
     <table class="tl"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
-    es.map(e=>`<tr><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describe(e)}</td><td class="by">${esc(e.by||'')}</td></tr>`).join('')+'</tbody></table></div>';
+    es.map(e=>`<tr><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describeRec(e)}</td><td class="by">${esc(e.by||'')}</td></tr>`).join('')+'</tbody></table></div>';
   });
   if(!any) h+='<div class="empty">この日の記録はまだありません。</div>';
   return h;
@@ -1304,6 +1338,7 @@ function bindMain(){
       else if(a==='bookMarkDone'){ needStaff(()=>{ let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done) return; if(isAuto(r)){ r.auto=true; r.msg=draftFor(id); } r.done=true; r.by=S.me; n++; }); bookSel.clear(); save(); render(); toast(`${n}名分を完成にしました`); }); }
       else if(a==='bookMarkUndo'){ const b=el; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと作成中に戻します'; return; } let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const r=getR(id); if(r&&r.done){ r.done=false; n++; } }); bookSel.clear(); save(); render(); toast(`${n}名分を作成中に戻しました`); }
       else if(a==='prBookSel'){ const ids=todayIds().filter(id=>bookSel.has(id)); if(ids.length) printBooks(ids); }
+      else if(a==='confirmAuto'){ needStaff(()=>{ const now=Date.now(); let n=0; entriesOf(el.dataset.id).forEach(e=>{ if(untouched(e)){ e.by=S.me; e.ts=now; n++; } }); save(); render(); toast(`${n}件を「実施」として確認しました（${S.me}）`); }); }
       else if(a==='bookAutoDone'){ needStaff(()=>{ let n=0; todayIds().forEach(id=>{ if(!entriesOf(id).length) return; const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done||!isAuto(r)) return; r.auto=true; r.msg=draftFor(id); r.done=true; r.by=S.me; n++; }); save(); render(); toast(`${n}名分を完成にしました`); }); }
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
@@ -1485,6 +1520,7 @@ function openSheet(uid,kind,entry,preTime){
   }
   if(kind==='bath'){
     body=`<div class="field"><label>入浴方法</label>${opts('how',OPT.bathHow,x.how||'一般浴')}</div>
+      <div class="field" id="bathStopF"><label>入浴しなかった理由</label>${opts('stop',OPT.bathStop,x.stop||'')}<div class="hint">「中止」の日は入浴介助加算は付きません（清拭・足浴だけの日も同じ）。</div></div>
       <div class="field"><label>洗髪</label>${opts('hair',['洗髪あり','洗髪なし'],x.hair||'洗髪あり')}</div>
       <div class="field"><label>介助</label>${opts('help',OPT.bathHelp,x.help||'')}</div>
       <div class="field"><label>皮膚の状態（いくつでも）</label>${mopts('skin',OPT.bathSkin,x.skin)}</div>
@@ -1519,7 +1555,10 @@ function openSheet(uid,kind,entry,preTime){
     const back=+String(entry?entry.time:nowHM()).slice(0,2)>=13||entriesOf(uid).some(e=>e.kind==='pick'&&e.data.dir==='お迎え');
     body=`<div class="field"><label>便</label>${opts('dir',['お迎え','お送り'],x.dir||(back?'お送り':'お迎え'))}</div>
       <div class="field"><label>方法</label>${opts('how',OPT.pickHow,x.how||'送迎車')}</div>
+      <div class="field" id="pickNoF"><label>送迎しなかった理由（送迎減算の根拠になります）</label>${opts('no',OPT.pickNo,x.no||'')}</div>
+      <div class="field" id="driverF"><label>送迎した職員（運転・添乗）</label>${opts('driver',S.staff,x.driver||'')}</div>
       <div class="field"><label>乗降</label>${opts('walk',OPT.pickWalk,x.walk||'')}</div>
+      <div class="hint">時刻は<b>実際に着いた・出た時刻</b>にしてください（予定の時刻のままだと運営指導で指摘されます）。</div>
       <div class="field"><label>メモ（ご家族への申し送りなど）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('pick','memo')}</div>`;
   }
   if(kind==='nap'){
@@ -1540,6 +1579,38 @@ function openSheet(uid,kind,entry,preTime){
       <div class="field"><label>参加</label>${opts('join',REC_JOIN,x.join||'参加')}</div>
       <div class="field"><label>メモ（様子など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('rec','memo')}</div>`;
   }
+  if(kind==='acc'){
+    body=`<div class="field"><label>区分</label>${opts('type',OPT.accType,x.type||'事故')}</div>
+      <div class="field"><label>何が起きたか</label>${opts('cat',OPT.accCat,x.cat||'')}</div>
+      <div class="field"><label>場所</label>${opts('place',OPT.accPlace,x.place||'')}</div>
+      <div class="field"><label>状況（いつ・どこで・どのように。見た人・見つけた人）</label><textarea data-f="what" style="min-height:90px">${esc(x.what||'')}</textarea><div class="rbtns" style="margin-top:6px"><button type="button" class="micbtn" data-mic="what">🎤 音声入力</button></div></div>
+      <div class="field"><label>けがの程度</label>${opts('hurt',OPT.accHurt,x.hurt||'')}</div>
+      <div class="field"><label>その場でした処置・対応</label><textarea data-f="act" style="min-height:70px">${esc(x.act||'')}</textarea><div class="rbtns" style="margin-top:6px"><button type="button" class="micbtn" data-mic="act">🎤 音声入力</button></div></div>
+      <div class="field"><label>連絡した先（いくつでも）</label>${mopts('tell',OPT.accTell,x.tell)}<input data-f="tellAt" value="${esc(x.tellAt||'')}" placeholder="連絡した時刻・相手（例：14:20 長女様へ電話）" style="width:100%;font-size:17px;padding:10px;border:2px solid var(--line);border-radius:12px;margin-top:6px"></div>
+      <div class="field"><label>再発防止のために（原因と対策）</label><textarea data-f="prevent" style="min-height:60px">${esc(x.prevent||'')}</textarea></div>
+      <div class="hint">事故（けががあった・受診した）は県・市への事故報告が必要な場合があります（第1報は5日以内が目安）。ご家族へは連絡帳でもお伝えください。</div>`;
+  }
+  if(kind==='emg'){
+    body=`<div class="field"><label>状態（何が起きたか・バイタルなど）</label><textarea data-f="what" style="min-height:90px">${esc(x.what||'')}</textarea><div class="rbtns" style="margin-top:6px"><button type="button" class="micbtn" data-mic="what">🎤 音声入力</button></div></div>
+      <div class="field"><label>した対応（いくつでも）</label>${mopts('act',OPT.emgAct,x.act)}</div>
+      <div class="field"><label>連絡の時刻・相手・指示の内容</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea></div>`;
+  }
+  if(kind==='restr'){
+    body=`<div class="who" style="color:var(--red)">身体拘束は原則禁止です。命や体を守るため緊急やむを得ず行ったときだけ、必ずここに記録します（令和6年度から通所介護も記録が義務）。</div>
+      <div class="field"><label>どんな拘束か</label>${opts('how',OPT.restrHow,x.how||'')}</div>
+      <div class="field"><label>時間</label><input class="timein" type="time" data-f="from" value="${esc(x.from||'')}"> 〜 <input class="timein" type="time" data-f="to" value="${esc(x.to||'')}"></div>
+      <div class="field"><label>そのときの心身の状況</label><textarea data-f="state" style="min-height:70px">${esc(x.state||'')}</textarea></div>
+      <div class="field"><label>緊急やむを得なかった理由</label><textarea data-f="reason" style="min-height:70px">${esc(x.reason||'')}</textarea></div>
+      <div class="field"><label>3つの要件（すべて当てはまるときだけ許されます）</label>${mopts('req',OPT.restrReq,x.req)}</div>
+      <div class="field"><label>ご家族への説明</label>${opts('tell',OPT.restrTell,x.tell||'')}</div>`;
+  }
+  if(kind==='comp'){
+    body=`<div class="field"><label>どなたから</label>${opts('from',OPT.compFrom,x.from||'ご家族')}</div>
+      <div class="field"><label>内容（受けた日時・方法も）</label><textarea data-f="what" style="min-height:90px">${esc(x.what||'')}</textarea></div>
+      <div class="field"><label>対応したこと・お返事</label><textarea data-f="act" style="min-height:70px">${esc(x.act||'')}</textarea></div>
+      <div class="field"><label>状況</label>${opts('done',OPT.compDone,x.done||'対応中')}</div>
+      <div class="hint">苦情・ご意見の記録は、管理者が内容を確認して改善につなげます。</div>`;
+  }
   if(kind==='note'){
     body=`<div class="field"><label>様子・特記事項</label><textarea data-f="text" style="min-height:150px">${esc(x.text||'')}</textarea>${phr('note','text')}<div class="hint" style="margin-top:6px">定型文をタップすると追加されます。🎤を押すと話した言葉が入ります。</div></div>`;
   }
@@ -1550,7 +1621,12 @@ function openSheet(uid,kind,entry,preTime){
     ${body}
     <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
-  const stoolShow=()=>{ const f=document.getElementById('stoolF'); if(!f) return; const t=sh.querySelector('[data-name=type] .opt.on'), po=!!t&&t.dataset.v==='有料品のみ';
+  // 送迎：送迎車なら「送迎した職員」、それ以外なら「送迎しなかった理由」／入浴：中止なら理由
+  const condShow=()=>{ const on=n=>{ const b=sh.querySelector(`[data-name=${n}] .opt.on`); return b?b.dataset.v:''; };
+    const pn=document.getElementById('pickNoF'), dv=document.getElementById('driverF'), bs=document.getElementById('bathStopF');
+    if(pn){ const car=on('how')==='送迎車'; pn.style.display=car?'none':''; dv.style.display=car?'':'none'; }
+    if(bs) bs.style.display=on('how')==='中止'?'':'none'; };
+  const stoolShow=()=>{ condShow(); const f=document.getElementById('stoolF'); if(!f) return; const t=sh.querySelector('[data-name=type] .opt.on'), po=!!t&&t.dataset.v==='有料品のみ';
     f.style.display=t&&/便/.test(t.dataset.v)?'':'none'; ['whereF','amtF'].forEach(id=>document.getElementById(id).style.display=po?'none':''); document.getElementById('paidOnlyHint').style.display=po?'':'none'; };
   stoolShow();
   const cupShow=()=>{ const bar=document.getElementById('cupBar'); if(!bar) return; const on=sh.querySelector('.opt.paid.on');
@@ -1560,7 +1636,7 @@ function openSheet(uid,kind,entry,preTime){
     const was=b.classList.contains('on');
     if(b.classList.contains('paid')){ if(was){ b.dataset.cups=+b.dataset.cups+1; cupShow(); return; } b.dataset.cups=1; }   // 有料の飲み物は、もう一度押すと1杯ふえる
     if(g.classList.contains('multi')){ b.classList.toggle('on'); stoolShow(); return; }
-    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&['amt','walk','stool','form','help','inc','place','where2','how2'].includes(g.dataset.name))) b.classList.add('on');
+    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&['amt','walk','stool','form','help','inc','place','where2','how2','no','driver','stop','hurt','tell'].includes(g.dataset.name))) b.classList.add('on');
     stoolShow();
     cupShow();
   }));
@@ -1601,6 +1677,12 @@ function openSheet(uid,kind,entry,preTime){
     sh.querySelectorAll('.opts').forEach(g=>{ if(g.classList.contains('multi')){ data[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(o=>o.dataset.v).join('・'); return; } const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
     sh.querySelectorAll('[data-f]').forEach(i=>data[i.dataset.f]=i.value.trim());
     if(kind==='note'&&!data.text){toast('内容を入力してください');return;}
+    if(kind==='acc'&&(!data.cat||!data.what)){toast('何が起きたかと状況を入れてください');return;}
+    if(kind==='emg'&&!data.what){toast('状態を入れてください');return;}
+    if(kind==='restr'&&(!data.how||!data.from||!data.reason)){toast('拘束の内容・時間・理由を入れてください');return;}
+    if(kind==='comp'&&!data.what){toast('内容を入れてください');return;}
+    if(kind==='pick'){ if(data.how==='送迎車') delete data.no; else delete data.driver; }
+    if(kind==='bath'&&data.how!=='中止') delete data.stop;
     if((kind==='care'||kind==='oral')&&!data.what&&!data.memo){toast('内容を選んでください');return;}
     const okb=document.getElementById('ok'), vg=[kind==='note'&&data.text, !['care','vital','med'].includes(kind)&&data.memo].some(isVague);
     if(vg&&!okb.dataset.vague){ okb.dataset.vague=1; vagueAlert(); return; }
@@ -2699,6 +2781,7 @@ function viewRenrakuEdit(uid){
   const u=userById(uid); S.renraku=S.renraku||{}; const r=getR(uid)||{msg:'',photos:[],family:'',done:false};
   return `<div class="phead noprint"><button class="back" data-act="rback">‹ 連絡帳一覧へ</button><h2>${esc(dn(u.n))} 様の連絡帳</h2><span id="rst">${renrakuStatus(uid)}${sentBadge(uid)}</span></div>
   <div class="redit"><div class="panel noprint">
+    ${(ev=>ev.length?`<div class="evbar">⚠ 今日、<b>${ev.map(e=>esc(KINDS[e.kind].n+(e.data.cat?'（'+e.data.cat+'）':''))).join('・')}</b> の記録があります。ご家族へのお知らせを文章に入れてください（記録の表には出ません）。</div>`:'')(entriesOf(uid).filter(e=>e.kind==='acc'&&e.data.type!=='ヒヤリハット'||e.kind==='emg'||e.kind==='restr'))}
     <div class="field" style="margin-top:0"><label>今日のご様子（ご家族へ）</label>
       <div class="hint" id="rauto" style="margin-bottom:6px"></div>
       <textarea id="rmsg" data-nl="1" style="min-height:170px">${esc(msgOf(uid))}</textarea>
@@ -2717,7 +2800,7 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgYAAACWCAYAAAClxkDKAA
 /* 連絡帳：ナーシングネットの連絡帳と同じ形（A4・1枚）。記録の表 → 今日の一枚／ご家族様へ → ご家族からの連絡事項 → 次回 */
 function bookHTML(uid){
   const u=userById(uid); const r=getR(uid)||{};
-  const es=entriesOf(uid).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+  const es=entriesOf(uid).filter(e=>!STAFF_ONLY.has(e.kind)).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));   // 事故・急変・拘束・苦情の記録はご家族向けの表に出さない（文章でお伝えする）
   const nd=nextVisitOf(uid), nt=nd?new Date(nd+'T00:00'):null, p2=n=>String(n).padStart(2,'0');
   const fee=feeText(uid), ph=(r.photos||[]).slice(0,2);
   return `<div class="rbk">
@@ -2789,7 +2872,7 @@ function recordPage(uid,d=dayStr()){
   return `<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${dateJPof(d)}</div></div>
   <div class="who2"><b>${esc(dn(u.n))} 様</b><span>${esc(u.lv||'')}</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
-  (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describe(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
+  (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describeRec(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
   `</tbody></table>${feeText(uid,d)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid,d))}</div>`:''}</div>`;
 }
 /* 1か月分（1人ずつ。行が多いときは何枚かに分ける） */
@@ -2803,7 +2886,7 @@ function rangePages(uid,days,label,feeLabel){
   days.forEach(d=>{ const es=entriesOf(uid,d); if(!es.length) return; visits++;
     feesOf(uid,d).forEach(f=>yen+=f.yen);
     const t=new Date(d+'T00:00'), dl=`${t.getMonth()+1}/${t.getDate()}（${W[t.getDay()]}）`;
-    es.forEach((e,i)=>rows.push(`<tr${i===0?' class="dtop"':''}><td class="c">${i===0?dl:''}</td><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describe(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`)); });
+    es.forEach((e,i)=>rows.push(`<tr${i===0?' class="dtop"':''}><td class="c">${i===0?dl:''}</td><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describeRec(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`)); });
   const PER=30, pages=[];
   for(let i=0;i<rows.length;i+=PER) pages.push(rows.slice(i,i+PER));
   if(!pages.length) pages.push([]);

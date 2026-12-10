@@ -73,7 +73,7 @@ function kirokuPost_(json){
   if (json.action === 'kSync' || json.action === 'kPhoto') {
     var need = kirokuNeedKey_(json.key); if (need) return need;
     var lock = LockService.getScriptLock(); lock.waitLock(25000);
-    try { return kirokuJson_(json.action === 'kSync' ? kirokuSync_(json.ops || []) : kirokuSavePhoto_(json)); }
+    try { return kirokuJson_(json.action === 'kSync' ? kirokuSync_(json.ops || [], json.who) : kirokuSavePhoto_(json)); }
     catch (err) { return kirokuJson_({status:'error', message: String(err)}); }
     finally { lock.releaseLock(); }
   }
@@ -315,7 +315,7 @@ function kirokuApplyAbsence_(items, alive, today){
   } finally { lock.releaseLock(); }
 }
 // ops: [{t, k, d, v}]。v が null なら消す
-function kirokuSync_(ops){
+function kirokuSync_(ops, who){
   var groups = {};
   ops.forEach(function(o){
     if (!/^[eaurcl]$/.test(o.t) || !o.k) return;
@@ -323,23 +323,87 @@ function kirokuSync_(ops){
     var sh = kirokuDataSheet_(o.t, o.d), name = sh.getName();
     (groups[name] = groups[name] || {sh: sh, ops: []}).ops.push(o);
   });
-  var at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'), n = 0;
+  var at = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'), n = 0, logs = [];
   Object.keys(groups).forEach(function(name){
-    var g = groups[name], sh = g.sh, rows = kirokuRows_(sh), rowOf = {}, add = [], del = [];
-    rows.forEach(function(r, i){ rowOf[r[0]] = i + 2; });
+    var g = groups[name], sh = g.sh, rows = kirokuRows_(sh), rowOf = {}, oldOf = {}, add = [], del = [];
+    rows.forEach(function(r, i){ rowOf[r[0]] = i + 2; oldOf[r[0]] = r[3]; });
     g.ops.forEach(function(o){
-      var key = o.t + ':' + o.k, row = rowOf[key];
-      if (o.v === null || o.v === undefined) { if (row) { del.push(row); delete rowOf[key]; } }
-      else {
-        var vals = [[key, o.t, o.d || '', JSON.stringify(o.v), at]];
-        if (row) sh.getRange(row, 1, 1, 5).setValues(vals); else { add.push(vals[0]); rowOf[key] = -1; }
+      var key = o.t + ':' + o.k, row = rowOf[key], before = row ? oldOf[key] : '';
+      if (o.v === null || o.v === undefined) {
+        if (row) { del.push(row); delete rowOf[key]; logs.push(kirokuLogRow_(at, who, o, '削除', before, '')); }
+      } else {
+        var after = JSON.stringify(o.v), vals = [[key, o.t, o.d || '', after, at]];
+        if (row) { if (before !== after) logs.push(kirokuLogRow_(at, who, o, '変更', before, after)); sh.getRange(row, 1, 1, 5).setValues(vals); oldOf[key] = after; }
+        else { add.push(vals[0]); rowOf[key] = -1; logs.push(kirokuLogRow_(at, who, o, '新規', '', after)); }
       }
       n++;
     });
     if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 5).setValues(add);
     del.sort(function(a, b){ return b - a; }).forEach(function(r){ sh.deleteRow(r); });
   });
+  try { kirokuWriteLog_(logs); } catch (e) {}   // 変更ログが書けなくても記録の保存は止めない
   return {status:'ok', count: n, at: at};
+}
+
+/* ===== 変更ログ（運営指導対策：誰が・いつ・何を直したか／消したかを残す。画面には出さない） =====
+   シート「介護記録_変更ログ_YYYY-MM」（記録した月ごと）。A:日時 B:操作した人 C:操作 D:種類 E:対象日 F:利用者ID G:キー H:記録者欄 I:変更前 J:変更後
+   記録・本日の利用者・連絡帳・利用者情報が対象（設定やテンプレートは対象外）。
+   連絡帳の入力中のように同じ人が同じ記録を続けて直したときは、2分以内なら1行にまとめ（変更前は最初のまま、変更後だけ新しくする） */
+var KIROKU_LOG_HEAD = ['日時','操作した人（端末の記録者）','操作','種類','対象日','利用者ID','キー','記録者欄','変更前','変更後'];
+var KIROKU_LOG_KIND = {e:'記録', a:'本日の利用者', r:'連絡帳', u:'利用者情報'};
+function kirokuLogRow_(at, who, o, op, before, after){
+  var v = o.v || {}, b = {}; try { b = before ? JSON.parse(before) : {}; } catch (e) {}
+  return {t: o.t, key: o.t + ':' + o.k, row: [at, String(who || ''), op, KIROKU_LOG_KIND[o.t] || o.t, o.d || '',
+    v.uid || b.uid || (o.t === 'r' ? String(o.k).split('|')[1] || '' : o.t === 'u' ? o.k : ''), o.t + ':' + o.k,
+    v.by || b.by || '', String(before).slice(0, 45000), String(after).slice(0, 45000)]};
+}
+function kirokuWriteLog_(logs){
+  logs = logs.filter(function(l){ return KIROKU_LOG_KIND[l.t]; });
+  if (!logs.length) return;
+  var name = '介護記録_変更ログ_' + logs[0].row[0].slice(0, 7).replace('/', '-');
+  var sh = kirokuSheet_(name, KIROKU_LOG_HEAD), cache = CacheService.getScriptCache(), add = [];
+  if (sh.getRange(1, 5).getNumberFormat() !== '@') sh.getRange('A:J').setNumberFormat('@');
+  logs.forEach(function(l){
+    var ck = 'klog|' + name + '|' + l.key + '|' + l.row[1], hit = l.row[2] === '変更' ? cache.get(ck) : null;
+    if (hit) {   // 2分以内の続けての変更（入力中の打ち直し） → 同じ行の「日時」と「変更後」だけ更新
+      var r = +hit;
+      if (r >= 2 && r <= sh.getLastRow() && sh.getRange(r, 7).getValue() === l.key) {
+        sh.getRange(r, 1).setValue(l.row[0]); sh.getRange(r, 10).setValue(l.row[9]); cache.put(ck, String(r), 120); return;
+      }
+    }
+    add.push({ck: l.row[2] === '削除' ? '' : ck, row: l.row});
+  });
+  if (!add.length) return;
+  var start = sh.getLastRow() + 1;
+  sh.getRange(start, 1, add.length, KIROKU_LOG_HEAD.length).setValues(add.map(function(a){ return a.row; }));
+  add.forEach(function(a, i){ if (a.ck) cache.put(a.ck, String(start + i), 120); });
+}
+
+/* ===== 毎月の自動バックアップ（毎月1日 3時ごろ。前の月の記録・変更ログ・設定を別のスプレッドシートに写し、PDFではなく丸ごとコピーで残す） =====
+   置き場所：マイドライブ / 介護記録_バックアップ / 介護記録_バックアップ_YYYY-MM（前月）
+   最初に1回だけ「介護記録_毎月バックアップをONにする」を実行する */
+var KIROKU_BACKUP_ROOT = '介護記録_バックアップ';
+function kirokuBackupMonth_(ym){
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), names = ['介護記録_' + ym, '介護記録_変更ログ_' + ym, '介護記録_設定', '介護記録_予定'];
+  var folder = kirokuRoot_(KIROKU_BACKUP_ROOT), title = '介護記録_バックアップ_' + ym;
+  var old = folder.getFilesByName(title); while (old.hasNext()) old.next().setTrashed(true);   // 同じ月を作り直すときは古い方をゴミ箱へ
+  var bk = SpreadsheetApp.create(title), first = bk.getSheets()[0], n = 0;
+  names.forEach(function(nm){
+    var sh = ss.getSheetByName(nm); if (!sh) return;
+    var c = sh.copyTo(bk); c.setName(nm); n++;
+  });
+  if (n) bk.deleteSheet(first); else first.getRange(1, 1).setValue(ym + ' の記録はありませんでした');
+  DriveApp.getFileById(bk.getId()).moveTo(folder);
+  return {status:'ok', name: title, sheets: n, id: bk.getId()};
+}
+function kirokuBackupMonthly(){
+  var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  kirokuBackupMonth_(Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM'));
+}
+function 介護記録_毎月バックアップをONにする(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuBackupMonthly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('kirokuBackupMonthly').timeBased().onMonthDay(1).atHour(3).inTimezone('Asia/Tokyo').create();
+  kirokuBackupMonth_(Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM'));   // 動くか確かめるため、今月分を1回作る
 }
 function kirokuSavePhoto_(b){
   var d = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date)) ? b.date : kirokuToday_();
