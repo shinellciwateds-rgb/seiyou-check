@@ -364,6 +364,9 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .pg table.rt th,.pg table.rt td{border:1px solid #888;padding:5px 7px;text-align:left;vertical-align:top}
 .pg table.rt th{background:#eef0f2;font-weight:700;font-size:12px}
 .pg table.rt td.c{white-space:nowrap;width:1%}
+table.chk{width:100%;border-collapse:collapse;font-size:13px} table.chk th,table.chk td{border:1px solid #cfd6de;padding:5px 6px;vertical-align:top} table.chk th{background:#eef0f2;font-size:12px} table.chk td.c{white-space:nowrap}
+.chkwrap{overflow-x:auto} .chkd{font-size:11px;color:#555;line-height:1.35} .okm{color:#9aa5b1}
+.chkpg table.chk{font-size:9px} .chkpg table.chk th{font-size:8.5px} .chkpg .chkd{font-size:8px}
 .pg .bad{color:#c0392b}
 .pg table.rt tr.dtop td{border-top:2px solid #333}
 .pg .stamp{display:flex;justify-content:flex-end;margin-top:14px}
@@ -1286,9 +1289,49 @@ function viewWeightMonth(){
 }
 
 /* 経過記録（介護経過表のような一覧） */
+/* ===== 請求前チェック（月）：提供票の予定と実際の記録を突き合わせ、運営指導で見られる「記録と請求のずれ」を先に見つける ===== */
+let chkYm=null, chkLoading=false;
+const BATH_NG=['中止','清拭','足浴','手浴'];
+function chkRows(ym){
+  const days=daysOfMonth(ym), md=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`, out=[];
+  S.users.forEach(u=>{ const uid=u.id, r={u,plan:0,used:0,extra:[],norec:[],bath:0,bathNg:[],bathMiss:[],noCar:[],pickMiss:[],kt:!!u.kt,ktMiss:[],unc:0,ev:[]};
+    days.forEach(d=>{ const inPlan=!!(S.plan&&S.plan[d]&&S.plan[d].includes(uid)), inAtt=!!(S.att[d]&&S.att[d].includes(uid));
+      const es=entriesOf(uid,d), real=es.filter(e=>!untouched(e)); r.unc+=es.length-real.length;
+      if(inPlan) r.plan++;
+      es.filter(e=>STAFF_ONLY.has(e.kind)).forEach(e=>r.ev.push(md(d)+KINDS[e.kind].short));
+      if(!inAtt&&!real.length) return;
+      const past=d<ymd(new Date());   // 今日の分は一日が終わるまで「記録なし」にしない
+      if(!real.length){ if(past) r.norec.push(md(d)); return; }
+      r.used++; if(!inPlan) r.extra.push(md(d));
+      const bs=real.filter(e=>e.kind==='bath'), bok=bs.some(e=>!BATH_NG.includes(e.data.how));
+      if(bok) r.bath++; else if(bs.length) r.bathNg.push(md(d)+(bs[0].data.how||''));
+      else if(past&&S.bathPlan&&S.bathPlan[d]&&S.bathPlan[d].includes(uid)) r.bathMiss.push(md(d));
+      const pk=real.filter(e=>e.kind==='pick');
+      pk.filter(e=>e.data.how&&e.data.how!=='送迎車').forEach(e=>r.noCar.push(md(d)+(e.data.dir==='お迎え'?'迎':'送')+(e.data.no?'（'+e.data.no+'）':'')));
+      if(past) ['お迎え','お送り'].forEach(dir=>{ if(!pk.some(e=>e.data.dir===dir)) r.pickMiss.push(md(d)+(dir==='お迎え'?'迎':'送')); });
+      if(past&&u.kt&&!real.some(e=>e.kind==='train'&&e.data.what!=='集団体操')) r.ktMiss.push(md(d));
+    });
+    if(r.plan||r.used||r.norec.length||r.unc) out.push(r); });
+  return out.sort((a,b)=>a.u.n.localeCompare(b.u.n,'ja'));
+}
+function chkTable(ym){
+  const rows=chkRows(ym), L=a=>a.length?`<span class="bad">${a.length}件</span><div class="chkd">${a.map(esc).join('、')}</div>`:'<span class="okm">―</span>';
+  const issues=rows.filter(r=>r.extra.length||r.norec.length||r.bathNg.length||r.bathMiss.length||r.pickMiss.length||r.ktMiss.length||r.unc).length;
+  return {issues,n:rows.length,html:`<table class="rt chk"><thead><tr><th>利用者</th><th>予定</th><th>実績</th><th>予定外の利用</th><th>予定日だが記録なし／未確認だけ</th><th>入浴（加算対象）</th><th>入浴なし・清拭など</th><th>入浴予定で記録なし</th><th>送迎なし（減算の確認）</th><th>送迎の記録なし</th><th>個別機能訓練の記録なし</th><th>自動・未確認</th><th>事故・急変など</th></tr></thead><tbody>`+
+    (rows.length?rows.map(r=>`<tr><td class="c"><b>${esc(dn(r.u.n))}</b></td><td class="c">${r.plan}日</td><td class="c">${r.used}日</td><td>${L(r.extra)}</td><td>${L(r.norec)}</td><td class="c">${r.bath}回</td><td>${L(r.bathNg)}</td><td>${L(r.bathMiss)}</td><td>${r.noCar.length?`<b>${r.noCar.length}回</b><div class="chkd">${r.noCar.map(esc).join('、')}</div>`:'<span class="okm">―</span>'}</td><td>${L(r.pickMiss)}</td><td>${r.kt?L(r.ktMiss):'<span class="okm">対象外</span>'}</td><td class="c">${r.unc?`<span class="bad">${r.unc}件</span>`:'<span class="okm">―</span>'}</td><td>${r.ev.length?esc(r.ev.join('、')):'<span class="okm">―</span>'}</td></tr>`).join(''):'<tr><td colspan="13">この月の予定・記録がありません</td></tr>')+'</tbody></table>'};
+}
+function viewCheck(){
+  const ym=chkYm, [y,m]=ym.split('-').map(Number);
+  if(S.remote&&!daysOfMonth(ym).every(d=>loadedDays.has(d))){ if(!chkLoading){ chkLoading=true; ensureMonth(ym).catch(()=>toast('この月の記録を読み込めませんでした')).finally(()=>{ chkLoading=false; if(tab==='report'&&chkYm===ym) render(); }); } return banner()+`<div class="empty">${m}月の記録を読み込んでいます…</div>`; }
+  const t=chkTable(ym);
+  return banner()+`<div class="bar noprint"><button class="back" data-act="chkClose">‹ 経過記録へ</button><h2>📋 請求前チェック ${y}年${m}月</h2><button class="btn ghost" data-act="chkMon" data-v="-1">‹ 前の月</button><button class="btn ghost" data-act="chkMon" data-v="1">次の月 ›</button><div class="sp" style="flex:1"></div><button class="btn primary" data-act="chkPrint">🖨 印刷・PDF</button></div>
+  <div class="panel" style="margin-bottom:10px;font-size:15px">国保連へ請求する前に、<b>提供票・請求の内容と、この表が合っているか</b>見比べてください。赤い件数があるところは、記録を直すか、請求（入浴介助加算・送迎減算・個別機能訓練加算・利用日）を確かめるところです。<br>「実績」は職員が入力・確認した記録がある日だけ数えます（自動で入って未確認のままの日は数えません）。${t.issues?`<b style="color:var(--red)">確認が必要な方：${t.issues}名</b>`:'<b style="color:var(--ok)">ずれは見つかりませんでした</b>'}</div>
+  <div class="panel chkwrap">${t.html}</div>`;
+}
 function viewReport(){
+  if(chkYm) return viewCheck();
   const ids=todayIds();
-  let h=banner()+`<div class="bar noprint"><h2>${cur.getMonth()+1}月${cur.getDate()}日の経過記録</h2><div class="sp" style="flex:1"></div><button class="btn" data-act="pdfPick">📄 PDFダウンロード（日・月・利用者を選ぶ）</button><button class="btn primary" data-act="prRecAll">🖨 全員分を印刷・PDF</button></div>`;
+  let h=banner()+`<div class="bar noprint"><h2>${cur.getMonth()+1}月${cur.getDate()}日の経過記録</h2><div class="sp" style="flex:1"></div><button class="btn" data-act="pdfPick">📄 PDFダウンロード（日・月・利用者を選ぶ）</button><button class="btn" data-act="chkOpen">📋 請求前チェック（月）</button><button class="btn primary" data-act="prRecAll">🖨 全員分を印刷・PDF</button></div>`;
   let any=false;
   ids.forEach(id=>{
     const es=entriesOf(id); if(!es.length) return; any=true;
@@ -1327,6 +1370,11 @@ function bindMain(){
       else if(a==='print'){ window.print(); }
       else if(a==='lineImport'){ lineImport(true); }
       else if(a==='pdfPick'){ openPdfPicker(); }
+      else if(a==='chkOpen'){ chkYm=dayStr().slice(0,7); render(); }
+      else if(a==='chkClose'){ chkYm=null; render(); }
+      else if(a==='chkMon'){ chkYm=ymAdd(chkYm,+el.dataset.v); render(); }
+      else if(a==='chkPrint'){ const [y,m]=chkYm.split('-').map(Number), t=chkTable(chkYm); PV={kind:'請求前チェック',ids:[],date:dayStr(),file:`請求前チェック_${chkYm}.pdf`};
+        openPreview(`請求前チェック　${y}年${m}月`,`<div class="pg pgfit chkpg"><div class="ph1"><h1>請求前チェック（記録と予定の突き合わせ）</h1><div class="fac">デイサービスシャイン<br>${y}年${m}月分</div></div>${t.html}<div style="margin-top:6px;font-size:10px">作成：${esc(S.me||'')}　${dateJPof(dayStr())}</div></div>`,1); }
       else if(a==='prRecAll'){ printRecords(todayIds()); }
       else if(a==='prRec'){ printRecords([el.dataset.id]); }
       else if(a==='prBookAll'){ printBooks(todayIds().filter(id=>{const r=getR(id);return r&&r.done})); }
