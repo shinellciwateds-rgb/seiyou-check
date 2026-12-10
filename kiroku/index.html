@@ -19,7 +19,7 @@
   --accent:#3b7fb0; --accent-bg:#e1eef8; --accent-ink:#ffffff;
   --red:#d55a4a; --red-bg:#fde7e3; --amber:#c98a1d; --amber-bg:#fcf0d6; --ok:#3f9a74; --ok-bg:#e0f2e9;
   --gray-bg:#eef1f4; --shadow:0 2px 12px rgba(30,55,80,.08); --r:16px;
-  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e; --c-snack:#c4825a; --c-weight:#4f8f86;
+  --c-vital:#d5694f; --c-meal:#d9962b; --c-water:#3b8fc4; --c-toilet:#8a6cc1; --c-bath:#2f9fa0; --c-nap:#6d7fb8; --c-train:#4f9a5c; --c-note:#7d8791; --c-pick:#b0607e; --c-med:#a8508f; --c-care:#5c86a8; --c-groom:#d9777f; --c-rec:#c9772e; --c-snack:#c4825a; --c-weight:#4f8f86; --c-oral:#3f9fb5;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -103,7 +103,7 @@ main{padding-top:16px}
 .chip.done{color:#fff}
 .chip.k-vital.done{background:var(--c-vital)} .chip.k-meal.done{background:var(--c-meal)} .chip.k-water.done{background:var(--c-water)}
 .chip.k-toilet.done{background:var(--c-toilet)} .chip.k-bath.done{background:var(--c-bath)} .chip.k-note.done{background:var(--c-note)}
-.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-groom.done{background:var(--c-groom)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)} .chip.k-snack.done{background:var(--c-snack)} .chip.k-weight.done{background:var(--c-weight)}
+.chip.k-nap.done{background:var(--c-nap)} .chip.plan{background:#fff;border:1.5px dashed var(--c-bath);color:var(--c-bath);font-weight:800} .chip.k-pick.done{background:var(--c-pick)} .chip.k-med.done{background:var(--c-med)} .chip.k-groom.done{background:var(--c-groom)} .chip.k-care.done{background:var(--c-care)} .chip.k-train.done{background:var(--c-train)} .chip.k-rec.done{background:var(--c-rec)} .chip.k-snack.done{background:var(--c-snack)} .chip.k-weight.done{background:var(--c-weight)} .chip.k-oral.done{background:var(--c-oral)}
 .ucard .last{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{background:var(--card);border-radius:var(--r);padding:40px 20px;text-align:center;color:var(--sub)}
 
@@ -112,7 +112,8 @@ main{padding-top:16px}
 @media (max-width:820px){.person{grid-template-columns:1fr}}
 .panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
 .phead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.phead .back{border:0;background:var(--card);box-shadow:var(--shadow);height:46px;padding:0 16px;border-radius:999px;font-weight:700}
+.phead .back{border:0;background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(30,70,110,.25);height:50px;padding:0 20px;border-radius:999px;font-weight:800;font-size:17px;white-space:nowrap}
+.phead .back:active{filter:brightness(.9)}
 .phead h2{margin:0;font-size:24px}
 .phead .lv{color:var(--sub);font-size:15px}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -123,7 +124,7 @@ main{padding-top:16px}
 .kbtn small{font-weight:600;font-size:12px;opacity:.9}
 .kbtn:active{filter:brightness(.92)}
 .k-vital.kbtn{background:var(--c-vital)} .k-meal.kbtn{background:var(--c-meal)} .k-water.kbtn{background:var(--c-water)} .k-toilet.kbtn{background:var(--c-toilet)}
-.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)} .k-snack.kbtn{background:var(--c-snack)} .k-weight.kbtn{background:var(--c-weight)}
+.k-bath.kbtn{background:var(--c-bath)} .k-nap.kbtn{background:var(--c-nap)} .k-train.kbtn{background:var(--c-train)} .k-note.kbtn{background:var(--c-note)} .k-pick.kbtn{background:var(--c-pick)} .k-med.kbtn{background:var(--c-med)} .k-groom.kbtn{background:var(--c-groom)} .k-care.kbtn{background:var(--c-care)} .k-rec.kbtn{background:var(--c-rec)} .k-snack.kbtn{background:var(--c-snack)} .k-weight.kbtn{background:var(--c-weight)} .k-oral.kbtn{background:var(--c-oral)}
 .feebar{background:var(--amber-bg);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;font-weight:700;font-size:15px}
 .sumrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 @media (max-width:620px){.sumrow{grid-template-columns:repeat(2,1fr)}}
@@ -141,7 +142,7 @@ main{padding-top:16px}
 .tl .by{width:90px;color:var(--sub);font-size:14px}
 .tag{display:inline-block;color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .tag.k-vital{background:var(--c-vital)} .tag.k-meal{background:var(--c-meal)} .tag.k-water{background:var(--c-water)} .tag.k-toilet{background:var(--c-toilet)}
-.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)} .tag.k-snack{background:var(--c-snack)} .tag.k-weight{background:var(--c-weight)}
+.tag.k-bath{background:var(--c-bath)} .tag.k-nap{background:var(--c-nap)} .tag.k-train{background:var(--c-train)} .tag.k-note{background:var(--c-note)} .tag.k-pick{background:var(--c-pick)} .tag.k-med{background:var(--c-med)} .tag.k-groom{background:var(--c-groom)} .tag.k-care{background:var(--c-care)} .tag.k-rec{background:var(--c-rec)} .tag.k-snack{background:var(--c-snack)} .tag.k-weight{background:var(--c-weight)} .tag.k-oral{background:var(--c-oral)}
 /* 体重 */
 .wd{display:inline-block;font-weight:800;font-size:17px;white-space:nowrap;padding:2px 10px;border-radius:999px;background:var(--gray-bg)}
 .wd.up{color:#c0392b;background:#fdecea}.wd.down{color:#1f6fb2;background:#e8f1fb}.wd.same{color:#3b4a62}
@@ -529,6 +530,8 @@ const TPL = [
   '送迎車にて帰宅される。','笑顔で帰宅される。','ご家族へ様子を伝える。','ご家族へ連絡帳を手渡す。','帰宅時、ご家族不在のため、鍵の場所を確認して入室介助する。','ご自宅内まで付き添う。','送迎中、車酔いの訴えあり。','送迎中、穏やかに過ごされる。','早退される（理由：）。']},
  {c:'家族・ケアマネ連絡', k:['note'], t:[
   'ご家族へ電話にて報告する。','ご家族より電話あり。','ケアマネジャーへ報告する。','ケアマネジャーより連絡あり。','次回の利用日変更の連絡あり。','お休みの連絡あり（体調不良）。','お休みの連絡あり（受診のため）。','ご家族より、薬が変更になったと連絡あり。','持ち物の確認をご家族へ依頼する。']},
+ {c:'口腔ケア', k:['oral'], t:[
+  '昼食後、自分で歯みがきをされる。','声掛けにて歯みがきをされる。','仕上げ磨きを行う。','義歯を外して洗浄し、装着していただく。','うがいを促し、しっかりできる。','口腔内の食べ残しを確認し、除去する。','スポンジブラシにて口腔清拭を行う。','口腔内に異常なし。','歯ぐきから少量の出血あり、看護師へ報告。','口内炎あり、看護師へ報告。','義歯が合わない様子あり、ご家族へ報告。','口腔体操に参加される。']},
  {c:'連絡帳（ご家族へ）', k:['renraku'], t:[
   '本日もご利用頂き、ありがとうございます。次回もよろしくお願いします。',
   '今日も元気にお過ごしになりました。','本日も笑顔でお過ごしになりました。','体調もお変わりなく、終日穏やかに過ごされました。','お風呂では「気持ちよかった」と笑顔で話されていました。',
@@ -552,6 +555,7 @@ const KINDS = {
   bath:{n:'入浴',i:'🛁',short:'入浴'},
   med:{n:'服薬',i:'💊',short:'服薬'},
   care:{n:'処置',i:'🩹',short:'処置'},
+  oral:{n:'口腔ケア',i:'🪥',short:'口腔'},
   groom:{n:'整容',i:'✂️',short:'整容'},
   nap:{n:'午睡',i:'💤',short:'午睡'},
   train:{n:'機能訓練',i:'💪',short:'訓練'},
@@ -562,8 +566,8 @@ const KINDS = {
 const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カフェオレ',50],['ミルクティー',50],['ココア',50],['オレンジジュース',50],['りんごジュース',50],['ぶどうジュース',50],['コカコーラ',50],['三ツ矢サイダー',50],['ノンアルコールビール',200],['ノンアルコールビール(500ml)',250],['ノンアルコールカクテル',200],['ノンアルコール日本酒',500]];
 /* 排泄で使う諸費用（ナーシングネットの諸費用項目と同じ名前・単価） */
 const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100], cover:['オムツカバー(1枚)',100]};
-const STOOL = ['普通便','硬便','コロコロ便','やや軟便','軟便','泥状便','水様便','少量付着','血便','黒色便'];
-const FREE_DRINKS = ['お茶','冷たいお茶','水','牛乳','スポーツドリンク','とろみ茶','その他'];
+const STOOL = ['普通便','硬便','コロコロ便','やや硬便','やや軟便','軟便','泥状便','水様便','少量付着','血便','黒色便','粘液便'];
+const FREE_DRINKS = ['お茶','冷たいお茶','ほうじ茶','麦茶','水','白湯','牛乳','スポーツドリンク','経口補水液','ゼリー飲料','とろみ茶','とろみ水','その他'];
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
   if(e.kind==='water'&&+e.data.yen>0){ const c=Math.max(1,parseInt(e.data.cups)||1), y=+e.data.yen/c; for(let i=0;i<c;i++) f.push({n:e.data.what,yen:y}); }
@@ -572,7 +576,34 @@ function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
 function supplyFees(x){ const f=[]; const cnt=v=>parseInt(v)||0;
   for(let i=0;i<cnt(x.pad);i++) f.push(SUPPLIES.pad); for(let i=0;i<cnt(x.pants);i++) f.push(SUPPLIES.pants); for(let i=0;i<cnt(x.cover);i++) f.push(SUPPLIES.cover); if(x.wash==='あり') f.push(SUPPLIES.wash); return f; }
 function feeText(uid,d=dayStr()){ const f=feesOf(uid,d); if(!f.length) return ''; const c={}; f.forEach(x=>{c[x.n]=c[x.n]||{n:0,yen:0}; c[x.n].n++; c[x.n].yen+=x.yen;}); return Object.keys(c).map(k=>`${k}${c[k].n>1?'×'+c[k].n:''} ${c[k].yen}円`).join('、')+`　合計 ${f.reduce((a,x)=>a+x.yen,0)}円`; }
-const KORDER = ['pick','vital','weight','meal','snack','water','toilet','bath','med','care','groom','nap','train','rec','note'];
+/* 記録の選択肢（通所介護でよく使う内容を一通り）。複数選べる所は「・」でつないで保存する */
+const OPT = {
+  mealForm:['常食','軟飯','全粥','五分粥','刻み','粗刻み','極刻み','ミキサー','ムース','ソフト食','とろみ付き','減塩食','糖尿病食','別メニュー'],
+  eatHelp:['自立','声掛け','見守り','一部介助','全介助'],
+  toiletWhere:['トイレ','Pトイレ','尿器','差し込み便器','パッド','リハパン','オムツ'],
+  toiletHelp:['自立','声掛け','見守り','誘導','一部介助','全介助'],
+  toiletInc:['なし','尿失禁','便失禁'],
+  bathHow:['一般浴','個浴','リフト浴','機械浴（座位）','機械浴（寝台）','シャワー浴','足浴','手浴','清拭','中止'],
+  bathHelp:['自立','見守り','一部介助','全介助'],
+  bathSkin:['異常なし','発赤','乾燥','かゆみ','湿疹','浮腫','内出血','すり傷','表皮剥離','褥瘡','水虫'],
+  bathAfter:['保湿剤','軟膏塗布','湿布','点眼','爪切り','ドライヤー','整髪','更衣','水分補給'],
+  medWhen:['朝食後','昼食前','昼食後','食直後','食間','10時','15時','夕食前','夕食後','就寝前','頓服'],
+  medType:['内服薬','粉薬','水薬','外用薬','目薬','貼り薬','吸入','坐薬','インスリン'],
+  medHow:['自己服用','声掛けで服用','手渡しで服用','介助で服用','服薬確認のみ','拒否','持参なし'],
+  care:['軟膏塗布','保湿剤塗布','湿布貼付','点眼','点耳','点鼻','ガーゼ交換','絆創膏貼付','包帯交換','創傷処置','褥瘡処置','皮膚観察','爪切り','巻き爪ケア','血糖測定','インスリン','吸引','吸入','酸素管理','浣腸','摘便','ストーマ管理','カテーテル管理','経管栄養','弾性ストッキング','バイタル再検','その他'],
+  carePart:['顔','目','耳','口','首','肩','背中','腰','腹部','臀部','陰部','腕','手','指','膝','下肢','足','足の指','かかと','頭'],
+  oral:['歯みがき','義歯洗浄','義歯の着脱','うがい','口腔清拭','舌の清掃','歯間ブラシ','スポンジブラシ','保湿ジェル','口腔体操'],
+  oralWhen:['昼食前','昼食後','おやつ後','来所時','帰宅前'],
+  oralHelp:['自立','声掛け','見守り','仕上げ磨き','一部介助','全介助'],
+  oralCheck:['異常なし','食べ残しあり','歯ぐきの出血','口内炎','乾燥','口臭','義歯の不具合','義歯の痛み','歯のぐらつき'],
+  groom:['爪切り','耳掃除','髭剃り','整髪','洗顔','化粧','更衣','手のケア','足のケア'],
+  pickHow:['送迎車','ご家族送迎','タクシー','自力（徒歩など）'],
+  pickWalk:['独歩','見守り','手引き','杖','歩行器','車いす','リフト'],
+  napWhere:['ベッド','ソファ','リクライニング','車いす','畳'],
+  train:['個別機能訓練','集団体操','歩行訓練','平行棒歩行','階段昇降','立ち上がり訓練','起居動作訓練','下肢筋力訓練','上肢訓練','手指訓練','バランス訓練','ストレッチ','関節可動域訓練','マシン','自転車こぎ','口腔体操','嚥下体操','脳トレ','マッサージ'],
+  trainHow:['意欲的','声掛けで実施','休憩しながら','一部実施','見学','拒否']
+};
+const KORDER = ['pick','vital','weight','meal','snack','water','toilet','bath','med','care','oral','groom','nap','train','rec','note'];
 /* ===== 体重（月に1回くらい測る） =====
    前月比は「その月より前で、いちばん新しい体重」と比べる（先月が無ければ、その前の月と比べて「◯月比」と出す） */
 const wSort=(a,b)=>(a.d+a.time).localeCompare(b.d+b.time);
@@ -627,18 +658,21 @@ function addRecTpl(texts){ S.recTpl=S.recTpl||[]; let n=0;
   texts.forEach(t=>parts(t).map(x=>x.trim()).filter(x=>x&&x.length<=30&&!/^\d+$/.test(x)).forEach(x=>{ if(!S.recTpl.includes(x)&&!REC_ITEMS.includes(x)){ S.recTpl.push(x); n++; } }));
   return n; }
 const PHRASES = {
-  note:['笑顔で過ごされる','他利用者と会話を楽しまれる','レクに参加される','穏やかに過ごされる','落ち着かない様子あり','眠そうにされている','ご家族へ連絡済み','特変なし'],
-  vital:['再検あり','ご本人より体調良好との事','看護師へ報告済み'],
-  meal:['ムセなし','ムセあり','声掛けで摂取','一部介助','全介助','刻み食'],
-  snack:['ムセなし','ムセあり','声掛けで摂取','一部介助','おいしいと話される','手作りおやつ'],
-  toilet:['自立','見守り','一部介助','全介助','失禁あり','パッド交換'],
-  bath:['皮膚状態異常なし','発赤あり','軟膏塗布','爪切り実施','バイタル不良のため中止','本人拒否のため中止'],
-  nap:['よく眠られる','横になるが眠らず'],
-  med:['声掛けで服用','手渡しで自己服用','服用確認済み','看護師へ報告済み','ご家族へ連絡済み'],
-  care:['異常なし','発赤あり','経過観察','看護師にて実施','ご家族へ連絡帳で報告'],
-  pick:['ご家族へ申し送り済み','体調変化なし','車いすで乗降','手引き歩行で介助','ご家族不在・施錠確認','連絡帳をお渡し'],
-  train:['意欲的に取り組まれる','疲労の訴えあり','声掛けで実施'],
-  rec:['笑顔で参加される','積極的に参加される','声掛けで参加される','見学で参加される','他利用者と楽しまれる','途中で休憩される']
+  note:['笑顔で過ごされる','穏やかに過ごされる','他利用者と会話を楽しまれる','職員と談笑される','レクに参加される','新聞・テレビを見て過ごされる','趣味活動に取り組まれる','落ち着かない様子あり','帰宅願望あり、傾聴する','眠そうにされている','疲れた様子あり','表情が乏しい','食欲がない様子','ご家族へ連絡済み','ケアマネへ報告済み','看護師へ報告済み'],
+  vital:['再検あり','再検にて正常値','ご本人より体調良好との事','頭痛の訴えあり','倦怠感の訴えあり','咳・鼻水あり','顔色不良','安静にて様子観察','看護師へ報告済み','ご家族へ連絡済み'],
+  meal:['ムセなし','ムセあり','声掛けで摂取','自力摂取','一部介助','全介助','刻み食','とろみ使用','食べこぼしあり','義歯装着して摂取','おかわりされる','嫌いな物を残される','食欲旺盛','食欲低下'],
+  snack:['ムセなし','ムセあり','声掛けで摂取','一部介助','おいしいと話される','手作りおやつ','完食される','残される'],
+  water:['声掛けで摂取','自ら飲まれる','ストロー使用','とろみ使用','少しずつ摂取','ムセあり','飲みたがらない'],
+  toilet:['自立','見守り','一部介助','全介助','トイレ誘導','誘導するも出ず','失禁あり','パッド交換','リハパン交換','陰部洗浄','更衣する','尿意の訴えあり','便意の訴えあり'],
+  bath:['皮膚状態異常なし','発赤あり','乾燥あり','かゆみの訴えあり','保湿剤塗布','軟膏塗布','爪切り実施','気持ちよさそう','バイタル不良のため中止','本人拒否のため中止','ふらつきあり、見守り強化'],
+  nap:['よく眠られる','横になるが眠らず','うたた寝される','休息後すっきりされる','休息を希望されず'],
+  med:['声掛けで服用','手渡しで自己服用','口に入れて介助','服用確認済み','口腔内残薬なし','とろみに混ぜて服用','頓服服用（看護師判断）','看護師へ報告済み','ご家族へ連絡済み'],
+  care:['異常なし','発赤あり','腫れあり','滲出液少量','経過観察','前回より改善','前回と変わりなし','看護師にて実施','ご家族へ連絡帳で報告'],
+  oral:['自分で磨かれる','仕上げ磨きをする','声掛けで磨かれる','うがいできる','義歯を洗浄してお返しする','食べ残しなし','歯ぐきから少し出血','口腔内異常なし','看護師へ報告済み'],
+  groom:['きれいに整う','嫌がらずに受けられる','声掛けで実施','すっきりされる','ご家族へ報告'],
+  pick:['ご家族へ申し送り済み','体調変化なし','車いすで乗降','手引き歩行で介助','玄関まで付き添い','ご家族不在・施錠確認','連絡帳をお渡し','持ち物をお渡し','車内で穏やかに過ごされる'],
+  train:['意欲的に取り組まれる','声掛けで実施','休憩しながら実施','疲労の訴えあり','痛みの訴えあり、無理のない範囲で','前回より安定している','ふらつきあり、見守りで実施'],
+  rec:['笑顔で参加される','積極的に参加される','声掛けで参加される','見学で参加される','他利用者と楽しまれる','途中で休憩される','歌を口ずさまれる','作品を仕上げられる']
 };
 const DEMO_USERS = ['青木 ハナ','石川 正男','上田 キヨ','遠藤 勝','大野 トミ子','加藤 実','木村 ヨシ','工藤 清','佐々木 ミツ','鈴木 弘','高田 フミ','千葉 一郎','中村 サダ','西田 健二','橋本 タケ','藤原 茂','松本 ユキ','村上 進','山口 チヨ','渡辺 博'];
 const DEMO_LV = ['要介護1','要介護2','要支援2','要介護3','要介護1','要介護2','要介護4','要介護1','要介護2','要支援1','要介護1','要介護3','要介護2','要介護1','要介護5','要介護2','要介護1','要介護3','要介護2','要介護1'];
@@ -932,18 +966,19 @@ function describe(e){
       if(x.o) p.push(`SpO2 <span class="${isBad('o',x.o)?'bad':''}">${esc(x.o)}%</span>`);
       return p.join('　')+(x.memo?'<br>'+esc(x.memo):'');
     }
-    case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.soup?`　汁物 ${esc(x.soup)}割`:'')+(x.memo?'　'+esc(x.memo):'');
+    case 'meal': return `主食 ${esc(x.main||'-')}割　副食 ${esc(x.side||'-')}割`+(x.soup?`　汁物 ${esc(x.soup)}割`:'')+((x.form||x.help)?'　'+[x.form,x.help].filter(Boolean).map(esc).join('・'):'')+(x.memo?'　'+esc(x.memo):'');
     case 'weight': { const pv=weightBefore(e.uid,e.d.slice(0,7)); return `<b>${esc(kgFmt(x.kg))} kg</b>`+(pv?`（${pv.d.slice(0,7)===ymAdd(e.d.slice(0,7),-1)?'前月比':(+pv.d.slice(5,7))+'月比'} ${(d=>(d>0?'＋':d<0?'−':'±')+kgFmt(Math.abs(d)))(Math.round((+x.kg - +pv.data.kg)*100)/100)} kg）`:'')+(x.memo?'　'+esc(x.memo):''); }
-    case 'snack': return [x.what,x.amt&&x.amt+'割'].filter(Boolean).map(esc).join('　')+(x.memo?'　'+esc(x.memo):'');
+    case 'snack': return [x.what,x.amt&&x.amt+'割',x.help].filter(Boolean).map(esc).join('　')+(x.memo?'　'+esc(x.memo):'');
     case 'water': return `${esc(x.what||'水分')}${+x.cups>1?` ${esc(x.cups)}杯`:''} ${esc(x.ml)}ml`+(+x.yen?`（諸費用 ${esc(x.yen)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
-    case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
-    case 'bath': return [x.how,x.how!=='中止'&&x.hair].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
-    case 'med': return esc(x.when||'')+(x.how?'・'+(/拒否|持参なし/.test(x.how)?`<span class="bad">${esc(x.how)}</span>`:esc(x.how)):'')+(x.memo?'　'+esc(x.memo):'');
+    case 'toilet': return [x.type,x.where,x.amt&&('量 '+x.amt),x.stool&&/便/.test(x.type||'')&&x.stool,x.help,x.inc&&x.inc!=='なし'&&x.inc].filter(Boolean).map(esc).join('・')+(x.fees&&x.fees.length?`（諸費用 ${[x.pad&&x.pad!=='なし'&&'パット'+x.pad,x.pants&&x.pants!=='なし'&&'リハパン'+x.pants,x.cover&&x.cover!=='なし'&&'オムツカバー'+x.cover,x.wash==='あり'&&'洗濯'].filter(Boolean).map(esc).join('・')} ${x.fees.reduce((a,f)=>a+ +f[1],0)}円）`:'')+(x.memo?'　'+esc(x.memo):'');
+    case 'bath': return [x.how,x.how!=='中止'&&x.hair,x.help].filter(Boolean).map(esc).join('・')+(x.skin?'　皮膚：'+esc(x.skin):'')+(x.after?'　入浴後：'+esc(x.after):'')+(x.memo?'　'+esc(x.memo):'');
+    case 'med': return esc(x.when||'')+(x.type?'・'+esc(x.type):'')+(x.how?'・'+(/拒否|持参なし/.test(x.how)?`<span class="bad">${esc(x.how)}</span>`:esc(x.how)):'')+(x.memo?'　'+esc(x.memo):'');
     case 'groom': return esc(x.what||'')+(x.memo?'　'+esc(x.memo):'');
+    case 'oral': return [x.what,x.when,x.help].filter(Boolean).map(esc).join('・')+(x.check?'　状態：'+(/異常なし/.test(x.check)&&!/・/.test(x.check)?esc(x.check):`<span class="${/出血|口内炎|痛み|ぐらつき/.test(x.check)?'bad':''}">${esc(x.check)}</span>`):'')+(x.memo?'　'+esc(x.memo):'');
     case 'care': return [x.what,x.part&&('部位：'+x.part)].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'pick': return [x.dir,x.how,x.walk].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
-    case 'nap': return `${esc(x.from||'')}〜${esc(x.to||'')}`+(x.memo?'　'+esc(x.memo):'');
-    case 'train': return [x.what].filter(Boolean).map(esc).join('')+(x.memo?'　'+esc(x.memo):'');
+    case 'nap': return `${esc(x.from||'')}〜${esc(x.to||'')}`+(x.place?'　'+esc(x.place):'')+(x.memo?'　'+esc(x.memo):'');
+    case 'train': return [x.what,x.how2].filter(Boolean).map(esc).join('')+(x.memo?'　'+esc(x.memo):'');
     case 'rec': return [x.what,x.join].filter(Boolean).map(esc).join('・')+(x.memo?'　'+esc(x.memo):'');
     case 'note': return esc(x.text||'').replace(/\n/g,'<br>');
   }
@@ -1383,7 +1418,9 @@ function bulkTap(el,a){
 const ov=document.getElementById('ov'), sh=document.getElementById('sheet');
 function closeSheet(){micStop();ov.classList.remove('show')}
 ov.onclick=e=>{if(e.target===ov) closeSheet()};
-function opts(name,list,val){return `<div class="opts" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${val===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
+function opts(name,list,val){ list=val&&!list.includes(val)?list.concat([val]):list; return `<div class="opts" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${val===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
+// 複数選べるボタン（保存は「・」でつなぐ）
+function mopts(name,list,val){ const on=String(val||'').split('・').filter(Boolean); list=list.concat(on.filter(v=>!list.includes(v))); return `<div class="opts multi" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${on.includes(v)?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
 /* 自分の定型文（スタッフごと。記録者の名前で管理アプリに保存されるので、どのiPadでも出る） */
 function myTplOf(kind,me=S.me){ return (((S.utpl||{})[me]||{})[kind])||[]; }
 function myChips(kind,target){ const m=myTplOf(kind); return `<div class="phr mine" data-target="${target}" data-mykind="${kind}">`+m.map(t=>`<button type="button">⭐ ${esc(t)}</button>`).join('')+'</div>'; }
@@ -1408,6 +1445,8 @@ function openSheet(uid,kind,entry,preTime){
       <div class="field"><label>主食（割）</label>${opts('main',w,x.main)}</div>
       <div class="field"><label>副食（割）</label>${opts('side',w,x.side)}</div>
       <div class="field"><label>汁物（割）</label>${opts('soup',w,x.soup)}</div>
+      <div class="field"><label>食事の形（いくつでも）</label>${mopts('form',OPT.mealForm,x.form)}</div>
+      <div class="field"><label>介助</label>${opts('help',OPT.eatHelp,x.help||'')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('meal','memo')}</div>`;
   }
   if(kind==='weight'){
@@ -1420,19 +1459,23 @@ function openSheet(uid,kind,entry,preTime){
     const w=['10','9','8','7','6','5','4','3','2','1','0'];
     body=`<div class="field"><label>内容</label><input class="tsearch" data-f="what" value="${esc(x.what||'')}" placeholder="例：どら焼き、ゼリー"></div>
       <div class="field"><label>摂取量（割）</label>${opts('amt',w,x.amt||'')}</div>
+      <div class="field"><label>介助</label>${opts('help',OPT.eatHelp,x.help||'')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('snack','memo')}</div>`;
   }
   if(kind==='water'){
     body=`<div class="field"><label>量（ml）</label>${opts('ml',['50','100','150','200','250','300'],x.ml||'150')}</div>
       <div class="field"><label>種類</label><div class="opts" data-name="what">${FREE_DRINKS.map(v=>`<button type="button" class="opt ${(x.what||'お茶')===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}
         <div class="optsep">有料（諸費用に入ります。押した回数が杯数になります）</div>${DRINKS.map(([v,y])=>{ const c=x.what===v?Math.max(1,parseInt(x.cups)||1):0; return `<button type="button" class="opt paid ${c?'on':''}" data-v="${esc(v)}" data-yen="${y}" data-cups="${c||1}">${esc(v)}<small class="yen">${y}円<b class="cups">${c>1?` ×${c}杯`:''}</b></small></button>`; }).join('')}</div>
-        <div class="rbtns" id="cupBar" style="display:none;align-items:center"><span class="hint" id="cupMsg"></span><button type="button" class="btn ghost" id="cupMinus" style="min-height:40px">1杯へらす</button></div></div>`;
+        <div class="rbtns" id="cupBar" style="display:none;align-items:center"><span class="hint" id="cupMsg"></span><button type="button" class="btn ghost" id="cupMinus" style="min-height:40px">1杯へらす</button></div></div>
+      <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px">${esc(x.memo||'')}</textarea>${phr('water','memo')}</div>`;
   }
   if(kind==='toilet'){
     body=`<div class="field"><label>種類</label>${opts('type',['尿','便','尿・便','なし','有料品のみ'],x.type||'尿')}<div class="hint" id="paidOnlyHint" style="display:none">尿・便は記録せず、下の有料品（パット・リハパンなど）だけを記録します。</div></div>
-      <div class="field" id="whereF"><label>場所</label>${opts('where',['トイレ','Pトイレ','パッド','オムツ'],x.where||'トイレ')}</div>
+      <div class="field" id="whereF"><label>場所</label>${opts('where',OPT.toiletWhere,x.where||'トイレ')}</div>
       <div class="field" id="amtF"><label>量</label>${opts('amt',['少','中','多'],x.amt||'')}</div>
       <div class="field" id="stoolF"><label>便の性状</label>${opts('stool',STOOL,x.stool||'')}</div>
+      <div class="field"><label>介助</label>${opts('help',OPT.toiletHelp,x.help||'')}</div>
+      <div class="field"><label>失禁</label>${opts('inc',OPT.toiletInc,x.inc||'')}</div>
       <div class="optsep" style="margin-top:14px">有料（諸費用に入ります）</div>
       <div class="field"><label>パット（1枚 50円）</label>${opts('pad',['なし','1枚','2枚','3枚'],x.pad||'なし')}</div>
       <div class="field"><label>リハビリパンツ（1枚 100円）</label>${opts('pants',['なし','1枚','2枚','3枚'],x.pants||'なし')}</div>
@@ -1441,38 +1484,52 @@ function openSheet(uid,kind,entry,preTime){
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('toilet','memo')}</div>`;
   }
   if(kind==='bath'){
-    body=`<div class="field"><label>入浴方法</label>${opts('how',['一般浴','リフト浴','シャワー浴','清拭','中止'],x.how||'一般浴')}</div>
+    body=`<div class="field"><label>入浴方法</label>${opts('how',OPT.bathHow,x.how||'一般浴')}</div>
       <div class="field"><label>洗髪</label>${opts('hair',['洗髪あり','洗髪なし'],x.hair||'洗髪あり')}</div>
+      <div class="field"><label>介助</label>${opts('help',OPT.bathHelp,x.help||'')}</div>
+      <div class="field"><label>皮膚の状態（いくつでも）</label>${mopts('skin',OPT.bathSkin,x.skin)}</div>
+      <div class="field"><label>入浴後にしたこと（いくつでも）</label>${mopts('after',OPT.bathAfter,x.after)}</div>
       <div class="field"><label>メモ（皮膚の状態など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('bath','memo')}</div>`;
   }
   if(kind==='med'){
-    body=`<div class="field"><label>いつの薬</label>${opts('when',['昼食前','昼食後','食間','10時','15時','頓服'],x.when||'昼食後')}</div>
-      <div class="field"><label>服薬の様子</label>${opts('how',['自己服用','声掛けで服用','介助で服用','拒否','持参なし'],x.how||'声掛けで服用')}</div>
+    body=`<div class="field"><label>いつの薬</label>${opts('when',OPT.medWhen,x.when||'昼食後')}</div>
+      <div class="field"><label>薬の種類（いくつでも）</label>${mopts('type',OPT.medType,x.type)}</div>
+      <div class="field"><label>服薬の様子</label>${opts('how',OPT.medHow,x.how||'声掛けで服用')}</div>
       <div class="field"><label>メモ（お薬の名前・様子など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('med','memo')}</div>`;
   }
   if(kind==='groom'){
-    body=`<div class="field"><label>整容の内容</label>${opts('what',['爪切り','耳掃除','髭剃り'],x.what||'爪切り')}</div>
+    body=`<div class="field"><label>整容の内容</label>${opts('what',OPT.groom,x.what||'爪切り')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px">${esc(x.memo||'')}</textarea><div class="rbtns" style="margin-top:8px"><button type="button" class="micbtn" data-mic="memo">🎤 音声入力</button></div></div>
-      <div class="who" style="margin-top:6px">ここで付けた記録は「整容チェック」の回数にも入ります。</div>`;
+      <div class="who" style="margin-top:6px">爪切り・耳掃除・髭剃りは「整容チェック」の回数にも入ります。1回に1つずつ記録してください。</div>`;
+  }
+  if(kind==='oral'){
+    body=`<div class="field"><label>口腔ケアの内容（いくつでも選べます）</label>${mopts('what',OPT.oral,entry?x.what||'':'歯みがき')}</div>
+      <div class="field"><label>いつ</label>${opts('when',OPT.oralWhen,x.when||'昼食後')}</div>
+      <div class="field"><label>介助</label>${opts('help',OPT.oralHelp,x.help||'')}</div>
+      <div class="field"><label>お口の状態（いくつでも）</label>${mopts('check',OPT.oralCheck,x.check)}</div>
+      <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('oral','memo')}</div>`;
   }
   if(kind==='care'){
-    body=`<div class="field"><label>処置の内容</label>${opts('what',['軟膏塗布','湿布','ガーゼ交換','点眼','爪切り','血糖測定','インスリン','吸引','褥瘡処置','その他'],x.what||'軟膏塗布')}</div>
-      <div class="field"><label>部位</label><input data-f="part" value="${esc(x.part||'')}" placeholder="例：背中、右膝" style="width:100%;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px"></div>
+    body=`<div class="field"><label>処置の内容（いくつでも選べます）</label>${mopts('what',OPT.care,x.what||'')}</div>
+      <div class="field"><label>部位</label><input data-f="part" value="${esc(x.part||'')}" placeholder="例：背中、右膝（下のボタンでも入ります）" style="width:100%;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px">
+        <div class="chipbtns" id="partChips">${OPT.carePart.map(v=>`<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
       <div class="field"><label>メモ（状態など）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('care','memo')}</div>`;
   }
   if(kind==='pick'){
     const back=+String(entry?entry.time:nowHM()).slice(0,2)>=13||entriesOf(uid).some(e=>e.kind==='pick'&&e.data.dir==='お迎え');
     body=`<div class="field"><label>便</label>${opts('dir',['お迎え','お送り'],x.dir||(back?'お送り':'お迎え'))}</div>
-      <div class="field"><label>方法</label>${opts('how',['送迎車','ご家族送迎','自力（徒歩など）'],x.how||'送迎車')}</div>
-      <div class="field"><label>乗降</label>${opts('walk',['独歩','見守り','手引き','車いす'],x.walk||'')}</div>
+      <div class="field"><label>方法</label>${opts('how',OPT.pickHow,x.how||'送迎車')}</div>
+      <div class="field"><label>乗降</label>${opts('walk',OPT.pickWalk,x.walk||'')}</div>
       <div class="field"><label>メモ（ご家族への申し送りなど）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('pick','memo')}</div>`;
   }
   if(kind==='nap'){
     body=`<div class="field"><label>時間</label><input class="timein" type="time" data-f="from" value="${esc(x.from||'13:00')}"> 〜 <input class="timein" type="time" data-f="to" value="${esc(x.to||'14:00')}"></div>
+      <div class="field"><label>場所</label>${opts('place',OPT.napWhere,x.place||'')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('nap','memo')}</div>`;
   }
   if(kind==='train'){
-    body=`<div class="field"><label>内容</label>${opts('what',['個別機能訓練','集団体操','歩行訓練','マシン','口腔体操'],x.what||'個別機能訓練')}</div>
+    body=`<div class="field"><label>内容</label>${opts('what',OPT.train,x.what||'個別機能訓練')}</div>
+      <div class="field"><label>取り組みの様子</label>${opts('how2',OPT.trainHow,x.how2||'')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('train','memo')}</div>`;
   }
   if(kind==='rec'){
@@ -1502,7 +1559,8 @@ function openSheet(uid,kind,entry,preTime){
   sh.querySelectorAll('.opts').forEach(g=>g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const was=b.classList.contains('on');
     if(b.classList.contains('paid')){ if(was){ b.dataset.cups=+b.dataset.cups+1; cupShow(); return; } b.dataset.cups=1; }   // 有料の飲み物は、もう一度押すと1杯ふえる
-    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&(g.dataset.name==='amt'||g.dataset.name==='walk'||g.dataset.name==='stool'))) b.classList.add('on');
+    if(g.classList.contains('multi')){ b.classList.toggle('on'); stoolShow(); return; }
+    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&['amt','walk','stool','form','help','inc','place','where2','how2'].includes(g.dataset.name))) b.classList.add('on');
     stoolShow();
     cupShow();
   }));
@@ -1513,6 +1571,7 @@ function openSheet(uid,kind,entry,preTime){
   bindPhr();
   sh.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>openMyTpl(b.dataset.reg,sh.querySelector(`[data-f="${b.dataset.target}"]`),()=>{
     sh.querySelectorAll(`.phr.mine[data-mykind="${b.dataset.reg}"]`).forEach(p=>p.outerHTML=myChips(b.dataset.reg,p.dataset.target)); bindPhr(); }));
+  sh.querySelectorAll('#partChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=part]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
   sh.querySelectorAll('#recChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=what]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
   sh.querySelectorAll('.tplbtn:not(.reg)').forEach(b=>b.onclick=()=>openTpl(b.dataset.kind,sh.querySelector(`[data-f="${b.dataset.target}"]`)));
   micStop(); sh.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>micToggle(sh.querySelector(`[data-f="${b.dataset.mic}"]`),b));
@@ -1539,9 +1598,10 @@ function openSheet(uid,kind,entry,preTime){
   if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
   document.getElementById('ok').onclick=()=>{
     const data={};
-    sh.querySelectorAll('.opts').forEach(g=>{const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
+    sh.querySelectorAll('.opts').forEach(g=>{ if(g.classList.contains('multi')){ data[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(o=>o.dataset.v).join('・'); return; } const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
     sh.querySelectorAll('[data-f]').forEach(i=>data[i.dataset.f]=i.value.trim());
     if(kind==='note'&&!data.text){toast('内容を入力してください');return;}
+    if((kind==='care'||kind==='oral')&&!data.what&&!data.memo){toast('内容を選んでください');return;}
     const okb=document.getElementById('ok'), vg=[kind==='note'&&data.text, !['care','vital','med'].includes(kind)&&data.memo].some(isVague);
     if(vg&&!okb.dataset.vague){ okb.dataset.vague=1; vagueAlert(); return; }
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
@@ -2501,7 +2561,7 @@ function daySummary(uid){
   const tl=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ'), stool=tl.filter(e=>/便/.test(e.data.type||''));
   const rec=es.find(e=>e.kind==='rec'&&e.data.join!=='不参加'), train=es.find(e=>e.kind==='train');
   return {v:v&&v.data, meal:meal&&meal.data, snack:snack&&snack.data, bath:bath&&bath.data, ml, tc:tl.length, stool:stool.length, stoolKind:(stool.map(e=>e.data.stool).filter(Boolean)[0]||''),
-    train:!!train, trainWhat:train&&train.data.what||'', trainWhats:es.filter(e=>e.kind==='train').map(e=>e.data.what||''), nap:es.some(e=>e.kind==='nap'), rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text).filter(Boolean)};
+    train:!!train, trainWhat:train&&train.data.what||'', trainWhats:es.filter(e=>e.kind==='train').map(e=>e.data.what||''), nap:es.some(e=>e.kind==='nap'), oral:(es.find(e=>e.kind==='oral')||{}).data, rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text).filter(Boolean)};
 }
 /* 記録の言い方（〜される。〜あり。）を、ご家族向けのやさしい言い方にする。スタッフ向けの内容（報告・拒否など）は入れない */
 const BOOK_SKIP=/報告|傾聴|拒否|トラブル|言い争い|失禁|発赤|浮腫|剥離|皮下出血|転倒|ずり落ち|つまずき|帰宅願望|不穏|イライラ|涙|ふらつき|痛み|疲労|吸引|褥瘡|ストーマ|インスリン|血糖|陰部|オムツ|パッド|リハパン|リハビリパンツ|看護師|中止|持参なし|飲み忘れ|繰り返|わからなく|口数が少な|活気がない|不安/;
@@ -2573,6 +2633,7 @@ function draftFor(uid){
   let bathFull='';
   if(x.bath){ const h=x.bath.how, hair=/洗髪あり/.test(x.bath.hair||''), bm=String(x.bath.memo||'')+' '+String(x.bath.hair||'');
     if(h==='中止') bathFull=/拒否|希望|嫌/.test(bm)?'入浴は、ご本人のご希望により本日はお休みしました。':feverStay?'お熱があったため、本日の入浴はお休みしています。':/バイタル|体調|熱|血圧/.test(bm)||(v0&&(isBad('t',v0.t)||isBad('sys',v0.sys)))?'体調を考慮し、本日の入浴は念のためお休みしています。':'本日の入浴はお休みしました。';
+    else if(h==='足浴'||h==='手浴') bathFull=`${h==='足浴'?'足湯':'手湯'}でゆっくりと温まっていただき、気持ちよさそうにされていました。`;
     else if(h==='清拭') bathFull='入浴の代わりに、温かいタオルでお体をお拭きし、さっぱりとしていただきました。';
     else if(h==='シャワー浴') bathFull=`シャワー浴で${hair?'お体と髪を':'お体を'}洗い、さっぱりとされたご様子でした。`;
     else bathFull=pick(`午前中は入浴され、${hair?'髪も洗って':''}さっぱりとされたご様子でした。`,`入浴ではゆっくりと温まられ、${hair?'髪もきれいに洗って':''}気持ちよさそうにされていました。`,`午前中に入浴していただき、${hair?'髪も洗って':''}すっきりとされたご様子でした。`); }
@@ -2588,6 +2649,7 @@ function draftFor(uid){
     else if(w==='ほとんど') eat=pick(`${hd}ほとんど召し上がりました。`,`${hd}おいしそうに、ほとんど召し上がりました。`);
     else eat=`昼食は${w}召し上がりました。`;
     AM.push(eat); }
+  if(x.oral&&x.oral.what&&/歯みがき|義歯|うがい|清拭|ブラシ/.test(x.oral.what)) AM.push(pick('食後は歯みがきをして、お口の中もさっぱりとされました。','食後の歯みがきもしっかりとしていただきました。','食後はお口のお手入れもして、さっぱりとされたご様子でした。'));
   if(x.nap) AM.push(pick('昼食後は少し横になり、ゆっくりと休まれました。','食後はベッドで横になり、しばらくお休みになりました。'));
   // 午後
   const act=[]; if(x.train){ const tw=x.trainWhats||[x.trainWhat]; if(tw.some(w=>/個別|歩行|マシン|機能/.test(w))) act.push('機能訓練'); if(tw.some(w=>!/個別|歩行|マシン|機能/.test(w))) act.push('体操'); } if(x.rec) act.push(x.rec.what?`「${x.rec.what}」のレクリエーション`:'レクリエーション');
