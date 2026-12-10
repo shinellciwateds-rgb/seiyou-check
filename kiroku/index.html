@@ -1231,6 +1231,8 @@ function viewBulk(){
     h+=`<div class="wpick"><div class="wgrp free"><div class="wcap">🍵 無料の飲み物</div><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini wfree ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>
       <div class="wgrp paid"><div class="wcap">💴 有料の飲み物 <small>（諸費用に入ります・1回押すと1杯）</small></div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini wpaid ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>
       <div class="wnow ${py?'paid':'free'}">いま選んでいる飲み物：<b>${esc(bulkDrink)}</b>${py?`<span class="yen">有料 ${py}円</span>`:'<span class="yen">無料</span>'}　→ 下の「＋100」などを押すと記録されます</div></div>`; }
+  if(bulkKind==='pick'&&ids.length){ const bt=(dir,ts)=>ts.map(v=>`<button class="mini pkt" data-act="bpall" data-v="${dir}" data-t="${v}">${+v.slice(0,2)}:${v.slice(3)}</button>`).join('');
+    h+=`<div class="daybox"><b>✅ まとめて入力</b><span class="pklab">お迎え</span>${bt('お迎え',['09:00','09:30','10:30'])}<span class="pklab" style="margin-left:8px">お送り</span>${bt('お送り',['16:00','12:00','12:30'])}<span class="hint" style="flex-basis:100%">時刻を押すと、その時刻の人が全員選ばれます。確かめて「保存」を押すだけです。</span></div>`; }
   if(bulkKind==='weight') return h+viewWeight(ids);
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
@@ -1437,6 +1439,7 @@ function bindMain(){
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
       else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
+      else if(a==='bpall'){ needStaff(()=>openPickAll(el.dataset.v,el.dataset.t)); }
       else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
       else if(a==='wv'){ wView=el.dataset.v; render(); }
       else if(a==='wm'){ wYm=el.dataset.v; render(); }
@@ -1507,6 +1510,24 @@ function setPick(uid,dir,time){
   if(e){ e.time=time; e.by=S.me; e.ts=Date.now(); }
   else S.entries.push({id:uid+'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,uid,time,kind:'pick',data:{dir,how:'送迎車'},by:S.me,ts:Date.now()});
   save(); toast(`${dn(userById(uid).n)} 様 ${dir} ${time}`);
+}
+// 送迎のまとめて入力：予定の時刻（提供時間から）がその時刻の人を全員選んだ状態で開く
+function pickPlanTime(uid,dir){ const e=entriesOf(uid).find(x=>x.kind==='pick'&&x.data.dir===dir); if(e) return e.time;
+  const b=bandOf(userById(uid)); return dir==='お迎え'?hmAdd(b.s,-20):b.e; }
+function openPickAll(dir,t){
+  const ids=todayIds(), tl=+t.slice(0,2)+':'+t.slice(3), on=new Set(ids.filter(id=>pickPlanTime(id,dir)===t));
+  const draw=()=>{ sh.innerHTML=`<h3>🚐 ${dir} ${tl} の人をまとめて保存</h3><div class="who">${dir}が ${tl} の人を全員選んであります。違う人は押して外してください。</div>
+    <div class="rbtns" style="margin:6px 0"><button type="button" class="btn ghost" id="paAll">全員選ぶ</button><button type="button" class="btn ghost" id="paNone">全部外す</button><span class="hint" id="paN"></span></div>
+    <div class="list-pick">${ids.map(id=>{ const pt=pickPlanTime(id,dir); return `<button type="button" class="opt ${on.has(id)?'on':''}" data-id="${id}">${esc(dn(userById(id).n))}<small style="opacity:.7"> ${esc(pt)}</small></button>`; }).join('')}</div>
+    <div class="acts"><button type="button" class="btn ghost" id="paCancel">やめる</button><button type="button" class="btn primary" id="paSave">保存</button></div>`;
+    const cnt=()=>{ document.getElementById('paN').textContent=`${on.size}人を選んでいます`; document.getElementById('paSave').textContent=`${on.size}人を ${dir} ${tl} で保存`; };
+    sh.querySelectorAll('.list-pick .opt').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; if(on.has(id)){on.delete(id);b.classList.remove('on');}else{on.add(id);b.classList.add('on');} cnt(); });
+    document.getElementById('paAll').onclick=()=>{ ids.forEach(id=>on.add(id)); draw(); };
+    document.getElementById('paNone').onclick=()=>{ on.clear(); draw(); };
+    document.getElementById('paCancel').onclick=closeSheet;
+    document.getElementById('paSave').onclick=()=>{ if(!on.size){ toast('人を選んでください'); return; } on.forEach(id=>setPick(id,dir,t)); save(); closeSheet(); render(); toast(`${on.size}人の${dir}を ${tl} で保存しました`); };
+    cnt(); };
+  draw(); ov.classList.add('show');
 }
 /* レクの記録（1日1件）。time=null なら時刻は変えない（新しく作るときは14:30） */
 function setRec(uid,patch,time){
