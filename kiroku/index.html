@@ -1057,6 +1057,8 @@ function describe(e){
 }
 function plain(e){const d=document.createElement('div');d.innerHTML=describe(e);return d.textContent}
 // 自動で入れたまま誰も確認していない記録には「自動・未確認」と付ける（画面・経過記録PDFとも。運営指導で事実と予定を区別できるように）
+// 自動で入れた記録を、今の記録者の名前で「実施した」と確認する（連絡帳を完成にしたとき・まとめて確認ボタン）
+function confirmAuto(uid,d=dayStr()){ if(!S.me) return 0; const now=Date.now(); let n=0; entriesOf(uid,d).forEach(e=>{ if(untouched(e)){ e.by=S.me; e.ts=now; n++; } }); return n; }
 function describeRec(e){ return describe(e)+(untouched(e)?' <span class="autob unc">自動・未確認</span>':''); }
 
 /* ===== 画面 ===== */
@@ -1125,7 +1127,7 @@ function vitalAlert(uid){
 function viewList(){
   const all=todayIds(), paidIds=all.filter(id=>feesOf(id).length);
   const ids=paidOnly?paidIds:all;
-  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div><button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button><button class="btn delatt" data-act="delAtt">－ 利用者を外す</button></div>`+todayLine();
+  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div>${(n=>n?`<button class="btn" data-act="confirmAll" title="自動で入れた記録を、今の記録者の名前で実施済みにします">✓ 今日の自動記録をまとめて確認（${n}件）</button>`:'')(all.reduce((a,id)=>a+entriesOf(id).filter(untouched).length,0))}<button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button><button class="btn delatt" data-act="delAtt">－ 利用者を外す</button></div>`+todayLine();
   const ab=(ABS[dayStr()]||[]).filter((a,i,arr)=>a.uid&&!all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
   if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（自動で外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small><button class="absx" data-act="absUndo" data-uid="${esc(a.uid)}" data-d="${esc(a.d)}">↩ 取り消し（利用者に戻す）</button></span>`).join('')}</div><div class="hint" style="font-size:13px">👆 間違いのお休みや、来られた場合は「↩ 取り消し」を押してください。記録アプリだけで戻ります（申し送りボードはそのまま）。</div></div>`;
   const ad=(ADD[dayStr()]||[]).filter((a,i,arr)=>a.uid&&all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
@@ -1196,7 +1198,7 @@ function viewPerson(uid){
       <div class="sum"><div class="l">水分 合計</div><div class="v">${ml?ml+' ml':'—'}</div></div>
       <div class="sum"><div class="l">排泄</div><div class="v">${tc?tc+' 回':'—'}</div></div>
     </div>${feeText(uid)?`<div class="feebar">💴 諸費用：${esc(feeText(uid))}</div>`:''}
-    ${(n=>n?`<div class="uncbar">⚠ 自動で入れた予定が <b>${n}件</b> まだ確認されていません。<span class="hint">やらなかった項目は行を押して削除・修正してから</span><button class="btn primary" data-act="confirmAuto" data-id="${uid}">✓ 実施した（確認者：${esc(S.me||'記録者を選ぶ')}）</button></div>`:'')(es.filter(untouched).length)}
+    ${(n=>n?`<div class="uncbar">⚠ 自動で入れた予定が <b>${n}件</b> まだ確認されていません。<span class="hint">連絡帳を「完成」にすると自動で確認済みになります。やらなかった項目は先に行を押して削除・修正してください</span><button class="btn primary" data-act="confirmAuto" data-id="${uid}">✓ 実施した（確認者：${esc(S.me||'記録者を選ぶ')}）</button></div>`:'')(es.filter(untouched).length)}
     <table class="tl"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`;
   const sl=slotsOf(uid);
   if(!es.length&&!sl.length) h+=`<tr><td colspan="4" class="hint" style="padding:30px;text-align:center">まだ記録がありません。左の項目ボタンから記録します。</td></tr>`;
@@ -1420,11 +1422,13 @@ function bindMain(){
       else if(a==='bookSelAll'){ const ids=todayIds(); if(bookSel.size===ids.length) bookSel.clear(); else ids.forEach(id=>bookSel.add(id)); render(); }
       else if(a==='bookSelUnsent'){ bookSel.clear(); todayIds().forEach(id=>{ const r=getR(id); if(!(r&&r.sent)&&r&&r.done) bookSel.add(id); }); render(); if(!bookSel.size) toast('完成していて、まだ送っていない人はいません'); }
       else if(a==='bookSelDone'||a==='bookSelOpen'){ const ids=todayIds(); bookSel.clear(); ids.forEach(id=>{ const r=getR(id), d=!!(r&&r.done); if(d===(a==='bookSelDone')) bookSel.add(id); }); render(); }
-      else if(a==='bookMarkDone'){ needStaff(()=>{ let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done) return; if(isAuto(r)){ r.auto=true; r.msg=draftFor(id); } r.done=true; r.by=S.me; n++; }); bookSel.clear(); save(); render(); toast(`${n}名分を完成にしました`); }); }
+      else if(a==='bookMarkDone'){ needStaff(()=>{ let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done) return; if(isAuto(r)){ r.auto=true; r.msg=draftFor(id); } r.done=true; r.by=S.me; confirmAuto(id); n++; }); bookSel.clear(); save(); render(); toast(`${n}名分を完成にしました`); }); }
       else if(a==='bookMarkUndo'){ const b=el; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと作成中に戻します'; return; } let n=0; todayIds().filter(id=>bookSel.has(id)).forEach(id=>{ const r=getR(id); if(r&&r.done){ r.done=false; n++; } }); bookSel.clear(); save(); render(); toast(`${n}名分を作成中に戻しました`); }
       else if(a==='prBookSel'){ const ids=todayIds().filter(id=>bookSel.has(id)); if(ids.length) printBooks(ids); }
-      else if(a==='confirmAuto'){ needStaff(()=>{ const now=Date.now(); let n=0; entriesOf(el.dataset.id).forEach(e=>{ if(untouched(e)){ e.by=S.me; e.ts=now; n++; } }); save(); render(); toast(`${n}件を「実施」として確認しました（${S.me}）`); }); }
-      else if(a==='bookAutoDone'){ needStaff(()=>{ let n=0; todayIds().forEach(id=>{ if(!entriesOf(id).length) return; const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done||!isAuto(r)) return; r.auto=true; r.msg=draftFor(id); r.done=true; r.by=S.me; n++; }); save(); render(); toast(`${n}名分を完成にしました`); }); }
+      else if(a==='confirmAuto'){ needStaff(()=>{ const n=confirmAuto(el.dataset.id); save(); render(); toast(`${n}件を「実施」として確認しました（${S.me}）`); }); }
+      else if(a==='confirmAll'){ if(!el.dataset.sure){ el.dataset.sure=1; el.textContent='お休みの人・やらなかった項目は消しましたか？ もう一度押すと確認します'; return; }
+        needStaff(()=>{ let n=0; todayIds().forEach(id=>n+=confirmAuto(id)); save(); render(); toast(`全員分 ${n}件を「実施」として確認しました（${S.me}）`); }); }
+      else if(a==='bookAutoDone'){ needStaff(()=>{ let n=0; todayIds().forEach(id=>{ if(!entriesOf(id).length) return; const k=rkey(id), r=S.renraku[k]||(S.renraku[k]={msg:'',photos:[],family:'',done:false}); if(r.done||!isAuto(r)) return; r.auto=true; r.msg=draftFor(id); r.done=true; r.by=S.me; confirmAuto(id); n++; }); save(); render(); toast(`${n}名分を完成にしました`); }); }
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
@@ -2939,7 +2943,7 @@ function bindRenraku(uid){
   };
   document.getElementById('rdone').onclick=()=>needStaff(()=>{const r=get();
     if(!r.done&&!isAuto(r)){ const body=String(r.msg||'').split('\n').filter(l=>!/ご利用頂きありがとう|ご利用もお待ち/.test(l)).join(''); const b=document.getElementById('rdone'); const why=vagueWhy(body); if(why){ vagueAlert(why); vagueMark(document.getElementById('rmsg'),why); return; } }
-    if(isAuto(r)){ r.auto=true; r.msg=draftFor(uid); } r.done=!r.done; r.by=S.me; save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
+    if(isAuto(r)){ r.auto=true; r.msg=draftFor(uid); } r.done=!r.done; r.by=S.me; if(r.done) confirmAuto(uid); save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
   drawPh(); prev();
 }
 function shrink(file){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file); const img=new Image();
