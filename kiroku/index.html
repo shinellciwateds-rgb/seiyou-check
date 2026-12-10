@@ -1195,7 +1195,7 @@ function viewPerson(uid){
   if(u.warn) h+=`<div class="note-banner" style="background:var(--red-bg)">⚠ <div><b style="color:var(--red)">注意事項：</b>${esc(u.warn)}</div></div>`;
   h+=`<div class="person"><div class="panel noprint"><div class="hint" style="margin-bottom:8px">記録する項目をタップ</div><div class="kinds">`+
     KORDER.map(k=>`<button class="kbtn k-${k}" data-act="new" data-kind="${k}"><span>${KINDS[k].i}</span>${KINDS[k].n}</button>`).join('')+
-    `</div><div class="kinds2"><div class="hint">もしものときの記録（運営指導で確認されます）</div><div class="kinds">`+KORDER2.map(k=>`<button class="kbtn k-${k}" data-act="new" data-kind="${k}"><span>${KINDS[k].i}</span>${KINDS[k].n}</button>`).join('')+`</div></div><button class="btn" style="width:100%;margin-top:10px;min-height:56px" data-act="toRenraku">📒 連絡帳を書く ${renrakuStatus(uid)}</button></div><div class="panel">
+    `</div><div class="kinds2"><div class="hint">もしものときの記録</div><div class="kinds">`+KORDER2.map(k=>`<button class="kbtn k-${k}" data-act="new" data-kind="${k}"><span>${KINDS[k].i}</span>${KINDS[k].n}</button>`).join('')+`</div></div><button class="btn" style="width:100%;margin-top:10px;min-height:56px" data-act="toRenraku">📒 連絡帳を書く ${renrakuStatus(uid)}</button></div><div class="panel">
     <div class="sumrow">
       <div class="sum"><div class="l">バイタル（最新）</div><div class="v">${v?describeShortVital(v.data):'—'}</div></div>
       <div class="sum"><div class="l">食事 主食/副食/汁物</div><div class="v">${meal?`${meal.data.main||'-'} / ${meal.data.side||'-'} / ${meal.data.soup||'-'} 割`:'—'}</div>${calOf('menu')?`<div class="hint" style="font-size:12px;margin-top:2px">${esc(calOf('menu'))}</div>`:''}</div>
@@ -1651,7 +1651,7 @@ function openSheet(uid,kind,entry,preTime){
       <div class="field" id="pickNoF"><label>送迎しなかった理由（送迎減算の根拠になります）</label>${opts('no',OPT.pickNo,x.no||'')}</div>
       <div class="field" id="driverF"><label>送迎した職員（運転・添乗）</label>${opts('driver',S.staff,x.driver||'')}</div>
       <div class="field"><label>乗降</label>${opts('walk',OPT.pickWalk,x.walk||'')}</div>
-      <div class="hint">時刻は<b>実際に着いた・出た時刻</b>にしてください（予定の時刻のままだと運営指導で指摘されます）。</div>
+      <div class="hint">時刻は<b>実際に着いた・出た時刻</b>にしてください。</div>
       <div class="field"><label>メモ（ご家族への申し送りなど）</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('pick','memo')}</div>`;
   }
   if(kind==='nap'){
