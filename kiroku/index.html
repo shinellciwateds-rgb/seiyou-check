@@ -771,7 +771,7 @@ async function flushSync(){
     if(pendingN) queueSync();
   }catch(e){
     syncing=false; failN++; showSync(true); queueSync(15000);
-    if(failN===1||failN%4===0) toast('⚠ 管理アプリに保存できていません。通信を確認してください（自動でもう一度送ります）');
+    if(failN===1||failN%4===0) toast('⚠ 管理アプリに保存できていません。通信を確認してください（もう一度送ります）');
   }
 }
 function showSync(err){
@@ -1059,7 +1059,7 @@ function plain(e){const d=document.createElement('div');d.innerHTML=describe(e);
 // 自動で入れたまま誰も確認していない記録には「自動・未確認」と付ける（画面・経過記録PDFとも。運営指導で事実と予定を区別できるように）
 // 自動で入れた記録を、今の記録者の名前で「実施した」と確認する（連絡帳を完成にしたとき・まとめて確認ボタン）
 function confirmAuto(uid,d=dayStr()){ if(!S.me) return 0; const now=Date.now(); let n=0; entriesOf(uid,d).forEach(e=>{ if(untouched(e)){ e.by=S.me; e.ts=now; n++; } }); return n; }
-function describeRec(e){ return describe(e)+(untouched(e)?' <span class="autob unc">自動・未確認</span>':''); }
+function describeRec(e,pdf){ return describe(e)+(!pdf&&untouched(e)?' <span class="autob unc">未確認</span>':''); }   // 「未確認」は画面だけ（PDFには出さない）
 
 /* ===== 画面 ===== */
 function render(){
@@ -1127,11 +1127,11 @@ function vitalAlert(uid){
 function viewList(){
   const all=todayIds(), paidIds=all.filter(id=>feesOf(id).length);
   const ids=paidOnly?paidIds:all;
-  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div>${(n=>n?`<button class="btn" data-act="confirmAll" title="自動で入れた記録を、今の記録者の名前で実施済みにします">✓ 今日の自動記録をまとめて確認（${n}件）</button>`:'')(all.reduce((a,id)=>a+entriesOf(id).filter(untouched).length,0))}<button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button><button class="btn delatt" data-act="delAtt">－ 利用者を外す</button></div>`+todayLine();
+  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div>${(n=>n?`<button class="btn" data-act="confirmAll" title="まだ確認していない記録を、今の記録者の名前で確認済みにします">✓ 今日の未確認の記録をまとめて確認（${n}件）</button>`:'')(all.reduce((a,id)=>a+entriesOf(id).filter(untouched).length,0))}<button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button><button class="btn delatt" data-act="delAtt">－ 利用者を外す</button></div>`+todayLine();
   const ab=(ABS[dayStr()]||[]).filter((a,i,arr)=>a.uid&&!all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
-  if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（自動で外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small><button class="absx" data-act="absUndo" data-uid="${esc(a.uid)}" data-d="${esc(a.d)}">↩ 取り消し（利用者に戻す）</button></span>`).join('')}</div><div class="hint" style="font-size:13px">👆 間違いのお休みや、来られた場合は「↩ 取り消し」を押してください。記録アプリだけで戻ります（申し送りボードはそのまま）。</div></div>`;
+  if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small><button class="absx" data-act="absUndo" data-uid="${esc(a.uid)}" data-d="${esc(a.d)}">↩ 取り消し（利用者に戻す）</button></span>`).join('')}</div><div class="hint" style="font-size:13px">👆 間違いのお休みや、来られた場合は「↩ 取り消し」を押してください。記録アプリだけで戻ります（申し送りボードはそのまま）。</div></div>`;
   const ad=(ADD[dayStr()]||[]).filter((a,i,arr)=>a.uid&&all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
-  if(ad.length) h+=`<div class="absbar addbar">➕ <b>申し送りで追加・振替</b>（自動で入れました）<div>${ad.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small></span>`).join('')}</div></div>`;
+  if(ad.length) h+=`<div class="absbar addbar">➕ <b>申し送りで追加・振替</b>（入れました）<div>${ad.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small></span>`).join('')}</div></div>`;
   if(!all.length) return h+`<div class="empty">この日の利用者がいません。<br>右上の「＋ 利用者を選ぶ」から追加してください。</div>`;
   if(paidOnly){
     if(!ids.length) return h+`<div class="empty">この日は、有料の飲み物やリハビリパンツなどを出した方はいません。<br>もう一度「💴 有料品を出した人」を押すと全員に戻ります。</div>`;
@@ -1198,7 +1198,7 @@ function viewPerson(uid){
       <div class="sum"><div class="l">水分 合計</div><div class="v">${ml?ml+' ml':'—'}</div></div>
       <div class="sum"><div class="l">排泄</div><div class="v">${tc?tc+' 回':'—'}</div></div>
     </div>${feeText(uid)?`<div class="feebar">💴 諸費用：${esc(feeText(uid))}</div>`:''}
-    ${(n=>n?`<div class="uncbar">⚠ 自動で入れた予定が <b>${n}件</b> まだ確認されていません。<span class="hint">連絡帳を「完成」にすると自動で確認済みになります。やらなかった項目は先に行を押して削除・修正してください</span><button class="btn primary" data-act="confirmAuto" data-id="${uid}">✓ 実施した（確認者：${esc(S.me||'記録者を選ぶ')}）</button></div>`:'')(es.filter(untouched).length)}
+    ${(n=>n?`<div class="uncbar">⚠ まだ確認されていない記録が <b>${n}件</b> あります。<span class="hint">連絡帳を「完成」にすると確認済みになります。やらなかった項目は先に行を押して削除・修正してください</span><button class="btn primary" data-act="confirmAuto" data-id="${uid}">✓ 実施した（確認者：${esc(S.me||'記録者を選ぶ')}）</button></div>`:'')(es.filter(untouched).length)}
     <table class="tl"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`;
   const sl=slotsOf(uid);
   if(!es.length&&!sl.length) h+=`<tr><td colspan="4" class="hint" style="padding:30px;text-align:center">まだ記録がありません。左の項目ボタンから記録します。</td></tr>`;
@@ -1278,8 +1278,8 @@ function viewBulk(){
   });
   h+='</tbody></table></div>';
   if(bulkKind==='meal') h+=`<div class="hint" style="margin-top:8px">押した割をもう一度押すと外れます。その人の食事をまるごと消すときは右の「↩ 取消」。</div>`;
-  if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力すると自動で保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
-  if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日自動で出ます。</div>`;
+  if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力するとすぐ保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
+  if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日出ます。</div>`;
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
   if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">① 上で飲み物を選ぶ（有料はオレンジ色）→ ② その人の「＋100」などを押す。押すたびに、その時刻で1杯分が記録されます。間違えたら「今日入れた分」の ✕ で取り消せます。</div>`;
   return h;
@@ -1295,7 +1295,7 @@ function viewWeight(ids){
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   if(ready){ const al=ids.map(id=>{ const e=entriesOf(id).filter(x=>x.kind==='weight').pop(); return e&&isWAlarm(e.data.kg,weightBefore(id,ym))?{u:userById(id),df:wDiffOf(e.data.kg,weightBefore(id,ym))}:null; }).filter(Boolean);
     if(al.length) h+=`<div class="walarm-bar">⚠ 体重が前回より${W_ALARM}kg以上変わった人がいます（${al.length}名）<div>${al.map(a=>`<span>${esc(dn(a.u.n))} 様 ${a.df>0?'＋':'−'}${esc(kgFmt(Math.abs(a.df)))} kg</span>`).join('')}</div><small>測り直して、間違いなければ看護師・管理者に報告してください。</small></div>`; }
-  h+=`<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th><th>今日の体重（kg）</th><th>前回</th><th>前回との差（自動）</th><th></th></tr></thead><tbody>`;
+  h+=`<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th><th>今日の体重（kg）</th><th>前回</th><th>前回との差</th><th></th></tr></thead><tbody>`;
   ids.forEach(id=>{
     const u=userById(id), es=entriesOf(id), e=es.filter(x=>x.kind==='weight').pop(), x=e?e.data:{};
     const pv=weightBefore(id,ym), other=wList(id).filter(w=>w.d.slice(0,7)===ym&&w.d!==dayStr()).pop();
@@ -1306,7 +1306,7 @@ function viewWeight(ids){
       <td class="saved">${e?`✓ ${e.time}<br><button class="mini" data-act="bwtx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td></tr>`;
   });
   h+='</tbody></table></div>';
-  h+=`<div class="hint" style="margin-top:8px">体重を入れると自動で保存され、前回（先月）の体重との差が「＋0.5 kg」「−1.2 kg」のように出ます。赤＝増えた、青＝減った。2kg以上の変化は枠で囲みます。<b style="color:#c0392b">3kg以上の変化は赤く大きく警告します（測り直し・報告）。</b>先月測っていない人は、その前の月と比べます（「10月比」など）。</div>`;
+  h+=`<div class="hint" style="margin-top:8px">体重を入れるとすぐ保存され、前回（先月）の体重との差が「＋0.5 kg」「−1.2 kg」のように出ます。赤＝増えた、青＝減った。2kg以上の変化は枠で囲みます。<b style="color:#c0392b">3kg以上の変化は赤く大きく警告します（測り直し・報告）。</b>先月測っていない人は、その前の月と比べます（「10月比」など）。</div>`;
   return h;
 }
 function viewWeightMonth(){
@@ -1321,7 +1321,7 @@ function viewWeightMonth(){
   const done=rows.filter(r=>r.c).length;
   const cell=e=>e?`<td class="mv"><span class="d">${+e.d.slice(5,7)}/${+e.d.slice(8,10)}</span><b>${esc(kgFmt(e.data.kg))}</b> kg</td>`:'<td class="mv hint">—</td>';
   h+=`<div class="bar"><h2>${y}年${+ym.slice(5,7)}月の体重</h2><span class="count">測定 ${done} / ${S.users.length}名</span></div>
-    <div class="scrollx"><table class="btable wmonth-tbl"><thead><tr><th>利用者</th><th>${mlab(m2)}</th><th>${mlab(m1)}</th><th>${mlab(ym)}</th><th>前月比（自動）</th></tr></thead><tbody>`+
+    <div class="scrollx"><table class="btable wmonth-tbl"><thead><tr><th>利用者</th><th>${mlab(m2)}</th><th>${mlab(m1)}</th><th>${mlab(ym)}</th><th>前月比</th></tr></thead><tbody>`+
     rows.map(r=>`<tr${r.c?` class="edit${isWAlarm(r.c.data.kg,weightBefore(r.u.id,ym))?' walarm':''}" data-act="edit" data-eid="${r.c.id}"`:''}><td class="nm">${esc(dn(r.u.n))}</td>${cell(r.a)}${cell(r.b)}${cell(r.c)}<td>${r.c?wDiffHtml(r.c.data.kg,weightBefore(r.u.id,ym),ym):'<span class="hint">未測定</span>'}</td></tr>`).join('')+
     '</tbody></table></div><div class="hint" style="margin-top:8px">その月に2回以上測ったときは、最後の体重を出します。数字を直すときは、その人の行を押してください。</div>';
   return h;
@@ -1356,7 +1356,7 @@ function chkRows(ym){
 function chkTable(ym){
   const rows=chkRows(ym), L=a=>a.length?`<span class="bad">${a.length}件</span><div class="chkd">${a.map(esc).join('、')}</div>`:'<span class="okm">―</span>';
   const issues=rows.filter(r=>r.extra.length||r.norec.length||r.bathNg.length||r.bathMiss.length||r.pickMiss.length||r.ktMiss.length||r.unc).length;
-  return {issues,n:rows.length,html:`<table class="rt chk"><thead><tr><th>利用者</th><th>予定</th><th>実績</th><th>予定外の利用</th><th>予定日だが記録なし／未確認だけ</th><th>入浴（加算対象）</th><th>入浴なし・清拭など</th><th>入浴予定で記録なし</th><th>送迎なし（減算の確認）</th><th>送迎の記録なし</th><th>個別機能訓練の記録なし</th><th>自動・未確認</th><th>事故・急変など</th></tr></thead><tbody>`+
+  return {issues,n:rows.length,html:`<table class="rt chk"><thead><tr><th>利用者</th><th>予定</th><th>実績</th><th>予定外の利用</th><th>予定日だが記録なし／未確認だけ</th><th>入浴（加算対象）</th><th>入浴なし・清拭など</th><th>入浴予定で記録なし</th><th>送迎なし（減算の確認）</th><th>送迎の記録なし</th><th>個別機能訓練の記録なし</th><th>未確認の記録</th><th>事故・急変など</th></tr></thead><tbody>`+
     (rows.length?rows.map(r=>`<tr><td class="c"><b>${esc(dn(r.u.n))}</b></td><td class="c">${r.plan}日</td><td class="c">${r.used}日</td><td>${L(r.extra)}</td><td>${L(r.norec)}</td><td class="c">${r.bath}回</td><td>${L(r.bathNg)}</td><td>${L(r.bathMiss)}</td><td>${r.noCar.length?`<b>${r.noCar.length}回</b><div class="chkd">${r.noCar.map(esc).join('、')}</div>`:'<span class="okm">―</span>'}</td><td>${L(r.pickMiss)}</td><td>${r.kt?L(r.ktMiss):'<span class="okm">対象外</span>'}</td><td class="c">${r.unc?`<span class="bad">${r.unc}件</span>`:'<span class="okm">―</span>'}</td><td>${r.ev.length?esc(r.ev.join('、')):'<span class="okm">―</span>'}</td></tr>`).join(''):'<tr><td colspan="13">この月の予定・記録がありません</td></tr>')+'</tbody></table>'};
 }
 function viewCheck(){
@@ -1364,7 +1364,7 @@ function viewCheck(){
   if(S.remote&&!daysOfMonth(ym).every(d=>loadedDays.has(d))){ if(!chkLoading){ chkLoading=true; ensureMonth(ym).catch(()=>toast('この月の記録を読み込めませんでした')).finally(()=>{ chkLoading=false; if(tab==='report'&&chkYm===ym) render(); }); } return banner()+`<div class="empty">${m}月の記録を読み込んでいます…</div>`; }
   const t=chkTable(ym);
   return banner()+`<div class="bar noprint"><button class="back" data-act="chkClose">‹ 経過記録へ</button><h2>📋 請求前チェック ${y}年${m}月</h2><button class="btn ghost" data-act="chkMon" data-v="-1">‹ 前の月</button><button class="btn ghost" data-act="chkMon" data-v="1">次の月 ›</button><div class="sp" style="flex:1"></div><button class="btn primary" data-act="chkPrint">🖨 印刷・PDF</button></div>
-  <div class="panel" style="margin-bottom:10px;font-size:15px">国保連へ請求する前に、<b>提供票・請求の内容と、この表が合っているか</b>見比べてください。赤い件数があるところは、記録を直すか、請求（入浴介助加算・送迎減算・個別機能訓練加算・利用日）を確かめるところです。<br>「実績」は職員が入力・確認した記録がある日だけ数えます（自動で入って未確認のままの日は数えません）。${t.issues?`<b style="color:var(--red)">確認が必要な方：${t.issues}名</b>`:'<b style="color:var(--ok)">ずれは見つかりませんでした</b>'}</div>
+  <div class="panel" style="margin-bottom:10px;font-size:15px">国保連へ請求する前に、<b>提供票・請求の内容と、この表が合っているか</b>見比べてください。赤い件数があるところは、記録を直すか、請求（入浴介助加算・送迎減算・個別機能訓練加算・利用日）を確かめるところです。<br>「実績」は職員が入力・確認した記録がある日だけ数えます（確認されていない記録だけの日は数えません）。${t.issues?`<b style="color:var(--red)">確認が必要な方：${t.issues}名</b>`:'<b style="color:var(--ok)">ずれは見つかりませんでした</b>'}</div>
   <div class="panel chkwrap">${t.html}</div>`;
 }
 function viewReport(){
@@ -1880,7 +1880,7 @@ async function importPlan(file){
   const visits=P.people.reduce((a,p)=>a+p.days.length,0), baths=P.people.reduce((a,p)=>a+p.bath.length,0);
   sh.innerHTML=`<h3>📅 ${P.y}年${P.m}月の予定表</h3>
     <div class="who">${P.people.length}名・延べ${visits}回（入浴の予定 ${baths}回）</div>
-    <div class="hint" style="font-size:15px;line-height:1.7">${S.demo?'<b>サンプルの名前と記録は消えて、予定表の名前に入れ替わります。</b><br>':''}${add?`名簿にない${add}名を名簿に足します。<br>`:''}毎日の「本日の利用者」が予定表から自動で入ります。すでに記録がある日は、記録のある人も残します。</div>
+    <div class="hint" style="font-size:15px;line-height:1.7">${S.demo?'<b>サンプルの名前と記録は消えて、予定表の名前に入れ替わります。</b><br>':''}${add?`名簿にない${add}名を名簿に足します。<br>`:''}毎日の「本日の利用者」が予定表から入ります。すでに記録がある日は、記録のある人も残します。</div>
     <div class="list-pick" style="max-height:38vh;overflow:auto;margin-top:10px">${P.people.map(p=>`<div class="opt" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(dn(p.n))} <small class="hint">${esc(p.lv)}</small></span><small class="hint">${p.days.length}回${p.bath.length?'・入浴'+p.bath.length:''}</small></div>`).join('')}</div>
     <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">読み込む</button></div>`;
   ov.classList.add('show');
@@ -2040,7 +2040,7 @@ function openUserEdit(id){
     <div class="field"><label>生年月日 <span class="hint" id="uAge">${u&&u.birth?`（${birthJP(u.birth)}・${ageOf(u.birth)}歳）`:''}</span></label><input type="date" class="tsearch" id="uB" value="${esc(u?u.birth||'':'')}" max="${dayStr()}" style="max-width:240px"></div>
     <div class="field"><label>電話番号</label><input type="tel" class="tsearch" id="uT" value="${esc(u?u.tel||'':'')}" placeholder="例：0197-00-0000" style="max-width:280px"></div>
     <div class="field"><label>性別</label><div class="seg" id="uSx">${['男','女'].map(v=>`<button type="button" data-v="${v}" class="${u&&u.sex===v?'on':''}">${v==='男'?'♂ 男性':'♀ 女性'}</button>`).join('')}</div></div>
-    <div class="field"><label>機能訓練加算</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uKt" ${u&&u.kt?'checked':''} style="width:26px;height:26px"> 💪 個別機能訓練加算あり（毎日10:30の機能訓練を自動で入れる）</label></div>
+    <div class="field"><label>機能訓練加算</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uKt" ${u&&u.kt?'checked':''} style="width:26px;height:26px"> 💪 個別機能訓練加算あり（毎日10:30の機能訓練を予定に入れる）</label></div>
     <div class="field"><label>サービス提供時間（提供票の時間）</label><input class="timein" type="time" id="uTs" value="${esc(bandOf(u).s)}"> 〜 <input class="timein" type="time" id="uTe" value="${esc(bandOf(u).e)}"><div class="hint">お迎え（20分前）・お送りの時刻と、午前だけの方の判定に使います。</div></div>
     <div class="field"><label>連絡帳</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uP" ${u&&u.paper?'checked':''} style="width:26px;height:26px"> 📄 紙の連絡帳の方（紙に印刷する）</label><div class="hint">チェックした方だけ紙に印刷されます。ドライブ（ご家族ページ）への保存は全員です。</div></div>
     <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
@@ -2314,7 +2314,7 @@ async function ciAuto(){
       if(await ciRead(true)) return; }
   }catch(e){ console.warn(e); }
   const L=ciLayout(); CI.weeks=Math.max(4,Math.min(6,CI.weeks||Math.ceil((L.c1+L.n)/7)));
-  drawCalImage(); toast('自動では日付のマスが見つかりませんでした。青い線をマスの区切りに合わせてください');
+  drawCalImage(); toast('日付のマスが見つかりませんでした。青い線をマスの区切りに合わせてください');
 }
 // 読み込んだ写真を覚えておき、カレンダー画面から「枠を合わせて読み直す」ができるようにする
 let CIlast=null;
@@ -2719,7 +2719,7 @@ function rkey(uid,d=dayStr()){return d+'|'+uid}
 function getR(uid){ S.renraku=S.renraku||{}; return S.renraku[rkey(uid)]; }
 function sentOf(uid){ const r=getR(uid); return r&&r.sent; }
 function sentBadge(uid){ const x=sentOf(uid); return x?`<span class="st sent">📤 送信済 ${esc(x.at)}</span>`:''; }
-function renrakuStatus(uid){ const r=getR(uid); if(r&&r.done) return '<span class="st done">完成</span>'; if(r&&!isAuto(r)) return '<span class="st draft">作成中</span>'; return entriesOf(uid).length?'<span class="st auto">✨ 自動</span>':'<span class="st none">未作成</span>'; }
+function renrakuStatus(uid){ const r=getR(uid); if(r&&r.done) return '<span class="st done">完成</span>'; if(r&&!isAuto(r)) return '<span class="st draft">作成中</span>'; return entriesOf(uid).length?'<span class="st auto">✨ 下書き</span>':'<span class="st none">未作成</span>'; }
 /* 「ご家族様へ」の文：手で書いていなければ、その日の記録から自動で作る（記録が増えれば文も自動で増える） */
 function isAuto(r){ return !r||r.auto||!String(r.msg||'').trim(); }
 const BOOK_OPEN='本日もご利用頂きありがとうございます。', BOOK_CLOSE='次回のご利用もお待ちしております。';
@@ -2858,7 +2858,7 @@ function viewRenrakuList(){
   const n=ids.filter(id=>{const r=getR(id);return r&&r.done}).length, k=bookSel.size, all=ids.length&&k===ids.length;
   let h=banner()+`<div class="bar"><h2>連絡帳</h2><span class="count">完成 ${n} / ${ids.length}名・📤 送信済 ${ids.filter(id=>sentOf(id)).length}名</span><div class="sp" style="flex:1"></div><button class="btn" data-act="lineImport">📥 LINEの写真を取り込む</button><button class="btn primary" data-act="prBookAll" ${n?'':'disabled'}>🖨 完成分をまとめて印刷・PDF</button></div>`;
   const autoN=ids.filter(id=>{const r=getR(id); return !(r&&r.done)&&isAuto(r)&&entriesOf(id).length;}).length;
-  if(autoN) h+=`<div class="autobar"><div><b>✨ ${autoN}名分の連絡帳を、今日の記録から自動で作りました。</b><div class="hint">記録が増えると文章も自動で増えます。直したい人だけ開いて書き直してください。</div></div><button class="btn primary" data-act="bookAutoDone">✓ ${autoN}名分をまとめて完成にする</button></div>`;
+  if(autoN) h+=`<div class="autobar"><div><b>✨ ${autoN}名分の連絡帳を、今日の記録から作りました。</b><div class="hint">記録が増えると文章も増えます。直したい人だけ開いて書き直してください。</div></div><button class="btn primary" data-act="bookAutoDone">✓ ${autoN}名分をまとめて完成にする</button></div>`;
   if(!ids.length) return h+'<div class="empty">この日の利用者がいません。</div>';
   const kd=ids.filter(id=>bookSel.has(id)&&(getR(id)||{}).done).length, ko=k-kd;
   h+=`<div class="bar" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><button class="btn ghost" data-act="bookSelDone">完成の人を全選択</button><button class="btn ghost" data-act="bookSelOpen">未完成の人を全選択</button><button class="btn ghost" data-act="bookSelUnsent">まだ送っていない人を全選択</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div>
@@ -2920,12 +2920,12 @@ function bindRenraku(uid){
   const drawPh=()=>{const r=get(); document.getElementById('rphotos').innerHTML=r.photos.map((p,i)=>`<div class="ph"><img ${phAttr(p)} alt=""><button data-i="${i}" aria-label="写真を消す">✕</button></div>`).join('');
     document.querySelectorAll('#rphotos button').forEach(b=>b.onclick=()=>{get().photos.splice(+b.dataset.i,1);save();drawPh();prev();});};
   const msg=document.getElementById('rmsg'), fam=document.getElementById('rfam');
-  const drawAuto=()=>{ document.getElementById('rauto').textContent=isAuto(getR(uid))?'✨ 今日の記録から自動で作っています。記録が増えると文も増えます。書き直すと、その文章のまま残ります。':'✏️ 手で直した文章です。「記録から作り直す」で自動に戻せます。'; };
+  const drawAuto=()=>{ document.getElementById('rauto').textContent=isAuto(getR(uid))?'✨ 今日の記録から作っています。記録が増えると文も増えます。書き直すと、その文章のまま残ります。':'✏️ 手で直した文章です。「記録から作り直す」で元に戻せます。'; };
   msg.oninput=()=>{const r=get(); r.msg=msg.value; r.auto=false; r.by=S.me; save(); prev(); drawAuto();};
   drawAuto();
   fam.oninput=()=>{get().family=fam.value; save(); prev();};
   const nx=document.getElementById('rnext'), nxa=document.getElementById('rnextauto');
-  const drawNx=()=>{ const r=get(); nx.value=nextVisitOf(uid); nxa.style.display=r.next?'':'none'; document.getElementById('rnexthint').textContent=r.next?'手で直した日です':(nextVisitAuto(uid)?'予定表から自動で入っています':'予定表に次の利用がありません。日付を選んでください'); };
+  const drawNx=()=>{ const r=get(); nx.value=nextVisitOf(uid); nxa.style.display=r.next?'':'none'; document.getElementById('rnexthint').textContent=r.next?'手で直した日です':(nextVisitAuto(uid)?'予定表から入っています':'予定表に次の利用がありません。日付を選んでください'); };
   nx.onchange=()=>{ const r=get(); r.next=(nx.value&&nx.value!==nextVisitAuto(uid))?nx.value:''; save(); drawNx(); prev(); };
   nxa.onclick=()=>{ get().next=''; save(); drawNx(); prev(); };
   drawNx();
@@ -2962,7 +2962,7 @@ function recordPage(uid,d=dayStr()){
   return `<div class="pg"><div class="ph1"><h1>介護経過記録</h1><div class="fac">デイサービスシャイン<br>${dateJPof(d)}</div></div>
   <div class="who2"><b>${esc(dn(u.n))} 様</b><span>${esc(u.lv||'')}</span>${u.warn?`<span>注意：${esc(u.warn)}</span>`:''}</div>
   <table class="rt"><thead><tr><th>時刻</th><th>項目</th><th>内容</th><th>記録者</th></tr></thead><tbody>`+
-  (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describeRec(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
+  (es.length?es.map(e=>`<tr><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describeRec(e,1)}</td><td class="c">${esc(e.by||'')}</td></tr>`).join(''):'<tr><td colspan="4">記録なし</td></tr>')+
   `</tbody></table>${feeText(uid,d)?`<div style="margin-top:8px;font-size:12px"><b>諸費用</b>　${esc(feeText(uid,d))}</div>`:''}</div>`;
 }
 /* 1か月分（1人ずつ。行が多いときは何枚かに分ける） */
@@ -2976,7 +2976,7 @@ function rangePages(uid,days,label,feeLabel){
   days.forEach(d=>{ const es=entriesOf(uid,d); if(!es.length) return; visits++;
     feesOf(uid,d).forEach(f=>yen+=f.yen);
     const t=new Date(d+'T00:00'), dl=`${t.getMonth()+1}/${t.getDate()}（${W[t.getDay()]}）`;
-    es.forEach((e,i)=>rows.push(`<tr${i===0?' class="dtop"':''}><td class="c">${i===0?dl:''}</td><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describeRec(e)}</td><td class="c">${esc(e.by||'')}</td></tr>`)); });
+    es.forEach((e,i)=>rows.push(`<tr${i===0?' class="dtop"':''}><td class="c">${i===0?dl:''}</td><td class="c">${e.time}</td><td class="c">${KINDS[e.kind].n}</td><td>${describeRec(e,1)}</td><td class="c">${esc(e.by||'')}</td></tr>`)); });
   const PER=30, pages=[];
   for(let i=0;i<rows.length;i+=PER) pages.push(rows.slice(i,i+PER));
   if(!pages.length) pages.push([]);
@@ -3108,8 +3108,8 @@ async function api(method,params){
 function syncInfo(what){
   sh.innerHTML=`<h3>${what==='line'?'📥 LINEの写真を連絡帳に':'☁ PDFをGoogleドライブに'}</h3>
   <div class="who">この機能は、LINE・Googleドライブとの連携を設定すると使えます（試作では未設定です）。</div>
-  ${what==='line'?`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① いつものグループLINEに、利用者さんの名前だけを送る（例：上田キヨ）<br>② 続けて写真を送る（何枚でも。10分以内）<br>③ LINEに「上田キヨ 様の連絡帳に写真を入れました」と返事が来る<br>④ このアプリの連絡帳を開くと、写真が自動で入っています</div></div>`
-  :`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① 印刷プレビューで「⬇ PDFダウンロード」を押す（自動でドライブにも入ります）<br>② Googleドライブの「デイサービスシャイン_介護記録」フォルダに、月ごとに分けてPDFが保存されます<br>　連絡帳：今の連絡帳フォルダ／20261128／連絡帳20261128_上田キヨ様.pdf（シャイン管理アプリの同期・ご家族へのLINE通知にそのまま乗ります）<br>　経過記録：経過記録PDF／2026-11／経過記録_2026-11-28_全員.pdf</div></div>`}
+  ${what==='line'?`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① いつものグループLINEに、利用者さんの名前だけを送る（例：上田キヨ）<br>② 続けて写真を送る（何枚でも。10分以内）<br>③ LINEに「上田キヨ 様の連絡帳に写真を入れました」と返事が来る<br>④ このアプリの連絡帳を開くと、写真が入っています</div></div>`
+  :`<div class="field"><label>使い方（設定後）</label><div style="line-height:2">① 印刷プレビューで「⬇ PDFダウンロード」を押す（ドライブにも入ります）<br>② Googleドライブの「デイサービスシャイン_介護記録」フォルダに、月ごとに分けてPDFが保存されます<br>　連絡帳：今の連絡帳フォルダ／20261128／連絡帳20261128_上田キヨ様.pdf（シャイン管理アプリの同期・ご家族へのLINE通知にそのまま乗ります）<br>　経過記録：経過記録PDF／2026-11／経過記録_2026-11-28_全員.pdf</div></div>`}
   <div class="acts"><button class="btn primary" id="cancel">閉じる</button></div>`;
   ov.classList.add('show'); document.getElementById('cancel').onclick=closeSheet;
 }
