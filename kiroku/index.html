@@ -940,9 +940,10 @@ function autoPlan(uid,d){ const u=userById(uid), b=bandOf(u), out=[];
   }
   out.push({key:'out',time:b.e,kind:'pick',data:{dir:'お送り',how:'送迎車'}});
   return out; }
+function trainParts(w){ return String(w||'').split('・').filter(Boolean); }
 function sameSlot(e,p){ if(e.kind!==p.kind) return false;
   if(p.kind==='pick') return e.data.dir===p.data.dir;
-  if(p.kind==='train') return p.key==='gym'?e.data.what==='集団体操':e.data.what!=='集団体操';
+  if(p.kind==='train'){ const w=trainParts(e.data.what); return p.key==='gym'?w.includes('集団体操'):w.some(v=>v!=='集団体操'); }
   return true; }
 const autoDone=new Set();
 const untouched=e=>e.data&&e.data.af&&e.ts===e.data.af;
@@ -964,18 +965,18 @@ function fillAuto(){
   if(n||S.entries.length!==n0) save();
 }
 // まだ入っていない項目（赤い「未入力」枠）
-function slotsOf(uid,d=dayStr()){ const u=userById(uid); if(!u) return []; const b=bandOf(u), half=isHalf(u), es=entriesOf(uid,d), cnt=k=>es.filter(e=>e.kind===k).length, st=t=>t<b.s?b.s:t, out=[];
+function slotsOf(uid,d=dayStr()){ const u=userById(uid); if(!u) return []; const b=bandOf(u), half=isHalf(u), es=entriesOf(uid,d), cnt=k=>k==='water'?es.filter(e=>e.kind==='water'&&!isSetWater(e)).length:es.filter(e=>e.kind===k).length, st=t=>t<b.s?b.s:t, out=[];
   if(!cnt('vital')) out.push({k:'vital',t:st('09:30')});
   if(cnt('water')<1) out.push({k:'water',t:st('09:30'),n:'水分（朝）'});
   if(bathPlanned(uid)&&!cnt('bath')) out.push({k:'bath',t:st('09:30')});
   if(cnt('water')<2&&b.e>'10:30') out.push({k:'water',t:st('10:30'),n:'水分（10時半）'});
-  // 昼食時・午後・おやつ時の水分補給も必ず記録する（入るまで赤い「未入力」）
-  if(cnt('water')<3&&b.e>'12:00') out.push({k:'water',t:'12:00',n:'水分（昼食時）'});
-  if(!half&&cnt('water')<4) out.push({k:'water',t:'14:00',n:'水分（午後）'});
-  if(!half&&cnt('water')<5) out.push({k:'water',t:'15:00',n:'水分（おやつ時）'});
+  // 午後の水分も必ず記録する（昼食時はお昼ごはん、15時はおやつの記録の中で一緒に入れる）
+  if(!half&&cnt('water')<3) out.push({k:'water',t:'14:00',n:'水分（午後）'});
   if(b.e>'12:00'&&!cnt('meal')) out.push({k:'meal',t:'12:00'});
   if(!half&&!es.some(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ')) out.push({k:'toilet',t:'14:20'});
-  if(!half&&!cnt('snack')) out.push({k:'snack',t:'15:00'});
+  if(!half&&!cnt('snack')) out.push({k:'snack',t:'15:00',n:'おやつ・水分'});
+  // 書きかけ（保存していない）の記録は「未入力」のまま
+  draftsOf(uid,d).forEach(k=>out.push({k,t:'',n:'書きかけ（まだ保存されていません）',draft:1}));
   return out; }
 /* 申し送りボードの「お休み・キャンセル」（管理アプリが読んで、その日の利用者から外す） */
 const ADD={}, ABS={};
@@ -1372,7 +1373,7 @@ function chkRows(ym){
       const pk=real.filter(e=>e.kind==='pick');
       pk.filter(e=>e.data.how&&e.data.how!=='送迎車').forEach(e=>r.noCar.push(md(d)+(e.data.dir==='お迎え'?'迎':'送')+(e.data.no?'（'+e.data.no+'）':'')));
       if(past) ['お迎え','お送り'].forEach(dir=>{ if(!pk.some(e=>e.data.dir===dir)) r.pickMiss.push(md(d)+(dir==='お迎え'?'迎':'送')); });
-      if(past&&u.kt&&!real.some(e=>e.kind==='train'&&e.data.what!=='集団体操')) r.ktMiss.push(md(d));
+      if(past&&u.kt&&!real.some(e=>e.kind==='train'&&trainParts(e.data.what).some(v=>v!=='集団体操'))) r.ktMiss.push(md(d));
     });
     if(r.plan||r.used||r.norec.length||r.unc) out.push(r); });
   return out.sort((a,b)=>a.u.n.localeCompare(b.u.n,'ja'));
@@ -1513,6 +1514,13 @@ function setLunchWater(m,ml){ const id=m.uid+'mw'+m.d.replace(/-/g,''); let w=S.
   if(!ml){ if(w) S.entries=S.entries.filter(x=>x!==w); return; }
   if(!w){ w={id,d:m.d,uid:m.uid,time:m.time,kind:'water',data:{},by:S.me,ts:Date.now()}; S.entries.push(w); }
   Object.assign(w,{time:m.time,data:{...w.data,ml:String(ml),what:w.data.what||'お茶',with:'昼食'},by:S.me,ts:Date.now()}); }
+// おやつと水分もセット：おやつの記録の中で入れた水分は、同じ時刻の「水分（おやつ時）」になる
+function snackWaterOf(m){ return m&&S.entries.find(x=>x.id===m.uid+'sw'+m.d.replace(/-/g,'')); }
+function setSnackWater(m,ml){ const id=m.uid+'sw'+m.d.replace(/-/g,''); let w=S.entries.find(x=>x.id===id);
+  if(!ml){ if(w) S.entries=S.entries.filter(x=>x!==w); return; }
+  if(!w){ w={id,d:m.d,uid:m.uid,time:m.time,kind:'water',data:{},by:S.me,ts:Date.now()}; S.entries.push(w); }
+  Object.assign(w,{time:m.time,data:{...w.data,ml:String(ml),what:w.data.what||'お茶',with:'おやつ'},by:S.me,ts:Date.now()}); }
+function isSetWater(e){ return /(mw|sw)\d{8}$/.test(e.id||''); }
 function bulkVital(inp){
   const err=vitalErr(inp.dataset.bv,inp.value);
   inp.classList.toggle('err',!!err);
@@ -1591,7 +1599,31 @@ function bulkTap(el,a){
 /* ===== 入力シート ===== */
 const ov=document.getElementById('ov'), sh=document.getElementById('sheet');
 function closeSheet(){micStop();ov.classList.remove('show')}
-ov.onclick=e=>{if(e.target===ov) closeSheet()};
+/* 書きかけの一時保存：記録の画面で文字を打つたびに、この端末に書きかけを残す。保存を押すまでは「未入力」のまま */
+const DRAFT='kaigo-kiroku-draft';
+function draftAll(){ try{ return JSON.parse(localStorage.getItem(DRAFT))||{}; }catch(e){ return {}; } }
+function draftPut(a){ try{ localStorage.setItem(DRAFT,JSON.stringify(a)); }catch(e){} }
+function draftDel(k){ if(!k) return; const a=draftAll(); if(a[k]){ delete a[k]; draftPut(a); } }
+function draftsOf(uid,d){ const a=draftAll(); return [...new Set(Object.keys(a).filter(k=>k.startsWith(d+'|'+uid+'|')&&k.endsWith('|new')).map(k=>k.split('|')[2]))].filter(k=>KINDS[k]); }
+(()=>{ const a=draftAll(), lim=ymd(new Date(Date.now()-3*864e5)); let ch=0; Object.keys(a).forEach(k=>{ if(k.slice(0,10)<lim){ delete a[k]; ch=1; } }); if(ch) draftPut(a); })();
+function draftSnap(){ const f={}, o={};
+  sh.querySelectorAll('textarea[data-f],input[data-f]').forEach(i=>{ if(i.type!=='time') f[i.dataset.f]=i.value; });
+  sh.querySelectorAll('.opts').forEach(g=>o[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(b=>b.dataset.v));
+  return {f,o}; }
+// 打った文字が開いた時と変わっていれば書きかけとして残す（変わっていなければ消す）
+function draftKeep(){ const k=(sh.querySelector('#draftKey')||{}).value; if(!k||!ov.classList.contains('show')) return;
+  const sn=draftSnap(), base=JSON.parse(sh.dataset.draft0||'{}');
+  if(JSON.stringify(sn.f)===JSON.stringify(base)){ draftDel(k); return; }
+  const a=draftAll(); a[k]={...sn,at:Date.now()}; draftPut(a); }
+setInterval(draftKeep,3000);   // 定型文・音声入力で入った文字も残す
+sh.addEventListener('input',e=>{ if(e.target.matches('textarea[data-f],input[data-f]')) draftKeep(); });
+sh.addEventListener('click',e=>{ if(e.target.closest('.opts,.phr')) setTimeout(draftKeep,0); });
+function draftLoad(k){ const dr=draftAll()[k]; if(!dr) return false;
+  Object.entries(dr.f||{}).forEach(([n,v])=>{ const i=sh.querySelector(`[data-f="${n}"]`); if(i) i.value=v; });
+  Object.entries(dr.o||{}).forEach(([n,vs])=>{ const g=sh.querySelector(`.opts[data-name="${n}"]`); if(!g) return;
+    g.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',vs.includes(b.dataset.v))); });
+  return true; }
+ov.onclick=e=>{if(e.target!==ov) return; draftKeep(); const k=(sh.querySelector('#draftKey')||{}).value; closeSheet(); if(k&&draftAll()[k]){ render(); toast('書きかけを残しました（保存はされていません）'); } };
 function opts(name,list,val){ list=val&&!list.includes(val)?list.concat([val]):list; return `<div class="opts" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${val===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
 // 複数選べるボタン（保存は「・」でつなぐ）
 function mopts(name,list,val){ const on=String(val||'').split('・').filter(Boolean); list=list.concat(on.filter(v=>!list.includes(v))); return `<div class="opts multi" data-name="${name}">`+list.map(v=>`<button type="button" class="opt ${on.includes(v)?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')+'</div>'}
@@ -1604,6 +1636,7 @@ function phr(kind,target){const p=PHRASES[kind]||[]; return `<div class="rbtns" 
 function openSheet(uid,kind,entry,preTime){
   needStaff(()=>{
   const u=userById(uid); const x=entry?{...entry.data}:{};
+  const dk=`${dayStr()}|${uid}|${kind}|${entry?entry.id:'new'}`;
   let body='';
   if(kind==='vital'){
     const vb=(k,l,u2,ph)=>`<div class="vbox ${isBad(k,x[k])?'bad':''}"><label>${l}</label><input inputmode="decimal" data-f="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"><div class="u">${u2}</div></div>`;
@@ -1635,6 +1668,7 @@ function openSheet(uid,kind,entry,preTime){
     body=`<div class="field"><label>内容</label><input class="tsearch" data-f="what" value="${esc(x.what||'')}" placeholder="例：どら焼き、ゼリー"></div>
       <div class="field"><label>摂取量（割）</label>${opts('amt',w,x.amt||'')}</div>
       <div class="field"><label>介助</label>${opts('help',OPT.eatHelp,x.help||'')}</div>
+      <div class="field"><label>おやつ時の水分（お茶・ml）</label>${(w=>opts('_swml',['100','150','200','250','300','なし'],entry?(w?w.data.ml:'なし'):'150'))(snackWaterOf(entry))}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('snack','memo')}</div>`;
   }
   if(kind==='water'){
@@ -1707,8 +1741,8 @@ function openSheet(uid,kind,entry,preTime){
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('nap','memo')}</div>`;
   }
   if(kind==='train'){
-    body=`<div class="field"><label>内容</label>${opts('what',OPT.train,x.what||'個別機能訓練')}</div>
-      <div class="field"><label>取り組みの様子</label>${opts('how2',OPT.trainHow,x.how2||'')}</div>
+    body=`<div class="field"><label>内容（いくつでも）</label>${mopts('what',OPT.train,x.what||'個別機能訓練')}</div>
+      <div class="field"><label>取り組みの様子（いくつでも）</label>${mopts('how2',OPT.trainHow,x.how2||'')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('train','memo')}</div>`;
   }
   if(kind==='rec'){
@@ -1759,8 +1793,13 @@ function openSheet(uid,kind,entry,preTime){
     <div class="field" style="margin-top:6px"><label>記録者（タップで変えられます）</label><div class="stfpick" id="byPick">${[...new Set(S.staff.concat(entry&&entry.by&&!S.staff.includes(entry.by)?[entry.by]:[]))].map(n=>`<button type="button" class="${n===(entry?entry.by:S.me)?'on':''}" data-by="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:(preTime||nowHM())}">${kind==='snack'?`<button type="button" class="btn ghost" style="margin-left:8px;padding:8px 16px" onclick="document.getElementById('etime').value='15:00'">15:00</button>`:''}</div>
     ${body}
-    <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存<span class="byname"></span></button></div>`;
+    <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存<span class="byname"></span></button></div><input type="hidden" id="draftKey" value="${esc(dk)}">`;
   ov.classList.add('show');
+  sh.dataset.draft0=JSON.stringify(draftSnap().f);
+  if(draftLoad(dk)){ const nb=document.createElement('div'); nb.className='note-banner'; nb.style.margin='6px 0';
+    nb.innerHTML='✏️ <div><b>書きかけを戻しました。</b>まだ保存されていません（未入力のままです）。<br>続けて書いて「保存」を押してください。<button type="button" class="btn ghost" id="draftClr" style="margin-left:6px;padding:6px 12px">書きかけを消す</button></div>';
+    sh.querySelector('h3').after(nb);
+    nb.querySelector('#draftClr').onclick=()=>{ draftDel(dk); closeSheet(); render(); openSheet(uid,kind,entry,preTime); }; }
   // 送迎：送迎車なら「送迎した職員」、それ以外なら「送迎しなかった理由」／入浴：中止なら理由
   const condShow=()=>{ const on=n=>{ const b=sh.querySelector(`[data-name=${n}] .opt.on`); return b?b.dataset.v:''; };
     const pn=document.getElementById('pickNoF'), dv=document.getElementById('driverF'), bs=document.getElementById('bathStopF');
@@ -1811,8 +1850,8 @@ function openSheet(uid,kind,entry,preTime){
   let by=entry?entry.by:S.me;
   const byLab=()=>{ const l=sh.querySelector('#ok .byname'); if(l) l.textContent=(by||S.me)?`記録者：${by||S.me}`:''; }; byLab();
   sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); byLab(); });
-  document.getElementById('cancel').onclick=closeSheet;
-  if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} if(entry.kind==='meal') setLunchWater(entry,''); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
+  document.getElementById('cancel').onclick=()=>{ draftKeep(); const had=!!draftAll()[dk]; closeSheet(); if(had){ render(); toast('書きかけを残しました（保存はされていません）'); } };
+  if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} if(entry.kind==='meal') setLunchWater(entry,''); if(entry.kind==='snack') setSnackWater(entry,''); draftDel(dk); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
   document.getElementById('ok').onclick=()=>{
     const data={};
     sh.querySelectorAll('.opts').forEach(g=>{ if(g.classList.contains('multi')){ data[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(o=>o.dataset.v).join('・'); return; } const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
@@ -1829,7 +1868,7 @@ function openSheet(uid,kind,entry,preTime){
       const bad=chk.find(c=>c[1]); if(bad){ vagueAlert(bad[1]); vagueMark(sh.querySelector(`[data-f="${bad[0]}"]`),bad[1]); return; } }
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
-    const wml=data._wml; delete data._wml;
+    const wml=data._wml; delete data._wml; const swml=data._swml; delete data._swml;
     if(kind==='meal'&&!data.main&&!data.side&&!data.soup){toast('割合を選んでください');return;}
     if(kind==='snack'&&!data.amt&&!data.what){toast('内容か摂取量を入れてください');return;}
     if(kind==='weight'){ if(!data.kg){toast('体重を入れてください');return;} const er=weightErr(data.kg); if(er){ errAlert([er]); return; } data.kg=kgFmt(data.kg); }
@@ -1844,7 +1883,8 @@ function openSheet(uid,kind,entry,preTime){
     if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
     if(kind==='meal') setLunchWater(entry||S.entries[S.entries.length-1],wml&&wml!=='なし'?wml:'');   // 昼食時のお茶も一緒に
-    save(); closeSheet(); render(); toast('保存しました');
+    if(kind==='snack') setSnackWater(entry||S.entries[S.entries.length-1],swml&&swml!=='なし'?swml:'');   // おやつ時のお茶も一緒に
+    draftDel(dk); save(); closeSheet(); render(); toast('保存しました');
     if(kind==='weight'){ const pv=weightBefore(uid,dayStr().slice(0,7)); if(isWAlarm(data.kg,pv)) weightAlarm(dn(userById(uid).n),data.kg,pv); }
   };
   });
@@ -2804,7 +2844,7 @@ function daySummary(uid){
   const tl=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ'), stool=tl.filter(e=>/便/.test(e.data.type||''));
   const rec=es.find(e=>e.kind==='rec'&&e.data.join!=='不参加'), train=es.find(e=>e.kind==='train');
   return {v:v&&v.data, meal:meal&&meal.data, snack:snack&&snack.data, bath:bath&&bath.data, ml, tc:tl.length, stool:stool.length, stoolKind:(stool.map(e=>e.data.stool).filter(Boolean)[0]||''),
-    train:!!train, trainWhat:train&&train.data.what||'', trainWhats:es.filter(e=>e.kind==='train').map(e=>e.data.what||''), nap:es.some(e=>e.kind==='nap'), oral:(es.find(e=>e.kind==='oral')||{}).data, rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text).filter(Boolean)};
+    train:!!train, trainWhat:train&&train.data.what||'', trainWhats:es.filter(e=>e.kind==='train').flatMap(e=>trainParts(e.data.what)), nap:es.some(e=>e.kind==='nap'), oral:(es.find(e=>e.kind==='oral')||{}).data, rec:rec&&rec.data, notes:es.filter(e=>e.kind==='note').map(e=>e.data.text).filter(Boolean)};
 }
 /* 記録の言い方（〜される。〜あり。）を、ご家族向けのやさしい言い方にする。スタッフ向けの内容（報告・拒否など）は入れない */
 const BOOK_SKIP=/報告|傾聴|拒否|トラブル|言い争い|失禁|発赤|浮腫|剥離|皮下出血|転倒|ずり落ち|つまずき|帰宅願望|不穏|イライラ|涙|ふらつき|痛み|疲労|吸引|褥瘡|ストーマ|インスリン|血糖|陰部|オムツ|パッド|リハパン|リハビリパンツ|看護師|中止|持参なし|飲み忘れ|繰り返|わからなく|口数が少な|活気がない|不安/;
