@@ -86,6 +86,17 @@ main{padding-top:16px}
 .ctab{flex:1;border:0;background:transparent;border-radius:11px;min-height:52px;font-size:19px;font-weight:800;color:var(--sub)}
 .ctab small{font-size:12px;margin-left:6px;font-weight:700}
 .ctab.on{background:var(--card);color:var(--accent);box-shadow:var(--shadow)}
+.startgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;margin:18px auto 0}
+@media (max-width:600px){.startgrid{grid-template-columns:1fr}}
+.startbtn{border:3px solid var(--accent);background:var(--accent-bg);border-radius:20px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink)}
+.startbtn span{font-size:44px;line-height:1} .startbtn b{font-size:22px;color:var(--accent)} .startbtn small{font-size:14px;color:var(--sub)}
+.startbtn.r{border-color:var(--ok);background:var(--ok-bg)} .startbtn.r b{color:var(--ok)}
+.kindtag{display:inline-block;font-size:13px;font-weight:800;color:var(--accent);background:var(--accent-bg);border-radius:999px;padding:2px 12px;margin-bottom:6px}
+.kindtag.r{color:var(--ok);background:var(--ok-bg)}
+.ktag{font-size:12px;font-weight:800;color:var(--accent);background:var(--accent-bg);border-radius:999px;padding:2px 9px;vertical-align:3px}
+.ktag.r{color:var(--ok);background:var(--ok-bg)}
+.qcard.r{border-left:6px solid var(--ok)}
+h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg);border-radius:10px}
 .optsep{flex-basis:100%;font-size:14px;font-weight:700;color:var(--sub);margin-top:8px}
 .opt .st{position:absolute;top:-8px;right:-6px;font-size:11px;font-weight:800;border-radius:999px;padding:0 7px;color:#fff}
 .st.ok{background:var(--ok)} .st.ask{background:var(--amber)} .st.ng{background:var(--red)}
@@ -215,7 +226,8 @@ input.nm{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;
     <div class="sp"></div>
     <button class="pill" id="rlBtn" onclick="location.reload()">🔄 更新</button>
     <button class="pill" id="byBtn">👤 <span id="byName">受付者を選ぶ</span></button>
-    <button class="pill primary" id="newBtn">＋ 新しい問い合わせ</button>
+    <button class="pill primary" id="newBtn">＋ 新規の問い合わせ</button>
+    <button class="pill" id="rBtn" style="background:var(--ok);color:#fff">＋ 利用者の相談</button>
     <button class="gear" id="gearBtn" aria-label="設定">⚙︎</button>
   </div>
   <nav class="tabs" id="tabs">
@@ -280,7 +292,7 @@ function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMont
 function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
 
 /* ---------- auto flags & todo ---------- */
-function flags(q){ const f=[]; const ai=areaInfo(q.p.area);
+function flags(q){ if(q.kind==='r') return flagsR(q); const f=[]; const ai=areaInfo(q.p.area);
   if(ai&&ai.st==='ng') f.push(['red','🚐 送迎できない地域です（'+q.p.area+'）。施設長に相談のうえ返事']);
   if(ai&&ai.st==='ask') f.push(['amber','🚐 送迎は要相談の地域。その場で断らず「確認してお返事します」']);
   if(q.p.med.length||q.p.dis.includes('座位保持が難しい')) f.push(['red','🩺 医療的ケアなど：基本情報を受け取ってから可否を判断（施設長に確認）']);
@@ -289,7 +301,7 @@ function flags(q){ const f=[]; const ai=areaInfo(q.p.area);
   if(q.other==='検討中'||q.other==='併用希望') f.push(['amber','🤝 他の事業所も'+q.other]);
   if(q.p.dis.includes('情報が少ない')) f.push(['amber','⚠️ 個人情報のため先に情報をくれない事業所もあります。こちらから確認']);
   return f; }
-function todos(q){ const t=[]; const st=q.res.st;
+function todos(q){ if(q.kind==='r') return todosR(q); const t=[]; const st=q.res.st;
   if(flags(q).some(x=>x[0]!=='ok')||st==='B') t.push('施設長に確認する');
   if(st==='A') t.push('基本情報（アセスメントシート等）の送付を依頼する');
   if(st==='A') t.push('体験・見学の日をスタッフに共有する（送迎・入浴）');
@@ -300,7 +312,7 @@ function todos(q){ const t=[]; const st=q.res.st;
   return t; }
 
 /* ---------- summary ---------- */
-function summaryRows(q){ const w=q.who; const p=q.p; const D=days();
+function summaryRows(q){ if(q.kind==='r') return summaryRowsR(q); const w=q.who; const p=q.p; const D=days();
   const who=w.type==='ケアマネ'?[w.office,w.cm&&w.cm+' 様'].filter(Boolean).join(' '):w.type==='ご家族'?['ご家族',w.rel].filter(Boolean).join('（')+(w.rel?'）':''):w.type==='他機関'?['他機関',w.org].filter(Boolean).join('：'):w.type;
   const dates=q.want.dates.map(k=>{const d=D.days.find(x=>dKey(D,x)===k); return d?`${D.m}/${d.d}(${d.w})`:'';}).filter(Boolean).join('・');
   return [
@@ -317,7 +329,7 @@ function memoPanel(q){ const rows=summaryRows(q).map(([k,v])=>`<div class="mrow"
   const f=flags(q).map(([c,m])=>`<div class="flag ${c}">${esc(m)}</div>`).join('');
   return `<div class="panel"><h4>🧾 受付メモ（自動作成）</h4><div class="hint" style="margin-bottom:6px">${fmtD(q.at)} 受付</div>${rows}${f?`<div class="flags">${f}</div>`:''}
    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1" id="copyBtn">📋 コピー</button><button class="btn ghost" style="flex:1" id="prtBtn">🖨 印刷</button></div></div>`; }
-function memoText(q){ return '【新規問い合わせ 受付メモ】'+fmtD(q.at)+'\n'+summaryRows(q).filter(r=>r[1]).map(([k,v])=>`${k}：${v}`).join('\n')+(flags(q).length?'\n【注意】\n'+flags(q).map(f=>'・'+f[1]).join('\n'):''); }
+function memoText(q){ return (q.kind==='r'?'【利用者の相談 受付メモ】':'【新規問い合わせ 受付メモ】')+fmtD(q.at)+'\n'+summaryRows(q).filter(r=>r[1]).map(([k,v])=>`${k}：${v}`).join('\n')+(flags(q).length?'\n【注意】\n'+flags(q).map(f=>'・'+f[1]).join('\n'):''); }
 
 /* ---------- option helpers ---------- */
 function opts(name,list,val,multi,extra=''){ return `<div class="opts" data-n="${name}" data-m="${multi?1:0}">`+list.map(o=>{
@@ -384,6 +396,142 @@ function stepAfter(q){ const t=todos(q);
   <div class="field"><label>備考（自由記入・なくてもOK）</label><textarea class="free" id="memo" placeholder="例：民謡が好き、朝が弱い など">${esc(q.memo)}</textarea></div>`; }
 const FAQ={入浴:'個浴です。体験のときもお風呂に入れます。',利用時間:'午前のみ・午後のみの半日利用もできます。',送迎:'時間外や単独の送迎は、調整できるか確認してお返事します（迷う時は施設長に確認）。'};
 
+/* ---------- 既存の利用者の相談 ---------- */
+const STEPS_R=[
+ {id:'rwho',t:'だれの相談？',s:'利用者と相手',c:'var(--c1)'},
+ {id:'rwhat',t:'相談の内容',s:'いくつでも選ぶ',c:'var(--c2)'},
+ {id:'rdet',t:'くわしく',s:'内容ごとの確認',c:'var(--c3)'},
+ {id:'rafter',t:'対応と次の動き',s:'返事・連絡・申し送り',c:'var(--c5)'},
+];
+const RW=[
+ {sep:'📅 利用日・回数'},'利用日を追加したい','曜日を変えたい','回数を増やしたい','回数を減らしたい','時間を変えたい（半日・終日）','一時お休みしたい','利用を再開したい','利用をやめたい',
+ {sep:'🚐 送迎'},'送迎の時間を変えたい','送迎の場所を変えたい','家族が送迎する',
+ {sep:'🛁 サービスの内容'},'入浴について','食事について','機能訓練について','服薬・処置のお願い','持ち物・着替え',
+ {sep:'🩺 体調・状態'},'体調が変わった','入院した・退院する','転倒・けが','認知症の症状','介護度が変わる（更新・区変）',
+ {sep:'💬 そのほか'},'家族の介護の悩み','苦情・要望','料金・請求','ほかのサービス（ショート・訪問など）','書類・会議（ケアプラン・担当者会議）'];
+const R_USE=['利用日を追加したい','曜日を変えたい','回数を増やしたい','回数を減らしたい','時間を変えたい（半日・終日）','利用を再開したい'];
+const R_REST=['一時お休みしたい','利用をやめたい'];
+const R_TR=['送迎の時間を変えたい','送迎の場所を変えたい','家族が送迎する'];
+const R_BODY=['体調が変わった','入院した・退院する','転倒・けが','認知症の症状'];
+function newR(){ return {kind:'r',id:Date.now().toString(36),at:new Date().toISOString(),by:S.by,u:'',ulv:'',
+  who:{type:'',office:'',cm:'',rel:'',org:''},what:[],want:{freq:'',wd:[],time:'',dates:[]},
+  d:{when:'',span:'',rest:{why:'',len:'',back:''},tr:{time:'',place:'',span:''},bath:[],meal:[],train:[],med:[],body:[],doc:[],lv:'',comp:[],tone:'',fee:'',svc:[],fam:[]},
+  act:'',res:{st:'',reply:'',done:[],wait:''},memo:''}; }
+const has=(q,a)=>q.what.some(x=>a.includes(x));
+function uInfo(n){ return (S.users||[]).find(u=>u.n===n); }
+function uUse(u){ if(!u) return ''; const w=['月','火','水','木','金','土'].filter(x=>u.wd.includes(x)); return w.length?`${w.join('・')}（週${w.length}回）`:''; }
+function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
+  const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
+    return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div><div class="a lvl-${L[0]}">${L[1]} 空き${s.mn===s.mx?s.mn:s.mn+'-'+s.mx}</div></button>`; }).join('');
+  const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
+  let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
+  for(const d of D.days){ const k=dKey(D,d); const past=k<tk;
+    if(d.n==null||d.sp){ cal+=`<div class="cd closed"><div class="d">${d.d}</div><div class="a" style="color:var(--sub)">${d.sp?'年末':'休み'}</div></div>`; continue; }
+    const a=CAP-d.n, L=lvl(a);
+    cal+=`<button class="cd ${past?'past':''} ${q.want.dates.includes(k)?'on':''} ${k===tk?'today':''}" data-k="${k}" ${past?'disabled':''}><div class="d">${d.d}</div><div class="a lvl-${L[0]}">${L[1]} 空き${a}</div><div class="n">${d.n}/${CAP}</div></button>`; }
+  return {wd:`<div class="wdgrid">${wd}</div>`,cal:`<div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${D.y}年${D.m}月・${esc(D.src||'')}</div>`}; }
+function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📥 ${lab}<input type="file" class="xlr" accept=".xlsm,.xlsx" hidden></label>`; }
+function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
+  if(us.length){ h+=`<div class="field"><label>利用者（予定表の順）<span class="req">必須</span></label>${opts('u',us.map(u=>({v:u.n,s:[u.lv,uUse(u)].filter(Boolean).join('　')})),q.u)}<div style="margin-top:8px">${rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
+  else h+=`<div class="note-banner">📋 <span>利用者の名簿がまだありません。ナーシングネットの<b>「利用月間予定表（合計）」のExcel</b>を読み込むと、利用者がボタンで並びます（このiPadの中だけに保存）。</span></div><div style="margin-bottom:10px">${rosterBtn('予定表Excelを読み込む')}</div>`;
+  h+=`<div class="field"><label>${us.length?'名簿にない方は':'利用者のお名前'}（iPadのマイクで話して入力できます）</label><input class="nm" id="uname" value="${esc(us.some(u=>u.n===q.u)?'':q.u)}" placeholder="例：北上 花子"></div>`;
+  h+=`<div class="field" id="rwhoType"><label>だれから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ご本人',l:'🙋 ご本人'},{v:'ご家族',l:'👪 ご家族'},{v:'ケアマネ',l:'📋 ケアマネ'},{v:'医療機関',l:'🏥 病院・医療'},{v:'職員',l:'🧑‍🤝‍🧑 職員から'},{v:'その他',l:'その他'}],w.type,false,'big')}</div>`;
+  if(w.type==='ご家族') h+=`<div class="field"><label>続柄</label>${opts('who.rel',['息子','娘','妻','夫','嫁','孫','兄弟姉妹','その他'],w.rel)}</div>`;
+  if(w.type==='ケアマネ'){ const sel=OFFICES.find(x=>x.name===w.office); if(!window._oc) window._oc=sel?sel.c.slice(0,2):'北上';
+    const ol=[];let lg='';for(const o of OFFICES){ if(o.c.slice(0,2)!==window._oc) continue; if(o.g!==lg){ol.push({sep:o.g});lg=o.g;} ol.push({v:o.name,s:o.c+'　'+(o.tel||'電話番号は未登録'),fav:o.fav}); }
+    if(sel&&sel.cms.length) h+=`<div class="field"><label>担当ケアマネ（${esc(sel.name)}）</label>${opts('who.cm',[...sel.cms,'その他の方'],w.cm)}</div>`;
+    h+=`<div class="field"><label>事業所（<span style="color:#b8860b">★金の枠＝いつもの事業所</span>）</label><div class="ctabs">${['北上','花巻'].map(c=>`<button class="ctab ${window._oc===c?'on':''}" data-oc="${c}">${c}市</button>`).join('')}</div>${opts('who.office',ol,w.office,false,'wide')}</div>`; }
+  if(w.type==='医療機関') h+=`<div class="field"><label>どこから？</label>${opts('who.org',['かかりつけ医','病院の相談室','訪問看護','薬局','その他'],w.org)}</div>`;
+  if(w.type==='職員') h+=`<div class="field"><label>だれから？</label>${opts('who.org',['送迎の職員','介護スタッフ','看護スタッフ','施設長'],w.org)}</div>`;
+  return h; }
+function rWhat(q){ const u=uInfo(q.u);
+  return `${q.u?`<div class="say" style="background:var(--gray-bg)"><b>${esc(q.u)} 様</b>　${esc([u&&u.lv,u&&('いまの利用：'+uUse(u))].filter(Boolean).join('　'))}</div>`:''}
+  <div class="field"><label>相談の内容（いくつでも）</label>${opts('what',RW,q.what,true)}</div>
+  <div class="say">「◯◯の件ですね。確認して、◯時ごろまでにお返事します。」　その場で決められないことは、無理に答えずに折り返しましょう。</div>`; }
+function rDet(q){ const d=q.d; let h=''; const u=uInfo(q.u);
+  if(!q.what.length) return '<div class="empty" style="box-shadow:none">STEP2で相談の内容を選ぶと、ここに確認することが出ます。</div>';
+  if(has(q,R_USE)){ const B=wdCalHTML(q);
+    h+=`<h4 class="dsec">📅 利用日・回数</h4>${u&&uUse(u)?`<div class="hint" style="margin-bottom:6px">いまの利用：<b>${esc(uUse(u))}</b>（予定表から）</div>`:''}
+    <div class="field"><label>希望の回数</label>${opts('want.freq',['週1回','週2回','週3回','週4回','週5回','週6回','未定'],q.want.freq)}</div>
+    <div class="field"><label>希望の曜日（空きは予定表から自動）</label>${B.wd}</div>
+    <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
+    <div class="field"><label>いつから？</label>${opts('d.when',['今週から','来週から','来月から','日にちを選ぶ','未定'],d.when)}</div>
+    <div class="field"><label>どのくらい？</label>${opts('d.span',['ずっと','一時的に','1回だけ'],d.span)}</div>
+    ${d.when==='日にちを選ぶ'||d.span==='1回だけ'||q.what.includes('利用日を追加したい')?`<div class="field"><label>日にち（タップで選ぶ・いくつでも）</label>${B.cal}</div>`:''}`; }
+  if(has(q,R_REST)){ const end=q.what.includes('利用をやめたい');
+    h+=`<h4 class="dsec">⏸ ${end?'利用の終了':'お休み'}</h4>
+    <div class="field"><label>理由</label>${opts('d.rest.why',end?['施設に入所','他の事業所へ','体調・入院','家族と同居・転居','本人の気持ち','ご逝去','その他']:['入院','ショートステイ','体調不良','家族の都合','行事・用事','その他'],d.rest.why)}</div>
+    <div class="field"><label>${end?'いつまで利用？':'期間'}</label>${opts('d.rest.len',end?['今週まで','今月まで','もう来ない','未定']:['数日','1週間ほど','1か月ほど','未定'],d.rest.len)}</div>
+    ${end?'':`<div class="field"><label>再開の目安</label>${opts('d.rest.back',['決まっている','退院してから','来月から','未定'],d.rest.back)}</div>`}`; }
+  if(q.what.includes('利用を再開したい')&&!has(q,R_REST)) h+=`<div class="hint">再開の日は上の「利用日・回数」で選んでください。</div>`;
+  if(has(q,R_TR)) h+=`<h4 class="dsec">🚐 送迎</h4>
+    <div class="field"><label>時間</label>${opts('d.tr.time',['お迎えを早く','お迎えを遅く','お送りを早く','お送りを遅く','変更なし'],d.tr.time)}</div>
+    <div class="field"><label>場所</label>${opts('d.tr.place',['自宅のまま','家族の家','ショートステイ先','病院','その他'],d.tr.place)}</div>
+    <div class="field"><label>期間</label>${opts('d.tr.span',['その日だけ','しばらく','ずっと'],d.tr.span)}</div>`;
+  if(q.what.includes('入浴について')) h+=`<h4 class="dsec">🛁 入浴</h4><div class="field">${opts('d.bath',['入浴を追加したい','入浴をやめたい','シャワーだけ','清拭にしたい','介助の仕方を変えたい','皮膚・傷がある'],d.bath,true)}</div>`;
+  if(q.what.includes('食事について')) h+=`<h4 class="dsec">🍚 食事</h4><div class="field">${opts('d.meal',['きざみにしたい','ミキサーにしたい','とろみをつけたい','量を減らしたい','食べられない物・アレルギー','昼食なしにしたい'],d.meal,true)}</div>`;
+  if(q.what.includes('機能訓練について')) h+=`<h4 class="dsec">💪 機能訓練</h4><div class="field">${opts('d.train',['もっとしたい','減らしたい','歩く練習をしたい','痛みがある','主治医から指示がある'],d.train,true)}</div>`;
+  if(q.what.includes('服薬・処置のお願い')) h+=`<h4 class="dsec">💊 服薬・処置</h4><div class="field">${opts('d.med',['昼の薬を飲ませてほしい','薬が変わった','目薬・塗り薬','湿布','傷の処置','血圧・血糖を測ってほしい'],d.med,true)}</div>`;
+  if(has(q,R_BODY)) h+=`<h4 class="dsec">🩺 体調・状態</h4><div class="field">${opts('d.body',['熱がある','食欲がない','ふらつき','転んだ','痛みがある','皮膚トラブル','入院した','退院が決まった','受診の予定','もの忘れが増えた','落ち着かない・興奮','夜眠れない'],d.body,true)}</div>`;
+  if(q.what.includes('介護度が変わる（更新・区変）')) h+=`<h4 class="dsec">📄 介護度</h4><div class="field">${opts('d.lv',['更新の申請中','区分変更の申請中','新しい結果が出た','認定調査の予定'],d.lv)}</div>`;
+  if(q.what.includes('家族の介護の悩み')) h+=`<h4 class="dsec">👪 ご家族の悩み</h4><div class="field">${opts('d.fam',['介護に疲れている','仕事との両立','夜の介護が大変','お金のこと','施設入所を考えている'],d.fam,true)}</div>`;
+  if(q.what.includes('苦情・要望')) h+=`<h4 class="dsec">🙇 苦情・要望</h4><div class="field"><label>何について？</label>${opts('d.comp',['職員の対応','送迎','食事','入浴','持ち物・衣類','料金','ほかの利用者','その他'],d.comp,true)}</div><div class="field"><label>どのくらい？</label>${opts('d.tone',['やわらかい要望','はっきりした不満','強いお怒り'],d.tone)}</div><div class="warn"><b>まず「ご不快な思いをさせて申し訳ありません」</b>。言い訳せず最後まで聞き、施設長に必ず報告します。</div>`;
+  if(q.what.includes('料金・請求')) h+=`<h4 class="dsec">💴 料金・請求</h4><div class="field">${opts('d.fee',['請求額を確認したい','支払い方法','諸費用（飲み物・パットなど）','領収書がほしい'],d.fee)}</div>`;
+  if(q.what.includes('ほかのサービス（ショート・訪問など）')) h+=`<h4 class="dsec">🏠 ほかのサービス</h4><div class="field">${opts('d.svc',['ショートステイ','訪問介護','訪問看護','福祉用具','施設入所の検討'],d.svc,true)}</div>`;
+  if(q.what.includes('書類・会議（ケアプラン・担当者会議）')) h+=`<h4 class="dsec">📑 書類・会議</h4><div class="field">${opts('d.doc',['ケアプランが変わる','担当者会議の日程','提供票が変わる','通所介護計画書の説明','書類にサインが必要'],d.doc,true)}</div>`;
+  if(q.what.some(x=>['持ち物・着替え'].includes(x))) h+=`<div class="hint">持ち物・着替えのことは「備考」に書くか、やることの申し送りで伝えてください。</div>`;
+  return h; }
+function rAfter(q){ const t=todos(q);
+  return `<div class="field"><label>その場でどうした？</label>${opts('act',['その場で答えた','確認して折り返す','施設長に相談する','ケアマネに相談する'],q.act)}</div>
+  <div class="field"><label>結果</label>${opts('res.st',[{v:'A',l:'✅ A 対応済み（決まった）'},{v:'B',l:'🤔 B 施設長に確認して返事'},{v:'C',l:'⏳ C 返事・連絡待ち'},{v:'D',l:'🙇 D できないとお伝えした'}],q.res.st,false,'wide')}</div>
+  ${q.res.st==='C'?`<div class="field"><label>誰の返事待ち？</label>${opts('res.wait',['ケアマネの返事','ご家族の返事','ご本人の気持ち','主治医の意見','施設長の判断'],q.res.wait)}</div>`:''}
+  <div class="field"><label>返事・連絡する人</label>${opts('res.reply',ROLES,q.res.reply)}</div>
+  <div class="field"><label>やること（相談の内容から自動で作成・終わったらタップ）</label><div class="todo">${t.map(x=>`<button data-td="${esc(x)}" class="${q.res.done.includes(x)?'on':''}"><span class="bx">${q.res.done.includes(x)?'✓':''}</span><span class="tx">${esc(x)}</span></button>`).join('')}</div></div>
+  <div class="field"><label>備考（自由記入・なくてもOK）</label><textarea class="free" id="memo" placeholder="例：次の受診は12/20、娘さんの携帯に連絡 など">${esc(q.memo)}</textarea></div>`; }
+function flagsR(q){ const f=[]; const D=days(); const d=q.d;
+  for(const k of q.want.dates){ const x=D.days.find(y=>dKey(D,y)===k); if(x&&x.n!=null&&CAP-x.n<=0) f.push(['red',`📅 ${x.d}日は満員。別の日を提案`]); }
+  const st=wdStats(); for(const w of q.want.wd){ if(st[w]&&st[w].mn<=0) f.push(['amber',`📅 ${w}曜は満員の日があります。日にちを確認`]); }
+  if(q.what.includes('苦情・要望')) f.push(['red','🙇 苦情・要望：施設長に必ず報告'+(d.tone==='強いお怒り'?'（すぐに）':'')]);
+  if(q.what.includes('利用をやめたい')) f.push(['amber','⏹ 利用終了：理由を丁寧に伺い、施設長とケアマネに連絡']);
+  if(d.body.some(x=>['熱がある','転んだ','入院した','ふらつき'].includes(x))||q.what.includes('転倒・けが')) f.push(['red','🩺 看護スタッフと施設長に共有']);
+  if(q.d.med.length) f.push(['amber','💊 薬・処置は看護スタッフに確認してから返事']);
+  if(q.what.includes('家族の介護の悩み')&&d.fam.includes('施設入所を考えている')) f.push(['amber','🏠 入所の検討：ケアマネと情報共有']);
+  return f; }
+function todosR(q){ const t=[]; const add=x=>{ if(!t.includes(x)) t.push(x); }; const st=q.res.st; const d=q.d;
+  if(st==='B'||q.act==='施設長に相談する') add('施設長に確認する');
+  if(has(q,R_USE)){ add('空き状況・人員を確認する'); add('担当ケアマネに連絡する（提供票の変更）'); add('予定表（ナーシングネット）を直す'); add('送迎表を直す'); add('職員に申し送りする'); }
+  if(has(q,R_REST)){ add('担当ケアマネに連絡する'); add('予定表・送迎表から外す'); }
+  if(q.what.includes('一時お休みしたい')) add('再開の日を確認する');
+  if(q.what.includes('利用をやめたい')){ add('施設長に報告する'); add('契約終了の書類を準備する'); }
+  if(has(q,R_TR)){ add('送迎表を直す'); add('運転する職員に伝える'); }
+  if(['入浴について','食事について','機能訓練について','持ち物・着替え'].some(x=>q.what.includes(x))) add('現場の職員に申し送りする');
+  if(q.what.includes('食事について')) add('食事の形態・量を厨房に伝える');
+  if(q.what.includes('服薬・処置のお願い')) add('看護スタッフに伝える（薬・処置）');
+  if(has(q,R_BODY)){ add('看護スタッフに共有する'); add('施設長に報告する'); }
+  if(q.what.includes('介護度が変わる（更新・区変）')){ add('新しい保険証の写しをもらう'); add('担当ケアマネに連絡する'); }
+  if(q.what.includes('苦情・要望')){ add('施設長に報告する'); add('対応した内容を記録に残す'); }
+  if(q.what.includes('料金・請求')) add('請求の内容を確認する（事務・社長）');
+  if(q.what.includes('ほかのサービス（ショート・訪問など）')||q.what.includes('家族の介護の悩み')) add('担当ケアマネに情報を伝える');
+  if(q.what.includes('書類・会議（ケアプラン・担当者会議）')) add('書類・会議の日程を確認する');
+  if(st==='C') add('返事を待つ：'+(q.res.wait||'誰の返事か選択'));
+  if(q.act==='確認して折り返す'&&st!=='A') add('折り返しの連絡をする');
+  add('相談内容を記録する');
+  return t; }
+function summaryRowsR(q){ const w=q.who; const d=q.d; const D=days();
+  const who=w.type==='ケアマネ'?[w.office,w.cm&&w.cm+' 様'].filter(Boolean).join(' '):w.type==='ご家族'?'ご家族'+(w.rel?`（${w.rel}）`:''):['医療機関','職員'].includes(w.type)?[w.type,w.org].filter(Boolean).join('：'):w.type;
+  const dates=q.want.dates.map(k=>{const x=D.days.find(y=>dKey(D,y)===k); return x?`${D.m}/${x.d}(${x.w})`:'';}).filter(Boolean).join('・');
+  const u=uInfo(q.u);
+  return [['利用者',q.u?q.u+' 様'+(u&&u.lv?`（${u.lv}）`:''):''],['相手',who],['相談内容',q.what.join('・')],
+   ['利用の希望',has(q,R_USE)?[q.want.freq,q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,d.when,d.span,dates].filter(Boolean).join('　'):''],
+   ['お休み・終了',has(q,R_REST)?[d.rest.why,d.rest.len,d.rest.back&&('再開：'+d.rest.back)].filter(Boolean).join('　'):''],
+   ['送迎',has(q,R_TR)?[d.tr.time,d.tr.place,d.tr.span].filter(Boolean).join('　'):''],
+   ['サービス',[...d.bath,...d.meal,...d.train,...d.med].join('・')],
+   ['体調など',[...d.body,d.lv].filter(Boolean).join('・')],
+   ['そのほか',[...d.fam,...d.comp,d.tone,d.fee,...d.svc,...d.doc].filter(Boolean).join('・')],
+   ['対応',q.act],['結果',{A:'A 対応済み',B:'B 施設長に確認して返事',C:'C 返事・連絡待ち',D:'D できないとお伝えした'}[q.res.st]||''],
+   ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
+function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+
 /* ---------- render ---------- */
 function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.t===tab);
    if(b.dataset.t==='list'){ const n=S.q.filter(q=>q.res.st!=='D'&&todos(q).some(x=>!q.res.done.includes(x))).length; b.innerHTML='📋 受付一覧'+(n?`<span class="badge">${n}</span>`:''); } });
@@ -393,13 +541,14 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.clas
   if(tab==='list') return renderList(m);
   if(tab==='aki') return renderAki(m);
   if(tab==='area') return renderArea(m); }
-function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="font-size:48px">📞</div><h2 style="color:var(--ink)">電話が来たら「＋ 新しい問い合わせ」</h2><p>上から順にタップしていくだけで、受付メモが自動でできあがります。<br>キーボードで打つところはありません（お名前と備考はなくてもOK）。</p><button class="btn primary" style="font-size:20px;min-height:64px;padding:0 30px" onclick="startNew()">＋ 新しい問い合わせ</button></div>`; return; }
-  const q=cur; const S0=STEPS[step];
-  const rail=STEPS.map((s,i)=>`<button class="rstep ${i===step?'on':''} ${done(q,i)?'done':''}" style="--sc:${s.c}" data-step="${i}"><span class="n">${done(q,i)?'✓':i+1}</span><span><b>${s.t}</b><small>${s.s}</small></span></button>`).join('');
-  const body=[stepWho,stepWhat,stepPerson,stepDate,stepAfter][step](q);
+function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="font-size:48px">📞</div><h2 style="color:var(--ink)">電話や相談が来たら、どちらかを押してください</h2><p>上から順にタップしていくだけで、受付メモが自動でできあがります。</p>
+  <div class="startgrid"><button class="startbtn" onclick="startNew()"><span>🌱</span><b>新規の問い合わせ</b><small>体験・見学・空き状況など<br>まだ利用していない方</small></button><button class="startbtn r" onclick="startR()"><span>👵</span><b>利用者の相談</b><small>利用日の追加・お休み・送迎・体調など<br>いま利用している方</small></button></div></div>`; return; }
+  const q=cur; const ST=q.kind==='r'?STEPS_R:STEPS; const LAST=ST.length-1; if(step>LAST) step=LAST; const S0=ST[step];
+  const rail=ST.map((s,i)=>`<button class="rstep ${i===step?'on':''} ${done(q,i)?'done':''}" style="--sc:${s.c}" data-step="${i}"><span class="n">${done(q,i)?'✓':i+1}</span><span><b>${s.t}</b><small>${s.s}</small></span></button>`).join('');
+  const body=(q.kind==='r'?[rWho,rWhat,rDet,rAfter]:[stepWho,stepWhat,stepPerson,stepDate,stepAfter])[step](q);
   m.innerHTML=`<div class="wiz"><div class="rail">${rail}</div>
-   <div class="stage" style="--sc:${S0.c}"><h3><span class="stp">STEP ${step+1}</span>${S0.t}</h3><div class="goal">${S0.s}</div>${body}
-    <div class="navbtns">${step>0?'<button class="btn ghost" id="prev">← 戻る</button>':''}${step<4?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
+   <div class="stage" style="--sc:${S0.c}"><div class="kindtag ${q.kind==='r'?'r':''}">${q.kind==='r'?'👵 利用者の相談':'🌱 新規の問い合わせ'}</div><h3><span class="stp">STEP ${step+1}</span>${S0.t}</h3><div class="goal">${S0.s}</div>${body}
+    <div class="navbtns">${step>0?'<button class="btn ghost" id="prev">← 戻る</button>':''}${step<LAST?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
    <div class="memo">${memoPanel(q)}</div></div>`;
   bindOpts(m,q);
   m.querySelectorAll('.rstep').forEach(b=>b.onclick=()=>{ step=+b.dataset.step; render(); scrollTo(0,0); });
@@ -414,26 +563,36 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
   const ad=window._adv; window._adv=null;
   if(ad&&ad.v){ const o=OFFICES.find(x=>x.name===q.who.office);
     const go=()=>setTimeout(()=>{ step++; render(); scrollTo({top:0,behavior:'smooth'}); },350);
-    if(step===0){ if(ad.n==='who.type'&&ad.v==='ご本人') go();
+    if(q.kind==='r'){ if(step===0){ if(ad.n==='u'){ const f=$('#rwhoType'); f&&f.scrollIntoView({behavior:'smooth',block:'start'}); }
+        else if(ad.n==='who.type'&&['ご本人','その他'].includes(ad.v)) go();
+        else if(ad.n==='who.office'){ if(o&&o.cms.length){ const f=m.querySelector('[data-n="who.cm"]'); f&&f.closest('.field').scrollIntoView({behavior:'smooth',block:'center'}); } else go(); }
+        else if(['who.cm','who.rel','who.org'].includes(ad.n)) go(); }
+      else if(step===2){ const g=m.querySelector(`[data-n="${ad.n}"]`); const nx=g&&g.closest('.field')?.nextElementSibling; if(nx) nx.scrollIntoView({behavior:'smooth',block:'center'}); } }
+    else if(step===0){ if(ad.n==='who.type'&&ad.v==='ご本人') go();
       else if(ad.n==='who.office'){ if(o&&o.cms.length){ const f=m.querySelector('[data-n="who.cm"]'); f&&f.closest('.field').scrollIntoView({behavior:'smooth',block:'center'}); } else go(); }
       else if(['who.cm','who.rel','who.org'].includes(ad.n)) go(); }
     else if(step===2||step===4){ const g=m.querySelector(`[data-n="${ad.n}"]`); const nx=g&&g.closest('.field')?.nextElementSibling; if(nx&&nx.classList.contains('field')) nx.scrollIntoView({behavior:'smooth',block:'center'}); } }
+  const un=$('#uname'); if(un) un.onchange=()=>{ const v=un.value.trim(); if(v) q.u=v; autosave(); render(); };
+  m.querySelectorAll('.xlr').forEach(i=>i.onchange=e=>loadXl(e.target.files[0]));
   const pn=$('#pname'); if(pn) pn.onchange=()=>{ q.p.name=pn.value.trim(); autosave(); render(); };
   const mm=$('#memo'); if(mm) mm.onchange=()=>{ q.memo=mm.value.trim(); autosave(); render(); };
   $('#copyBtn').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); };
   $('#prtBtn').onclick=()=>printQ(q); }
-function done(q,i){ return [q.who.type,q.what.length,q.p.area&&q.p.lv,q.want.dates.length||q.want.wd.length,q.res.st][i]?true:false; }
+function done(q,i){ if(q.kind==='r') return !![q.u&&q.who.type,q.what.length,q.what.length&&q.d,q.res.st][i]; return [q.who.type,q.what.length,q.p.area&&q.p.lv,q.want.dates.length||q.want.wd.length,q.res.st][i]?true:false; }
 function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
-function renderList(m){ const qs=S.q;
-  if(!qs.length){ m.innerHTML='<div class="empty">まだ受付はありません。</div>'; return; }
-  m.innerHTML=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span></div><div class="qlist">`+qs.map(q=>{ const left=todos(q).filter(x=>!q.res.done.includes(x));
-    const nm=q.p.name?q.p.name+' 様':'（お名前未確認）'; const fr=summaryRows(q)[0][1]||'相手未選択';
-    return `<div class="qrow"><button class="qcard" data-id="${q.id}"><div><div class="t">${esc(nm)} <span style="font-size:14px;color:var(--sub);font-weight:600">${esc([q.p.lv,q.p.area].filter(Boolean).join('・'))}</span></div>
+function renderList(m){ const lf=S._lf||'all'; const qs=S.q.filter(q=>lf==='all'||(lf==='r')===(q.kind==='r'));
+  const fbar=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span><div class="sp"></div><div class="ctabs" style="position:static;margin:0;flex:0 1 420px">${[['all','すべて'],['n','🌱 新規'],['r','👵 利用者の相談']].map(([k,l])=>`<button class="ctab ${lf===k?'on':''}" data-lf="${k}" style="font-size:16px;min-height:44px">${l}</button>`).join('')}</div></div>`;
+  if(!qs.length){ m.innerHTML=fbar+'<div class="empty">まだ受付はありません。</div>'; m.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ S._lf=b.dataset.lf; render(); }); return; }
+  m.innerHTML=fbar+`<div class="qlist">`+qs.map(q=>{ const left=todos(q).filter(x=>!q.res.done.includes(x));
+    const R=q.kind==='r'; const nm=R?(q.u?q.u+' 様':'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）'); const fr=(R?summaryRows(q)[1][1]:summaryRows(q)[0][1])||'相手未選択';
+    const sub=R?(uInfo(q.u)||{}).lv||'':[q.p.lv,q.p.area].filter(Boolean).join('・');
+    return `<div class="qrow"><button class="qcard ${R?'r':''}" data-id="${q.id}"><div><div class="t"><span class="ktag ${R?'r':''}">${R?'利用者の相談':'新規'}</span> ${esc(nm)} <span style="font-size:14px;color:var(--sub);font-weight:600">${esc(sub)}</span></div>
      <div class="s">${fmtD(q.at)}　${esc(fr)}　受付：${esc(q.by||'-')}</div>
      <div class="chips">${q.what.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${left.map(x=>`<span class="chip red">□ ${esc(x)}</span>`).join('')}</div></div>
-     <span class="stag ${q.res.st||'N'}">${{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'}[q.res.st]||'途中'}</span></button><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
-  m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?4:0; tab='new'; render(); scrollTo(0,0); });
-  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.p.name?q.p.name+' 様':'（お名前未確認）';
+     <span class="stag ${q.res.st||'N'}">${(R?{A:'A 対応済み',B:'B 施設長確認',C:'C 返事待ち',D:'D お断り'}:{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'})[q.res.st]||'途中'}</span></button><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
+  m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?(cur.kind==='r'?3:4):0; window._oc=null; tab='new'; render(); scrollTo(0,0); });
+  m.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ S._lf=b.dataset.lf; render(); });
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.kind==='r'?(q.u||'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
     $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
 function renderAki(m){ const D=days(); const st=wdStats();
@@ -454,7 +613,14 @@ function loadXl(f){ if(!f) return; const go=()=>{ const r=new FileReader(); r.on
    const head=A[0].join(' '); const mm=head.match(/(\d+)\s*年\s*(\d+)\s*月分/); const y=2018+(+mm[1]), mo=+mm[2];
    const out=[]; for(let c=3;c<A[6].length;c++){ const d=parseInt(A[6][c]); if(!d) break; const v=String(A[8][c]).trim(); out.push({d,w:A[7][c],n:v===''?null:+v,sp:false}); }
    const dsrc=(A[4]||[]).find(x=>/\d+年\d+月\d+日/.test(x))||'';
-   S.days={y,m:mo,days:out,src:(dsrc?dsrc+' 時点の':'')+'予定表から'}; save(); toast(`${mo}月の予定表を読み込みました`); render();
+   S.days={y,m:mo,days:out,src:(dsrc?dsrc+' 時点の':'')+'予定表から'};
+   const hi=A.findIndex(r=>r.includes('氏名')&&r.includes('項目')); let np=0;
+   if(hi>=0){ const H=A[hi], nc=H.indexOf('氏名'), lc=H.indexOf('介護度'), ic=H.indexOf('項目'); const dc={}; H.forEach((c,i)=>{ const n=+c; if(String(c).trim()!==''&&n>=1&&n<=31&&i>ic) dc[n]=i; });
+     const wOf=dd=>(out.find(x=>x.d===dd)||{}).w; const us=[];
+     A.slice(hi+1).forEach(r=>{ if(String(r[ic]).trim()==='利用'&&String(r[nc]).trim()){ const ds=Object.keys(dc).map(Number).filter(dd=>{ const v=String(r[dc[dd]]).trim(); return v&&v!=='-'; });
+       const n=String(r[nc]).replace(/\s+/g,' ').trim(); if(!us.some(u=>u.n===n)) us.push({n,lv:String(r[lc]||'').trim(),wd:[...new Set(ds.map(wOf).filter(Boolean))]}); } });
+     if(us.length){ S.users=us; np=us.length; } }
+   save(); toast(`${mo}月の予定表を読み込みました`+(np?`（利用者${np}名）`:'')); render();
   }catch(e){ alert('読み込めませんでした。「利用月間予定表（合計）」のExcelか確認してください。'); } }; r.readAsArrayBuffer(f); };
   if(window.XLSX) go(); else { const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=go; s.onerror=()=>alert('読み込み用の部品を取得できませんでした（ネット接続を確認）'); document.head.appendChild(s); } }
 
@@ -477,7 +643,7 @@ function settings(){ const names=S.staff||STAFF;
   $('#csv').onclick=()=>{ const head=['受付日時',...summaryRows(newQ()).map(r=>r[0]),'注意']; const rows=S.q.map(q=>[fmtD(q.at),...summaryRows(q).map(r=>r[1]),flags(q).map(f=>f[1]).join(' / ')]);
     const csv='﻿'+[head,...rows].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='問い合わせ受付.csv'; a.click(); }; }
-function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>新規問い合わせ 受付メモ</h1><div class="sub">${FACILITY}　受付 ${fmtD(q.at)}</div><table>${summaryRows(q).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)||'　'}</td></tr>`).join('')}</table>
+function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>${q.kind==='r'?'利用者の相談 受付メモ':'新規問い合わせ 受付メモ'}</h1><div class="sub">${FACILITY}　受付 ${fmtD(q.at)}</div><table>${summaryRows(q).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)||'　'}</td></tr>`).join('')}</table>
   <div class="fl"><b>注意・やること</b>${[...flags(q).map(f=>f[1]),...todos(q).map(t=>(q.res.done.includes(t)?'☑ ':'☐ ')+t)].map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`;
   let framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
   if(!framed){ window.print(); return; }
@@ -485,7 +651,7 @@ function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>新規問い合�
   $('#pcopy').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); }; }
 
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; render(); });
-$('#newBtn').onclick=startNew; $('#byBtn').onclick=()=>pickBy(); $('#gearBtn').onclick=settings;
+$('#newBtn').onclick=startNew; $('#rBtn').onclick=startR; $('#byBtn').onclick=()=>pickBy(); $('#gearBtn').onclick=settings;
 render();
 </script>
 </body>
