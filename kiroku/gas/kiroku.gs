@@ -347,33 +347,76 @@ function kirokuSync_(ops, who){
 }
 
 /* ===== 事故・ヒヤリハットをドライブの「事故、苦情処理・虐待防止委員会」にためる =====
-   スクリプトのプロパティ KIROKU_ACC_FOLDER（事故報告-振興局 フォルダのID）・KIROKU_HIYARI_FOLDER（ヒヤリハット フォルダのID）
-   ・各フォルダの一覧シート「事故記録一覧（介護記録アプリ）」「ヒヤリハット記録一覧（介護記録アプリ）」に1件1行（直すと上書き、消すと「削除」）
-   ・1件ごとの報告書（スプレッドシート）。事故は 利用者名のフォルダ、ヒヤリハットはヒヤリハット フォルダの直下 */
+   スクリプトのプロパティ
+   ・KIROKU_ACC_FOLDER  … 事故報告-振興局 フォルダのID。事故は 利用者名のフォルダ に報告書（スプレッドシート）＋一覧シート「事故記録一覧（介護記録アプリ）」
+   ・KIROKU_HIYARI_SHEET … 「ヒヤリハット報告フォーム（回答）」スプレッドシートのID。ヒヤリハットはフォームの回答と同じ列で1件1行
+     （アプリで直すとその行を上書き、消すと行を消す。タイムスタンプで行を見分ける） */
 var KIROKU_ACC_HEAD = ['記録ID','発生日','時刻','利用者','区分','何が起きたか','場所','状況','けがの程度','その場の処置・対応','連絡した先','連絡の時刻・相手','再発防止（原因と対策）','記録者','報告書','更新日時','状態'];
 function kirokuAccSave_(ops, who, at){
   var props = PropertiesService.getScriptProperties();
-  var fAcc = props.getProperty('KIROKU_ACC_FOLDER'), fHiy = props.getProperty('KIROKU_HIYARI_FOLDER');
-  if (!fAcc && !fHiy) return;
+  var fAcc = props.getProperty('KIROKU_ACC_FOLDER'), sHiy = props.getProperty('KIROKU_HIYARI_SHEET');
+  if (!fAcc && !sHiy) return;
   var list = ops.filter(function(o){ return o.t === 'e' && (o.v ? o.v.kind === 'acc' : true); });
   if (!list.length) return;
   var docs = JSON.parse(props.getProperty('KIROKU_ACC_DOCS') || '{}'), names = null, changed = false;
   var nameOf = function(uid){ if (!names) { names = {}; kirokuConfig_().users.forEach(function(u){ names[u.id] = String(u.n || ''); }); } return (names[uid] || '').replace(/^（障）/, ''); };
+  var drop = function(id, prev){                 // 前に入れた先から外す
+    if (prev.f === 'form') kirokuHiyariRow_(sHiy, null, '', '', prev.ts);
+    else { kirokuAccRow_(prev.f, prev.type, id, null, '', '', at); try { DriveApp.getFileById(prev.doc).setTrashed(true); } catch (e) {} }
+  };
   list.forEach(function(o){
     var id = String(o.k), prev = docs[id];
-    if (!o.v) {                                  // 削除：前に事故・ヒヤリとして保存したものだけ「削除」にする
+    if (prev && prev.f !== 'form' && prev.type === 'ヒヤリハット') prev = null;   // 前の版（ヒヤリハット フォルダ）に入れたものは見ない
+    if (!o.v) {                                  // 削除
       if (!prev) return;
-      kirokuAccRow_(prev.f, prev.type, id, null, '', '', at); delete docs[id]; changed = true; return;
+      if (prev.f === 'form') kirokuHiyariRow_(sHiy, null, '', '', prev.ts); else kirokuAccRow_(prev.f, prev.type, id, null, '', '', at);
+      delete docs[id]; changed = true; return;
     }
-    var x = o.v.data || {}, type = x.type === 'ヒヤリハット' ? 'ヒヤリハット' : '事故', fid = type === '事故' ? fAcc : fHiy;
-    if (!fid) return;
-    if (prev && prev.f !== fid) { kirokuAccRow_(prev.f, prev.type, id, null, '', '', at); try { DriveApp.getFileById(prev.doc).setTrashed(true); } catch (e) {} prev = null; }
-    var nm = nameOf(o.v.uid) || '（利用者不明）', by = o.v.by || who || '';
-    var docId = kirokuAccDoc_(fid, type, nm, o.v, x, by, prev && prev.doc);
-    kirokuAccRow_(fid, type, id, o.v, nm, by, at, docId);
-    docs[id] = {f: fid, type: type, doc: docId}; changed = true;
+    var x = o.v.data || {}, type = x.type === 'ヒヤリハット' ? 'ヒヤリハット' : '事故';
+    var nm = nameOf(o.v.uid) || '', by = o.v.by || who || '';
+    if (type === 'ヒヤリハット') {
+      if (!sHiy) return;
+      if (prev && prev.f !== 'form') { drop(id, prev); prev = null; }
+      docs[id] = {f: 'form', type: type, ts: kirokuHiyariRow_(sHiy, o.v, nm, by, prev && prev.ts)}; changed = true;
+      return;
+    }
+    if (!fAcc) return;
+    if (prev && prev.f !== fAcc) { drop(id, prev); prev = null; }
+    var docId = kirokuAccDoc_(fAcc, type, nm || '（利用者不明）', o.v, x, by, prev && prev.doc);
+    kirokuAccRow_(fAcc, type, id, o.v, nm || '（利用者不明）', by, at, docId);
+    docs[id] = {f: fAcc, type: type, doc: docId}; changed = true;
   });
   if (changed) props.setProperty('KIROKU_ACC_DOCS', JSON.stringify(docs));
+}
+/* ヒヤリハット報告フォームの回答シートに1行（列：タイムスタンプ・報告日・報告者名・報告者の所属・発生日時・利用者名・発生場所・発生状況・発生後どうしましたか？・連絡の有無・今後の対応） */
+var KIROKU_HIYARI_PLACE = {'ホール':'食堂兼機能訓練室', '脱衣所':'脱衣場兼洗濯室', '送迎車':'送迎車内'};
+var KIROKU_HIYARI_TELL = {'ご家族':'利用者の家族等（関係者）へ連絡した。', 'ケアマネジャー':'ケアマネージャーへ連絡した。', '主治医':'病院へ連絡した。',
+  '管理者':'施設へ連絡した。', '市町村（事故報告）':'市役所等（長寿福祉課、県南局等）へ連絡した。'};
+function kirokuHiyariRow_(sid, v, nm, by, ts){
+  var ss = SpreadsheetApp.openById(sid), sh = ss.getSheetByName('フォームの回答 1') || ss.getSheets()[0];
+  var last = sh.getLastRow(), row = 0;
+  if (ts && last > 1) {
+    var a = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < a.length; i++) if (a[i][0] instanceof Date && a[i][0].getTime() === ts) { row = i + 2; break; }
+  }
+  if (!v) { if (row) sh.deleteRow(row); return 0; }
+  var x = v.data || {}, d = String(v.d || ''), tm = String(v.time || '').match(/(\d{1,2}):(\d{2})/);
+  var ymd = d.split('-').map(Number), when = new Date(ymd[0], ymd[1] - 1, ymd[2], tm ? +tm[1] : 0, tm ? +tm[2] : 0);
+  var norm = function(s){ return String(s || '').replace(/[\s　]/g, ''); }, team = '';
+  if (last > 1) {                                // 所属：同じ人が前にフォームで答えた所属
+    var cd = sh.getRange(2, 3, last - 1, 2).getValues();
+    for (var j = cd.length - 1; j >= 0; j--) if (norm(cd[j][0]) && norm(cd[j][0]) === norm(by)) { team = cd[j][1]; break; }
+  }
+  var tell = String(x.tell || '').split('・').filter(String).map(function(t){ return KIROKU_HIYARI_TELL[t] || t; });
+  if (!tell.length) tell = ['連絡はしていない。'];
+  var tellTxt = tell.join(', ') + (x.tellAt ? '（' + x.tellAt + '）' : '');
+  var what = (x.cat ? '【' + x.cat + '】' : '') + (x.what || '');
+  var after = (x.act || '') + (x.hurt ? (x.act ? '\n' : '') + 'けがの程度：' + x.hurt : '');
+  var stamp = row ? sh.getRange(row, 1).getValue() : new Date();
+  var vals = [[stamp, new Date(ymd[0], ymd[1] - 1, ymd[2]), by, team, when, nm, KIROKU_HIYARI_PLACE[x.place] || x.place || '', what, after, tellTxt, x.prevent || '']];
+  if (!row) row = last + 1;
+  sh.getRange(row, 1, 1, vals[0].length).setValues(vals);
+  return stamp.getTime();
 }
 function kirokuAccRow_(fid, type, id, v, nm, by, at, docId){
   var folder = DriveApp.getFolderById(fid), title = type === '事故' ? '事故記録一覧（介護記録アプリ）' : 'ヒヤリハット記録一覧（介護記録アプリ）';
