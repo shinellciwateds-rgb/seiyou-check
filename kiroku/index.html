@@ -488,7 +488,7 @@ const TPL = [
   '体調の訴えなく、終日元気に過ごされる。','終日体調変化なく過ごされる。']},
  {c:'送迎', k:['pick'], t:[
   'お迎え時、玄関でお待ちになっていた。','お迎え時、ご家族より「昨夜はよく眠れた」との事。','お迎え時、ご家族より体調に変わりないとの事。','お迎え時、準備ができておらず、声掛けして支度を手伝う。',
-  '車いすで乗降される。','玄関から車まで手引き歩行で介助する。','段差で見守りを行う。','乗車時ふらつきあり、介助にて乗車される。','車内では穏やかに過ごされる。','車内で他利用者と会話を楽しまれる。','車内でうとうとされていた。',
+  '車いすで乗降される。','玄関から車まで手引き歩行で介助する。','段差で見守りを行う。','乗車時ふらつきあり、介助にて乗車される。','車内では〇〇の話をされ、穏やかに過ごされる。','車内で他利用者と会話を楽しまれる。','車内でうとうとされていた。',
   'お送り時、ご家族へ本日の様子を申し送る。','お送り時、ご家族不在のため、玄関内まで誘導し施錠を確認する。','お送り時、居室まで誘導する。','連絡帳をご家族へお渡しする。','お薬・持ち物をご家族へお渡しする。','ご家族送迎にて来所される。','ご家族送迎にて帰宅される。','体調不良のため予定より早く送る。']},
  {c:'バイタル', k:['vital'], t:[
   'バイタル安定。','バイタル異常なし。','血圧高めのため、安静後に再検する。','再検にて血圧下降を確認。','再検でも血圧高値のため、看護師へ報告。','血圧低めのため様子観察とする。',
@@ -687,7 +687,7 @@ function addRecTpl(texts){ S.recTpl=S.recTpl||[]; let n=0;
   texts.forEach(t=>parts(t).map(x=>x.trim()).filter(x=>x&&x.length<=30&&!/^\d+$/.test(x)).forEach(x=>{ if(!S.recTpl.includes(x)&&!REC_ITEMS.includes(x)){ S.recTpl.push(x); n++; } }));
   return n; }
 const PHRASES = {
-  note:['〇〇の話をされ、笑顔が見られる','〇〇をして穏やかに過ごされる','『〇〇』と話される','他利用者と会話を楽しまれる','職員と談笑される','レクに参加される','新聞・テレビを見て過ごされる','趣味活動に取り組まれる','落ち着かない様子あり','帰宅願望あり、傾聴する','眠そうにされている','疲れた様子あり','表情が乏しい','食欲がない様子','ご家族へ連絡済み','ケアマネへ報告済み','看護師へ報告済み'],
+  note:['〇〇さんと〇〇の話をされ、笑顔が多く見られる','〇〇に集中して取り組まれ、『〇〇』と話される','『〇〇』と話され、〇〇について職員と談笑される','他利用者と〇〇の話で盛り上がり、笑い声が聞かれる','レク（〇〇）に参加され、〇〇の場面で笑顔が見られる','新聞の〇〇の記事を読まれ、職員に感想を話される','落ち着かない様子あり、〇〇と声掛けすると落ち着かれる','帰宅願望あり、『〇〇』と話されるため傾聴し対応する','〇〇時頃より眠そうにされ、ソファで休息を促す','〇〇の後、疲れた様子あり、休息を促し様子観察','表情が乏しく口数が少ない。〇〇と声掛けし様子観察とする','昼食時、食欲がない様子で〇〇割摂取。看護師へ報告','〇〇についてご家族へ連絡済み','〇〇についてケアマネへ報告済み','〇〇について看護師へ報告済み'],
   vital:['再検あり','再検にて正常値','ご本人より体調良好との事','頭痛の訴えあり','倦怠感の訴えあり','咳・鼻水あり','顔色不良','安静にて様子観察','看護師へ報告済み','ご家族へ連絡済み'],
   meal:['ムセなし','ムセあり','声掛けで摂取','自力摂取','一部介助','全介助','刻み食','とろみ使用','食べこぼしあり','義歯装着して摂取','おかわりされる','嫌いな物を残される','食欲旺盛','食欲低下'],
   snack:['ムセなし','ムセあり','声掛けで摂取','一部介助','おいしいと話される','手作りおやつ','完食される','残される'],
@@ -696,12 +696,12 @@ const PHRASES = {
   bath:['皮膚状態異常なし','発赤あり','乾燥あり','かゆみの訴えあり','保湿剤塗布','軟膏塗布','爪切り実施','気持ちよさそう','バイタル不良のため中止','本人拒否のため中止','ふらつきあり、見守り強化'],
   nap:['よく眠られる','横になるが眠らず','うたた寝される','休息後すっきりされる','休息を希望されず'],
   med:['声掛けで服用','手渡しで自己服用','口に入れて介助','服用確認済み','口腔内残薬なし','とろみに混ぜて服用','頓服服用（看護師判断）','看護師へ報告済み','ご家族へ連絡済み'],
-  care:['異常なし','発赤あり','腫れあり','滲出液少量','経過観察','前回より改善','前回と変わりなし','看護師にて実施','ご家族へ連絡帳で報告'],
+  care:['患部に異常なし','発赤あり','腫れあり','滲出液少量','経過観察','前回より改善','前回と変わりなし','看護師にて実施','ご家族へ連絡帳で報告'],
   oral:['自分で磨かれる','仕上げ磨きをする','声掛けで磨かれる','うがいできる','義歯を洗浄してお返しする','食べ残しなし','歯ぐきから少し出血','口腔内異常なし','看護師へ報告済み'],
   groom:['きれいに整う','嫌がらずに受けられる','声掛けで実施','すっきりされる','ご家族へ報告'],
-  pick:['ご家族へ申し送り済み','体調変化なし','車いすで乗降','手引き歩行で介助','玄関まで付き添い','ご家族不在・施錠確認','連絡帳をお渡し','持ち物をお渡し','車内で穏やかに過ごされる'],
+  pick:['ご家族へ申し送り済み','体調変化なし','車いすで乗降','手引き歩行で介助','玄関まで付き添い','ご家族不在・施錠確認','連絡帳をお渡し','持ち物をお渡し','車内で〇〇の話をされる'],
   train:['意欲的に取り組まれる','声掛けで実施','休憩しながら実施','疲労の訴えあり','痛みの訴えあり、無理のない範囲で','前回より安定している','ふらつきあり、見守りで実施'],
-  rec:['笑顔で参加される','積極的に参加される','声掛けで参加される','見学で参加される','他利用者と楽しまれる','途中で休憩される','歌を口ずさまれる','作品を仕上げられる']
+  rec:['〇〇の場面で笑顔が見られる','〇〇に積極的に参加される','声掛けで参加される','見学で参加される','他利用者と楽しまれる','途中で休憩される','歌を口ずさまれる','作品を仕上げられる']
 };
 const DEMO_USERS = ['青木 ハナ','石川 正男','上田 キヨ','遠藤 勝','大野 トミ子','加藤 実','木村 ヨシ','工藤 清','佐々木 ミツ','鈴木 弘','高田 フミ','千葉 一郎','中村 サダ','西田 健二','橋本 タケ','藤原 茂','松本 ユキ','村上 進','山口 チヨ','渡辺 博'];
 const DEMO_LV = ['要介護1','要介護2','要支援2','要介護3','要介護1','要介護2','要介護4','要介護1','要介護2','要支援1','要介護1','要介護3','要介護2','要介護1','要介護5','要介護2','要介護1','要介護3','要介護2','要介護1'];
@@ -891,7 +891,7 @@ function demoState(){
   add(ids[0],'13:30','note',{text:'昼食後、他利用者と会話を楽しまれる。笑顔多く見られる。'},'相談員');
   add(ids[3],'13:00','nap',{from:'13:00',to:'13:40',memo:'よく眠られる'},'介護 B');
   st.cal[calKey('menu',d)]={[+d.slice(8)]:'ごはん・鶏の照り焼き・ほうれん草のおひたし・味噌汁'}; st.cal[calKey('rec',d)]={[+d.slice(8)]:'カラオケ'};
-  add(ids[1],'14:30','rec',{what:'カラオケ',join:'参加',memo:'笑顔で参加される'},'介護 B');
+  add(ids[1],'14:30','rec',{what:'カラオケ',join:'参加',memo:'サビで手拍子され、笑顔で参加される'},'介護 B');
   st.renraku={}; st.renraku[d+'|'+ids[0]]={msg:'本日の体温は36.0℃、血圧は115/85でした。\nお風呂は一般浴で入られました。\n昼食はほぼ全部召し上がりました。\n昼食後、他の利用者さんとのおしゃべりを楽しまれていました。\n次回のご利用もお待ちしております。',photos:[],family:'',done:true,by:'相談員'};
   return st;
 }
@@ -1001,9 +1001,12 @@ function vagueWhy(t,o){ o=o||{}; const s=String(t||'');
   if(/〇〇|○○/.test(s)) return 'blank';
   if(isVague(s)) return 'empty';
   if(isMoodOnly(s)) return 'mood';
+  if(o.min){ const x=normTxt(s); let m=x; MOOD_SORT.forEach(w=>{ m=m.split(w).join(''); }); if(x.length<o.min||m.length<5) return 'short'; }
   if(o.uid&&sameNoteCount(s,o.uid,o.except)>=2) return 'copy';
   return ''; }
+const NOTE_MIN=15, BOOK_MIN=30;
 const VAGUE_MSG={
+  short:['記録が短すぎて、何のための記録か分かりません','<b>何があって</b>・<b>どう対応したか</b>（または<b>どんな言葉・表情だったか</b>）まで書いてください。'],
   blank:['「〇〇」のところが書かれていません','〇〇 を、実際にあったことに書きかえてください。'],
   empty:['「特変なし」「変わりありません」だけでは、様子が伝わりません','何をしていたか・表情・会話など、見たことを1つ書いてください。'],
   mood:['「笑顔で過ごされる」「穏やかに過ごされる」だけでは、何があったか分かりません','<b>何をしていて</b>・<b>誰と</b>・<b>どんな言葉や表情だったか</b>を1つ足してください。'],
@@ -1016,7 +1019,7 @@ function vagueAlert(why){ why=why||'empty'; let el=document.getElementById('errA
 /* 入力欄のすぐ下に赤い説明を出す（書き直すと消える） */
 function vagueMark(ta,why){ if(!ta) return; const box=ta.closest('.field')||ta.parentNode; let n=box.querySelector('.vgmsg');
   if(!n){ n=document.createElement('div'); n.className='vgmsg'; ta.insertAdjacentElement('afterend',n); }
-  n.innerHTML='⚠ '+(VAGUE_MSG[why]||VAGUE_MSG.empty)[0]+'<br><span>ヒント：何をしていた？ だれと？ どんな言葉・表情？ どれか1つでOK</span>'; ta.classList.add('vgbad');
+  n.innerHTML='⚠ '+(VAGUE_MSG[why]||VAGUE_MSG.empty)[0]+'<br><span>'+(why==='short'?'ヒント：何があった？ → どう対応した？／どんな言葉・表情だった？':'ヒント：何をしていた？ だれと？ どんな言葉・表情？')+'</span>'; ta.classList.add('vgbad');
   const clr=()=>{ n.remove(); ta.classList.remove('vgbad'); ta.removeEventListener('input',clr); }; ta.addEventListener('input',clr);
   selBlank(ta); }
 function selBlank(ta){ if(!ta) return; const i=ta.value.search(/〇〇|○○/); if(i<0) return; try{ ta.focus(); ta.setSelectionRange(i,i+2); }catch(e){} }
@@ -1806,7 +1809,7 @@ function openSheet(uid,kind,entry,preTime){
     if(kind==='pick'){ if(data.how==='送迎車') delete data.no; else delete data.driver; }
     if(kind==='bath'&&data.how!=='中止') delete data.stop;
     if((kind==='care'||kind==='oral')&&!data.what&&!data.memo){toast('内容を選んでください');return;}
-    { const chk=[]; if(kind==='note') chk.push(['text',vagueWhy(data.text,{uid,except:entry&&entry.id})]); if(data.memo&&/〇〇|○○/.test(data.memo)) chk.push(['memo','blank']);
+    { const chk=[]; if(kind==='note') chk.push(['text',vagueWhy(data.text,{uid,except:entry&&entry.id,min:NOTE_MIN})]); if(data.memo) chk.push(['memo',vagueWhy(data.memo)]);
       const bad=chk.find(c=>c[1]); if(bad){ vagueAlert(bad[1]); vagueMark(sh.querySelector(`[data-f="${bad[0]}"]`),bad[1]); return; } }
     if(kind==='vital'&&!data.t&&!data.sys&&!data.p&&!data.o){toast('数値を入力してください');return;}
     if(kind==='vital'&&vcheck(true).length){ errAlert(vitalErrors(data)); return; }
@@ -2977,7 +2980,7 @@ function bindRenraku(uid){
     drawPh(); prev();
   };
   document.getElementById('rdone').onclick=()=>needStaff(()=>{const r=get();
-    if(!r.done&&!isAuto(r)){ const body=String(r.msg||'').split('\n').filter(l=>!/ご利用頂きありがとう|ご利用もお待ち/.test(l)).join(''); const b=document.getElementById('rdone'); const why=vagueWhy(body); if(why){ vagueAlert(why); vagueMark(document.getElementById('rmsg'),why); return; } }
+    if(!r.done&&!isAuto(r)){ const body=String(r.msg||'').split('\n').filter(l=>!/ご利用頂きありがとう|ご利用もお待ち/.test(l)).join(''); const b=document.getElementById('rdone'); const why=vagueWhy(body,{min:BOOK_MIN}); if(why){ vagueAlert(why); vagueMark(document.getElementById('rmsg'),why); return; } }
     if(isAuto(r)){ r.auto=true; r.msg=draftFor(uid); } r.done=!r.done; r.by=S.me; if(r.done) confirmAuto(uid); save(); render(); toast(r.done?'完成にしました':'作成中に戻しました');});
   drawPh(); prev();
 }
