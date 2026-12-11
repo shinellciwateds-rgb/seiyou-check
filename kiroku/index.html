@@ -2927,15 +2927,21 @@ function draftFor(uid){
   let meal='';
   if(x.meal){ const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), low=Math.max(+x.meal.main||0,+x.meal.side||0)<5;
     if(low||(!wm&&!ws)){ IMP.push(`昼食はあまり進まず、${wm?`ご飯は${wm.replace('残さず','')}`:''}${wm&&ws?'、':''}${ws?`おかずは${ws.replace('残さず','')}`:''}${wm||ws?'でした':'少しだけでした'}。`.replace('、でした','でした')); adv.add('eat'); watch=true; }
-    else { const w=wm&&ws&&wm!==ws?`ご飯を${wm.replace('残さず','')}、おかずを${ws.replace('残さず','')}`:(wm||ws)==='残さず全部'?'残さず':(wm||ws); meal=`昼食${bath?'も':'は'}${w}召し上がりました`; } }
-  // 午前のまとめ（いつも通りの内容は1文に）
-  const am=[okBody?pick('本日も体調はお変わりなく','本日もお元気で'):'', bath, meal].filter(Boolean);
-  if(am.length){ let t=am.join('、'); if(!meal) t+=bath?'ました':(okBody?'お過ごしになりました':''); DAY.push(t.replace(/され、昼食/,'され、昼食').replace(/、$/,'')+'。'); }
-  // 午後（参加したことを1文に）
-  const act=[]; if(x.train){ const tw=x.trainWhats||[x.trainWhat]; if(tw.some(w=>/個別|歩行|マシン|機能/.test(w))) act.push('機能訓練'); if(tw.some(w=>!/個別|歩行|マシン|機能/.test(w))) act.push('体操'); }
-  if(x.rec) act.push(x.rec.what?`「${x.rec.what}」`:'レクリエーション');
-  if(act.length||x.snack){ const see=x.rec&&x.rec.join==='見学';
-    DAY.push(`午後は${act.length?act.join('や')+(see?'を見学され':'に参加され'):''}${act.length&&x.snack?'、':''}${x.snack?'おやつも召し上がりました':'ました'}。`.replace('され、おやつ','され、おやつ').replace(/参加されました。$/,pick('参加されました。','楽しく参加されました。'))); }
+    else { const W=v=>v.replace('残さず',''), w=wm&&ws&&wm!==ws?`ご飯を${W(wm)}、おかずを${W(ws)}`:wm&&ws?`ご飯・おかずともに${W(wm)}`:wm?`ご飯を${W(wm)}`:`おかずを${W(ws)}`; meal=`昼食は${w}召し上がりました`; } }
+  // 体調と食事（いつも通りの内容は、事実だけを1文に。「楽しく」「お元気で」のような抽象的な言葉は使わない）
+  const am=[okBody?(meal?'体温・血圧ともに安定しており':'体温・血圧ともに安定していました'):'', bath, meal].filter(Boolean);
+  if(am.length){ let t=am.join('、'); if(bath&&!meal) t+='ました'; DAY.push(t+'。'); }
+  // 機能訓練・体操・レク（何に参加したか、どう取り組んだかを具体的に）
+  const trs=entriesOf(uid).filter(e=>e.kind==='train'), parts=[...new Set(trs.flatMap(e=>trainParts(e.data.what)))];
+  const hows=new Set(trs.flatMap(e=>trainParts(e.data.how2)));
+  const sub=parts.filter(v=>v!=='個別機能訓練'&&v!=='集団体操'), tr=[];
+  if(parts.includes('個別機能訓練')) tr.push('個別機能訓練'+(sub.length?`（${sub.join('・')}）`:'')); else if(sub.length) tr.push(sub.join('・'));
+  if(parts.includes('集団体操')) tr.push('集団体操');
+  const act=tr.length?[tr.join('と')]:[]; if(x.rec&&x.rec.join!=='不参加') act.push(x.rec.what?`レクリエーションの「${x.rec.what}」`:'レクリエーション');
+  if(act.length){ const see=x.rec&&x.rec.join==='見学'&&!parts.length;
+    const how=hows.has('拒否')?'ました。機能訓練は、本日はご本人の希望で見合わせました':hows.has('意欲的')?'、意欲的に取り組まれました':hows.has('休憩しながら')?'、休憩をはさみながら取り組まれました':hows.has('声掛けで実施')?'、職員の声掛けで取り組まれました':hows.has('一部実施')?'、無理のない範囲で一部を行いました':'ました';
+    DAY.push(`${act.join('、')}${see?'を見学されました':'に参加され'+how}。`); }
+  if(x.snack){ const a=+x.snack.amt; DAY.push(`おやつ${x.snack.what?`は${x.snack.what}を`:'は'}${a>=10?'全部':a>=8?'ほとんど':a>=5?'半分ほど':a>0?'少しだけ':''}召し上がりました。`); }
   // 職員が書いた様子（その方らしいことを1つだけ・1文）
   const nt=x.notes.map(n=>softJP(n)).filter(Boolean)[0]; if(nt) DAY.push(nt.split(/(?<=。)/)[0]);
   // 特変（大事なこと）は全部書く
