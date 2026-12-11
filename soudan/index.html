@@ -107,6 +107,26 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .adbtn.y.on{background:var(--ok);border-color:var(--ok);color:#fff} .adbtn.n.on{background:var(--red);border-color:var(--red);color:#fff}
 .adb{font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:3px;color:#fff}
 .adb.y{background:var(--ok)} .adb.n{background:var(--red)}
+.ktabs{display:flex;gap:4px;background:var(--gray-bg);border-radius:14px;padding:4px;position:sticky;top:118px;z-index:5;margin-bottom:8px}
+.kt{flex:1;border:0;background:transparent;border-radius:10px;min-height:52px;font-size:20px;font-weight:800;color:var(--sub)}
+.kt:first-child{flex:1.6;font-size:16px}
+.kt.on{background:var(--card);color:var(--accent);box-shadow:var(--shadow)}
+.kt:disabled{opacity:.3}
+.wtabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.wt{border:2px solid var(--line);background:var(--bg);border-radius:999px;min-height:44px;min-width:52px;padding:0 14px;font-weight:800;font-size:16px}
+.wt small{display:block;font-size:10px;color:var(--amber);line-height:1}
+.wt.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.wt.on small{color:#fff}
+.ugrid{display:block}
+.urow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+.urh{grid-column:1/-1;font-size:15px;font-weight:900;color:var(--accent);border-bottom:2px solid var(--accent-bg);padding:2px 2px 4px}
+.opt.ucard{text-align:left;padding:8px 12px;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:2px;background:var(--card)}
+.ucard .un{font-size:18px;font-weight:600;line-height:1.25}
+.ucard .un b{font-size:20px;font-weight:900}
+.ucard .us{font-size:12.5px;color:var(--sub);font-weight:700}
+.ucard.on .us{color:#fff}
+.utag{font-style:normal;font-size:11px;font-weight:800;background:var(--amber-bg);color:var(--amber);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.usel{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 14px;font-size:17px;margin-bottom:10px}
 .optsep{flex-basis:100%;font-size:14px;font-weight:700;color:var(--sub);margin-top:8px}
 .opt .st{position:absolute;top:-8px;right:-6px;font-size:11px;font-weight:800;border-radius:999px;padding:0 7px;color:#fff}
 .st.ok{background:var(--ok)} .st.ask{background:var(--amber)} .st.ng{background:var(--red)}
@@ -407,6 +427,25 @@ function stepAfter(q){ const t=todos(q);
 const FAQ={入浴:'個浴です。体験のときもお風呂に入れます。',利用時間:'午前のみ・午後のみの半日利用もできます。',送迎:'時間外や単独の送迎は、調整できるか確認してお返事します（迷う時は施設長に確認）。'};
 
 /* ---------- 既存の利用者の相談 ---------- */
+const SURN={"伊藤": "イトウ", "小原": "オバラ", "菊池": "キクチ", "斉藤": "サイトウ", "髙橋": "タカハシ", "武田": "タケダ", "内記": "ナイキ", "新田": "ニッタ", "林": "ハヤシ", "平林": "ヒラバヤシ", "古館": "フルダテ", "及川": "オイカワ", "大塚": "オオツカ", "今野": "コンノ", "榊原": "サカキバラ", "高橋": "タカハシ", "平野": "ヒラノ", "星": "ホシ", "松岡": "マツオカ", "和田": "ワダ", "小松": "コマツ", "佐藤": "サトウ", "菅原": "スガワラ", "堀内": "ホリウチ", "佐々木": "ササキ", "照井": "テルイ", "三田": "ミタ", "宮内": "ミヤウチ", "寺澤": "テラサワ", "後藤": "ゴトウ", "佛川": "ブツカワ", "荒巻": "アラマキ", "北川": "キタガワ", "千葉": "チバ", "阿部": "アベ", "鈴木": "スズキ", "藤原": "フジワラ", "八重樫": "ヤエガシ", "昆": "コン", "吉田": "ヨシダ", "渡辺": "ワタナベ", "中村": "ナカムラ", "小田島": "オダシマ", "小笠原": "オガサワラ", "藤井": "フジイ", "斎藤": "サイトウ", "齋藤": "サイトウ", "菅野": "カンノ", "菊地": "キクチ", "工藤": "クドウ", "遠藤": "エンドウ", "加藤": "カトウ", "村上": "ムラカミ", "山本": "ヤマモト", "熊谷": "クマガイ", "瀬川": "セガワ", "畠山": "ハタケヤマ", "似内": "ニタナイ", "晴山": "ハレヤマ", "藤田": "フジタ", "中島": "ナカジマ", "柏葉": "カシワバ", "煙山": "ケムヤマ", "皆川": "ミナガワ", "鎌田": "カマタ", "久保田": "クボタ", "菅": "カン", "伊東": "イトウ", "上野": "ウエノ", "石川": "イシカワ", "岩渕": "イワブチ", "小野寺": "オノデラ", "高木": "タカギ", "田中": "タナカ", "千田": "チダ", "内舘": "ウチダテ", "福田": "フクダ", "松田": "マツダ", "三浦": "ミウラ", "森": "モリ", "山口": "ヤマグチ", "渡部": "ワタナベ", "新沼": "ニイヌマ"};
+const KROWS=['ア','カ','サ','タ','ナ','ハ','マ','ヤ','ラ','ワ'];
+const KR={'ア':'アイウエオ','カ':'カキクケコ','サ':'サシスセソ','タ':'タチツテト','ナ':'ナニヌネノ','ハ':'ハヒフヘホ','マ':'マミムメモ','ヤ':'ヤユヨ','ラ':'ラリルレロ','ワ':'ワヲン'};
+const KH={'ア':'あ','カ':'か','サ':'さ','タ':'た','ナ':'な','ハ':'は','マ':'ま','ヤ':'や','ラ':'ら','ワ':'わ'};
+function uBase(n){ return String(n).replace(/^（[^）]*）/,'').trim(); }
+function kRow(k){ const c=(k||'').normalize('NFD')[0]; for(const r of KROWS) if(KR[r].includes(c)) return r; return ''; }
+function usersK(){ let prev='ア'; return (S.users||[]).map(u=>{ const b=uBase(u.n); const y=SURN[b.split(/\s+/)[0]]||''; let r=kRow(y); if(!r) r=prev; prev=r; return {...u,row:r,tag:(String(u.n).match(/^（([^）]*)）/)||[])[1]||''}; }); }
+function userPicker(q){ const all=usersK(); const kk=window._uk||''; const ww=window._uw||''; const today='日月火水木金土'[new Date().getDay()];
+  const rowsHave=new Set(all.map(u=>u.row));
+  const list=all.filter(u=>(!kk||u.row===kk)&&(!ww||u.wd.includes(ww)));
+  const ktab=`<div class="ktabs"><button class="kt ${!kk?'on':''}" data-uk="">すべて</button>${KROWS.map(r=>`<button class="kt ${kk===r?'on':''}" data-uk="${r}" ${rowsHave.has(r)?'':'disabled'}>${KH[r]}</button>`).join('')}</div>`;
+  const wtab=`<div class="wtabs"><span class="hint" style="font-weight:800">利用している曜日：</span><button class="wt ${!ww?'on':''}" data-uw="">全部</button>${['月','火','水','木','金','土'].map(w=>`<button class="wt ${ww===w?'on':''}" data-uw="${w}">${w}${w===today?'<small>今日</small>':''}</button>`).join('')}</div>`;
+  let body=''; let lr='';
+  for(const u of list){ if(u.row!==lr){ if(lr) body+='</div>'; body+=`<div class="urow"><div class="urh">${KH[u.row]}行</div>`; lr=u.row; } const b=uBase(u.n).split(/\s+/);
+    body+=`<button class="opt ucard ${q.u===u.n?'on':''}" data-v="${esc(u.n)}"><span class="un"><b>${esc(b[0])}</b> ${esc(b.slice(1).join(' '))}${u.tag?`<i class="utag">${esc(u.tag)}</i>`:''}</span><span class="us">${esc(u.lv||'')}　${esc(['月','火','水','木','金','土'].filter(x=>u.wd.includes(x)).join('・'))}</span></button>`; }
+  if(lr) body+='</div>';
+  const sel=q.u?`<div class="usel">✓ 選んだ方：<b>${esc(uBase(q.u))} 様</b></div>`:'';
+  return `${sel}${ktab}${wtab}<div class="opts ugrid" data-n="u" data-m="0">${body||'<div class="hint" style="padding:16px">この条件の方はいません。</div>'}</div>`; }
+
 const STEPS_R=[
  {id:'rwho',t:'だれの相談？',s:'利用者と相手',c:'var(--c1)'},
  {id:'rwhat',t:'相談の内容',s:'いくつでも選ぶ',c:'var(--c2)'},
@@ -442,7 +481,7 @@ function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   return {wd:`<div class="wdgrid">${wd}</div>`,cal:`<div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${D.y}年${D.m}月・${esc(D.src||'')}</div>`}; }
 function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📥 ${lab}<input type="file" class="xlr" accept=".xlsm,.xlsx" hidden></label>`; }
 function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
-  if(us.length){ h+=`<div class="field"><label>利用者（予定表の順）<span class="req">必須</span></label>${opts('u',us.map(u=>({v:u.n,s:[u.lv,uUse(u)].filter(Boolean).join('　')})),q.u)}<div style="margin-top:8px">${rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
+  if(us.length){ h+=`<div class="field"><label>利用者（あいうえお順）<span class="req">必須</span></label>${userPicker(q)}<div style="margin-top:8px">${rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
   else h+=`<div class="note-banner">📋 <span>利用者の名簿がまだありません。ナーシングネットの<b>「利用月間予定表（合計）」のExcel</b>を読み込むと、利用者がボタンで並びます（このiPadの中だけに保存）。</span></div><div style="margin-bottom:10px">${rosterBtn('予定表Excelを読み込む')}</div>`;
   h+=`<div class="field"><label>${us.length?'名簿にない方は':'利用者のお名前'}（iPadのマイクで話して入力できます）</label><input class="nm" id="uname" value="${esc(us.some(u=>u.n===q.u)?'':q.u)}" placeholder="例：北上 花子"></div>`;
   h+=`<div class="field" id="rwhoType"><label>だれから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ご本人',l:'🙋 ご本人'},{v:'ご家族',l:'👪 ご家族'},{v:'ケアマネ',l:'📋 ケアマネ'},{v:'医療機関',l:'🏥 病院・医療'},{v:'職員',l:'🧑‍🤝‍🧑 職員から'},{v:'その他',l:'その他'}],w.type,false,'big')}</div>`;
@@ -540,7 +579,7 @@ function summaryRowsR(q){ const w=q.who; const d=q.d; const D=days();
    ['そのほか',[...d.fam,...d.comp,d.tone,d.fee,...d.svc,...d.doc].filter(Boolean).join('・')],
    ['対応',q.act],['結果',{A:'A 対応済み',B:'B 施設長に確認して返事',C:'C 返事・連絡待ち',D:'D できないとお伝えした'}[q.res.st]||''],
    ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
-function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); window._oc=null; window._uk=''; window._uw=''; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
 
 /* ---------- render ---------- */
 function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.t===tab);
@@ -583,6 +622,8 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
       else if(['who.cm','who.rel','who.org'].includes(ad.n)) go(); }
     else if(step===2||step===4){ const g=m.querySelector(`[data-n="${ad.n}"]`); const nx=g&&g.closest('.field')?.nextElementSibling; if(nx&&nx.classList.contains('field')) nx.scrollIntoView({behavior:'smooth',block:'center'}); } }
   const un=$('#uname'); if(un) un.onchange=()=>{ const v=un.value.trim(); if(v) q.u=v; autosave(); render(); };
+  m.querySelectorAll('[data-uk]').forEach(b=>b.onclick=()=>{ window._uk=b.dataset.uk; render(); });
+  m.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{ window._uw=b.dataset.uw; render(); });
   m.querySelectorAll('.xlr').forEach(i=>i.onchange=e=>loadXl(e.target.files[0]));
   const pn=$('#pname'); if(pn) pn.onchange=()=>{ q.p.name=pn.value.trim(); autosave(); render(); };
   const mm=$('#memo'); if(mm) mm.onchange=()=>{ q.memo=mm.value.trim(); autosave(); render(); };
