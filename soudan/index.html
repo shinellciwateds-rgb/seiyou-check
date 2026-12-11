@@ -269,7 +269,7 @@ function fmtD(iso){ const d=new Date(iso); return `${d.getMonth()+1}/${d.getDate
 function newQ(){ return {id:Date.now().toString(36),at:new Date().toISOString(),by:S.by,
   who:{type:'',office:'',cm:'',rel:'',org:''},what:[],
   p:{name:'',sex:'',age:'',area:'',lv:'',move:'',dem:'',live:'',dis:[],med:[],needs:[]},asked:[],
-  want:{wd:[],time:'',dates:[]},other:'',res:{st:'',boss:false,reply:'',done:[]},memo:''}; }
+  want:{freq:'',wd:[],time:'',dates:[]},other:'',res:{st:'',boss:false,reply:'',done:[]},memo:''}; }
 
 /* ---------- 空き状況 ---------- */
 function lvl(a){ return a>=4?['ok','◎','空きあり']:a>=2?['mid','○','少し空き']:a>=1?['low','△','残りわずか']:['full','×','満員']; }
@@ -309,7 +309,7 @@ function summaryRows(q){ const w=q.who; const p=q.p; const D=days();
    ['住所',p.area?(p.area+(areaInfo(p.area)?`（${STL[areaInfo(p.area).st]}）`:'')):''],
    ['介護度',p.lv],['身体',[p.move,p.dem&&('認知症'+p.dem),p.live].filter(Boolean).join('・')],
    ['疾患など',[...p.dis,...p.med].join('・')],['ニーズ',p.needs.join('・')],
-   ['希望',[q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,dates].filter(Boolean).join('　')],
+   ['希望',[q.want.freq||'',q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,dates].filter(Boolean).join('　')],
    ['他事業所',q.other],
    ['結果',{A:'A 体験・見学が決定',B:'B 施設長に確認して返事',C:'C 返事待ち',D:'D 他事業所に決定'}[q.res.st]||''],
    ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
@@ -371,6 +371,7 @@ function stepDate(q){ const D=days(); const st=wdStats(); const tk=todayKey();
     const a=CAP-d.n, L=lvl(a);
     cal+=`<button class="cd ${past?'past':''} ${q.want.dates.includes(k)?'on':''} ${k===tk?'today':''}" data-k="${k}" style="${want&&!q.want.dates.includes(k)?'opacity:.45':''}" ${past?'disabled':''}><div class="d">${d.d}</div><div class="a lvl-${L[0]}">${L[1]} 空き${a}</div><div class="n">${d.n}/${CAP}</div></button>`; }
   return `<div class="field"><label>希望の曜日（空きは予定表から自動）</label><div class="wdgrid">${wd}</div></div>
+  <div class="field"><label>週に何回利用したい？</label>${opts('want.freq',['週1回','週2回','週3回','週4回','週5回','週6回','未定'],q.want.freq||'')}</div>
   <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
   <div class="field"><label>${D.y}年${D.m}月の候補日（タップで選ぶ・いくつでも）</label><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div></div>
   <div class="field"><label>当日のスタッフ状況</label>${opts('asked',['人員OK（送迎・入浴）','行事と重ならない','定員に空きあり'],q.asked,true)}</div>
