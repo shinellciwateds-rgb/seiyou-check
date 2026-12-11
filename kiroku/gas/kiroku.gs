@@ -349,7 +349,7 @@ function kirokuSync_(ops, who){
 /* ===== 事故・ヒヤリハットをドライブの「事故、苦情処理・虐待防止委員会」にためる =====
    スクリプトのプロパティ KIROKU_ACC_FOLDER（事故報告-振興局 フォルダのID）・KIROKU_HIYARI_FOLDER（ヒヤリハット フォルダのID）
    ・各フォルダの一覧シート「事故記録一覧（介護記録アプリ）」「ヒヤリハット記録一覧（介護記録アプリ）」に1件1行（直すと上書き、消すと「削除」）
-   ・1件ごとの報告書（Googleドキュメント）。事故は 利用者名のフォルダ、ヒヤリハットはヒヤリハット フォルダの直下 */
+   ・1件ごとの報告書（スプレッドシート）。事故は 利用者名のフォルダ、ヒヤリハットはヒヤリハット フォルダの直下 */
 var KIROKU_ACC_HEAD = ['記録ID','発生日','時刻','利用者','区分','何が起きたか','場所','状況','けがの程度','その場の処置・対応','連絡した先','連絡の時刻・相手','再発防止（原因と対策）','記録者','報告書','更新日時','状態'];
 function kirokuAccSave_(ops, who, at){
   var props = PropertiesService.getScriptProperties();
@@ -385,30 +385,29 @@ function kirokuAccRow_(fid, type, id, v, nm, by, at, docId){
   if (!v) { if (row > 1) sh.getRange(row, 16, 1, 2).setValues([[at, '削除']]); return; }
   var x = v.data || {};
   var vals = [[id, v.d || '', v.time || '', nm, type, x.cat || '', x.place || '', x.what || '', x.hurt || '', x.act || '', x.tell || '', x.tellAt || '', x.prevent || '', by,
-    docId ? 'https://docs.google.com/document/d/' + docId + '/edit' : '', at, '']];
+    docId ? 'https://docs.google.com/spreadsheets/d/' + docId + '/edit' : '', at, '']];
   if (row > 1) sh.getRange(row, 1, 1, vals[0].length).setValues(vals);
   else sh.getRange(last + 1, 1, 1, vals[0].length).setValues(vals);
 }
-function kirokuAccDoc_(fid, type, nm, v, x, by, oldId){
+function kirokuAccDoc_(fid, type, nm, v, x, by, oldId){   // 報告書は1件1ファイルのスプレッドシート（新しい権限の承認がいらないように）
   var d = String(v.d || ''), title = '【' + nm + '様】' + d.replace(/-/g, '.') + ' ' + (type === '事故' ? '事故報告' : 'ヒヤリハット報告') + '（介護記録アプリ）';
-  var doc = null;
-  if (oldId) { try { doc = DocumentApp.openById(oldId); doc.setName(title); doc.getBody().clear(); } catch (e) { doc = null; } }
-  if (!doc) {
-    doc = DocumentApp.create(title);
+  var ss = null;
+  if (oldId) { try { ss = SpreadsheetApp.openById(oldId); ss.rename(title); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create(title);
     var parent = DriveApp.getFolderById(fid), dest = type === '事故' ? kirokuFolder_(parent, nm) : parent;
-    DriveApp.getFileById(doc.getId()).moveTo(dest);
+    DriveApp.getFileById(ss.getId()).moveTo(dest);
   }
-  var b = doc.getBody();
-  b.appendParagraph(type === '事故' ? '事故報告書' : 'ヒヤリハット報告書').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  var sh = ss.getSheets()[0]; sh.clear(); sh.setName(type === '事故' ? '事故報告書' : 'ヒヤリハット報告書');
   var rows = [['利用者', nm + ' 様'], ['発生日時', d + ' ' + (v.time || '')], ['区分', type], ['何が起きたか', x.cat || ''], ['場所', x.place || ''],
     ['状況（いつ・どこで・どのように）', x.what || ''], ['けがの程度', x.hurt || ''], ['その場でした処置・対応', x.act || ''],
     ['連絡した先', x.tell || ''], ['連絡の時刻・相手', x.tellAt || ''], ['再発防止のために（原因と対策）', x.prevent || ''], ['記録者', by]];
-  var t = b.appendTable(rows);
-  for (var i = 0; i < rows.length; i++) { t.getCell(i, 0).setBackgroundColor('#f1f3f4').setWidth(150); }
-  b.appendParagraph('介護記録アプリで記録した内容から自動で作成しました。アプリで直すと、この報告書も書きかわります。').setFontSize(9).setForegroundColor('#777777');
-  var p0 = b.getChild(0); if (p0.getType() === DocumentApp.ElementType.PARAGRAPH && p0.asParagraph().getText() === '') b.removeChild(p0);
-  doc.saveAndClose();
-  return doc.getId();
+  sh.getRange(1, 1).setValue(type === '事故' ? '事故報告書' : 'ヒヤリハット報告書').setFontSize(16).setFontWeight('bold');
+  sh.getRange(3, 1, rows.length, 2).setValues(rows).setVerticalAlignment('top').setWrap(true).setBorder(true, true, true, true, true, true);
+  sh.getRange(3, 1, rows.length, 1).setBackground('#f1f3f4').setFontWeight('bold');
+  sh.setColumnWidth(1, 230); sh.setColumnWidth(2, 560);
+  sh.getRange(rows.length + 4, 1).setValue('介護記録アプリで記録した内容から自動で作成しました。アプリで直すと、この報告書も書きかわります。').setFontSize(9).setFontColor('#777777');
+  return ss.getId();
 }
 
 /* ===== 変更ログ（運営指導対策：誰が・いつ・何を直したか／消したかを残す。画面には出さない） =====
