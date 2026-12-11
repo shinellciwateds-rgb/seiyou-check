@@ -1,1 +1,1 @@
-{"name": "問い合わせ受付", "short_name": "問い合わせ受付", "display": "standalone", "background_color": "#eef2f6", "theme_color": "#eef2f6", "icons": [{"src": "icon-180.png", "sizes": "180x180", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "問い合わせ受付", "short_name": "問い合わせ受付", "display": "standalone", "background_color": "#eef2f6", "theme_color": "#eef2f6", "icons": [{"src": "icon-180.png?v=2", "sizes": "180x180", "type": "image/png"}, {"src": "icon-512.png?v=2", "sizes": "512x512", "type": "image/png"}]}
