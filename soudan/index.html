@@ -636,8 +636,8 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
   const qs=S.q.filter(q=>(lf==='all'||(lf==='r')===(q.kind==='r'))&&okA(q));
   const NQ=S.q.filter(q=>q.kind!=='r'); const cnt=k=>k==='all'?NQ.length:NQ.filter(q=>k==='mi'?!q.adopt:q.adopt===k).length;
   const abar=lf==='r'?'':`<div class="hint" style="font-weight:800;margin:-4px 0 4px">新規の問い合わせの採用・不採用</div><div class="ctabs atabs">${[['all','すべて'],['mi','⏳ 未決定'],['採用','✅ 採用'],['不採用','✖ 不採用']].map(([k,l])=>`<button class="ctab ${af===k?'on':''} a-${k}" data-af="${k}">${l}<small>${cnt(k)}件</small></button>`).join('')}</div>`;
-  const fbar=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span><div class="sp"></div><div class="ctabs" style="position:static;margin:0;flex:0 1 420px">${[['all','すべて'],['n','🌱 新規'],['r','👵 利用者の相談']].map(([k,l])=>`<button class="ctab ${lf===k?'on':''}" data-lf="${k}" style="font-size:16px;min-height:44px">${l}</button>`).join('')}</div></div>`;
-  const bindF=()=>{ m.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ S._lf=b.dataset.lf; save(); render(); }); m.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{ S._af=b.dataset.af; save(); render(); }); };
+  const fbar=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span><button class="btn ghost" id="mvBtn" style="min-height:40px;padding:6px 12px">📦 データの引っ越し</button><div class="sp"></div><div class="ctabs" style="position:static;margin:0;flex:0 1 420px">${[['all','すべて'],['n','🌱 新規'],['r','👵 利用者の相談']].map(([k,l])=>`<button class="ctab ${lf===k?'on':''}" data-lf="${k}" style="font-size:16px;min-height:44px">${l}</button>`).join('')}</div></div>`;
+  const bindF=()=>{ const mb=$('#mvBtn'); if(mb) mb.onclick=moveSheet; m.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ S._lf=b.dataset.lf; save(); render(); }); m.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{ S._af=b.dataset.af; save(); render(); }); };
   if(!qs.length){ m.innerHTML=fbar+abar+`<div class="empty">${S.q.length?'この条件の受付はありません。':'まだ受付はありません。'}</div>`; bindF(); return; }
   m.innerHTML=fbar+abar+`<div class="qlist">`+qs.map(q=>{ const left=todos(q).filter(x=>!q.res.done.includes(x));
     const R=q.kind==='r'; const nm=R?(q.u?q.u+' 様':'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）'); const fr=(R?summaryRows(q)[1][1]:summaryRows(q)[0][1])||'相手未選択';
@@ -690,14 +690,35 @@ $('#ov').onclick=e=>{ if(e.target.id==='ov') closeSheet(); };
 function pickBy(then){ const names=S.staff||STAFF;
   sheet(`<h3>👤 受付する人</h3><div class="hint" style="margin-bottom:10px">タップするだけ。名前は設定で増やせます。</div><div class="opts">${names.map(n=>`<button class="opt big ${S.by===n?'on':''}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button></div>`);
   $('#sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ S.by=b.dataset.v; if(cur){cur.by=S.by;autosave();} save(); closeSheet(); render(); then&&then(); }); }
+function moveSheet(){ const n=S.q.length;
+  sheet(`<h3>📦 データの引っ越し</h3><div class="hint" style="margin-bottom:10px">別のURL・別の開き方・別のiPadに、受付一覧（${n}件）と利用者名簿を移します。</div>
+  <div class="panel" style="box-shadow:none;border:2px solid var(--line);margin-bottom:12px"><b>① 移す元（いま入っている方）で</b><div class="hint">「コピー」を押して、引っ越し用の文字をコピーします。</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn primary" id="mvCopy" style="flex:1">📋 引っ越し用の文字をコピー（${n}件）</button></div>
+   <textarea class="free" id="mvOut" readonly style="margin-top:8px;min-height:54px;font-size:12px" onclick="this.select()"></textarea></div>
+  <div class="panel" style="box-shadow:none;border:2px solid var(--line)"><b>② 移す先（本番のURL）で</b><div class="hint">下の枠を長押しして「ペースト」し、「取り込む」を押します。同じ受付は二重になりません。</div>
+   <textarea class="free" id="mvIn" style="margin-top:8px;min-height:70px;font-size:12px" placeholder="ここに貼り付け"></textarea>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" id="mvGo" style="flex:1">📥 取り込む</button></div></div>
+  <div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button></div>`);
+  const code='SOUDAN1:'+btoa(unescape(encodeURIComponent(JSON.stringify({q:S.q,users:S.users||null,staff:S.staff||null}))));
+  $('#mvOut').value=code;
+  $('#mvCopy').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('コピーしました。移す先で貼り付けてください'),()=>{ const o=$('#mvOut'); o.focus(); o.select(); toast('下の枠を長押ししてコピーしてください'); }); };
+  $('#mvGo').onclick=()=>{ try{ const s=$('#mvIn').value.trim(); if(!s.startsWith('SOUDAN1:')) throw 0;
+     const d=JSON.parse(decodeURIComponent(escape(atob(s.slice(8))))); let add=0;
+     for(const q of d.q||[]){ if(!S.q.some(x=>x.id===q.id)){ S.q.push(q); add++; } }
+     S.q.sort((a,b)=>b.at<a.at?-1:1);
+     if(d.users&&d.users.length&&!(S.users||[]).length) S.users=d.users;
+     if(d.staff&&!S.staff) S.staff=d.staff;
+     save(); closeSheet(); tab='list'; render(); toast(`${add}件を取り込みました`);
+    }catch(e){ toast('取り込めませんでした。コピーした文字を全部貼り付けてください'); } }; }
 function settings(){ const names=S.staff||STAFF;
   sheet(`<h3>⚙︎ 設定</h3>
   <div class="field"><label>受付する人の名前（1行に1人）</label><textarea class="free" id="stf">${esc(names.join('\n'))}</textarea></div>
-  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="csv">⬇ CSVで保存</button><button class="btn danger" id="clr">🗑 受付をすべて消す</button><button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
-  <div class="hint" style="margin-top:6px">試作版のため、受付はこのiPadの中だけに保存されます。</div></div>
+  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="mv">📦 データの引っ越し</button><button class="btn ghost" id="csv">⬇ CSVで保存</button><button class="btn danger" id="clr">🗑 受付をすべて消す</button><button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
+  <div class="hint" style="margin-top:6px">受付はこのiPad（この開き方）の中だけに保存されます。別の場所へ移すときは「データの引っ越し」を使います。</div></div>
   <div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button><button class="btn primary" id="sv">保存</button></div>`);
   $('#sv').onclick=()=>{ S.staff=$('#stf').value.split('\n').map(s=>s.trim()).filter(Boolean); save(); closeSheet(); toast('保存しました'); };
   $('#clr').onclick=()=>{ if(confirm('受付をすべて消します。よろしいですか？')){ S.q=[]; cur=null; save(); closeSheet(); render(); } };
+  $('#mv').onclick=moveSheet;
   $('#rst').onclick=()=>{ S.days=null; save(); closeSheet(); render(); toast('元の予定表に戻しました'); };
   $('#csv').onclick=()=>{ const head=['受付日時',...summaryRows(newQ()).map(r=>r[0]),'注意']; const rows=S.q.map(q=>[fmtD(q.at),...summaryRows(q).map(r=>r[1]),flags(q).map(f=>f[1]).join(' / ')]);
     const csv='﻿'+[head,...rows].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
