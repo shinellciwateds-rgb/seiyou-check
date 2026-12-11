@@ -349,32 +349,41 @@ function kirokuSync_(ops, who){
 /* ===== 事故・ヒヤリハットをドライブの「事故、苦情処理・虐待防止委員会」にためる =====
    スクリプトのプロパティ
    ・KIROKU_ACC_FOLDER  … 事故報告-振興局 フォルダのID。事故は 利用者名のフォルダ に報告書（スプレッドシート）＋一覧シート「事故記録一覧（介護記録アプリ）」
-   ・KIROKU_HIYARI_SHEET … 「ヒヤリハット報告フォーム（回答）」スプレッドシートのID。ヒヤリハットはフォームの回答と同じ列で1件1行
-     （アプリで直すとその行を上書き、消すと行を消す。タイムスタンプで行を見分ける） */
+   ・KIROKU_HIYARI_FORM  … 「ヒヤリハット報告フォーム」のID。ヒヤリハットはフォームの回答として送る（フォームの集計にも出る）
+     アプリで直すと前の回答を消して送り直し、消すと回答を消す。
+   ・KIROKU_HIYARI_SHEET … 「ヒヤリハット報告フォーム（回答）」スプレッドシートのID。回答を消したときにこのシートの行も消す
+     （KIROKU_HIYARI_FORM が無いときは、このシートに同じ列で直接1行入れる） */
 var KIROKU_ACC_HEAD = ['記録ID','発生日','時刻','利用者','区分','何が起きたか','場所','状況','けがの程度','その場の処置・対応','連絡した先','連絡の時刻・相手','再発防止（原因と対策）','記録者','報告書','更新日時','状態'];
 function kirokuAccSave_(ops, who, at){
   var props = PropertiesService.getScriptProperties();
-  var fAcc = props.getProperty('KIROKU_ACC_FOLDER'), sHiy = props.getProperty('KIROKU_HIYARI_SHEET');
-  if (!fAcc && !sHiy) return;
+  var fAcc = props.getProperty('KIROKU_ACC_FOLDER'), sHiy = props.getProperty('KIROKU_HIYARI_SHEET'), fmHiy = props.getProperty('KIROKU_HIYARI_FORM');
+  if (!fAcc && !sHiy && !fmHiy) return;
   var list = ops.filter(function(o){ return o.t === 'e' && (o.v ? o.v.kind === 'acc' : true); });
   if (!list.length) return;
   var docs = JSON.parse(props.getProperty('KIROKU_ACC_DOCS') || '{}'), names = null, changed = false;
   var nameOf = function(uid){ if (!names) { names = {}; kirokuConfig_().users.forEach(function(u){ names[u.id] = String(u.n || ''); }); } return (names[uid] || '').replace(/^（障）/, ''); };
   var drop = function(id, prev){                 // 前に入れた先から外す
-    if (prev.f === 'form') kirokuHiyariRow_(sHiy, null, '', '', prev.ts);
+    if (prev.f === 'fr') kirokuHiyariForm_(fmHiy, sHiy, null, '', '', prev);
+    else if (prev.f === 'form') kirokuHiyariRow_(sHiy, null, '', '', prev.ts);
     else { kirokuAccRow_(prev.f, prev.type, id, null, '', '', at); try { DriveApp.getFileById(prev.doc).setTrashed(true); } catch (e) {} }
   };
   list.forEach(function(o){
     var id = String(o.k), prev = docs[id];
-    if (prev && prev.f !== 'form' && prev.type === 'ヒヤリハット') prev = null;   // 前の版（ヒヤリハット フォルダ）に入れたものは見ない
+    if (prev && prev.f !== 'form' && prev.f !== 'fr' && prev.type === 'ヒヤリハット') prev = null;   // 前の版（ヒヤリハット フォルダ）に入れたものは見ない
     if (!o.v) {                                  // 削除
       if (!prev) return;
-      if (prev.f === 'form') kirokuHiyariRow_(sHiy, null, '', '', prev.ts); else kirokuAccRow_(prev.f, prev.type, id, null, '', '', at);
+      if (prev.f === 'fr' || prev.f === 'form') drop(id, prev); else kirokuAccRow_(prev.f, prev.type, id, null, '', '', at);
       delete docs[id]; changed = true; return;
     }
     var x = o.v.data || {}, type = x.type === 'ヒヤリハット' ? 'ヒヤリハット' : '事故';
     var nm = nameOf(o.v.uid) || '', by = o.v.by || who || '';
     if (type === 'ヒヤリハット') {
+      if (fmHiy) {                               // フォームの回答として送る
+        if (prev && prev.f !== 'fr') { drop(id, prev); prev = null; }
+        var fr = kirokuHiyariForm_(fmHiy, sHiy, o.v, nm, by, prev);
+        docs[id] = {f: 'fr', type: type, rid: fr.rid, ts: fr.ts}; changed = true;
+        return;
+      }
       if (!sHiy) return;
       if (prev && prev.f !== 'form') { drop(id, prev); prev = null; }
       docs[id] = {f: 'form', type: type, ts: kirokuHiyariRow_(sHiy, o.v, nm, by, prev && prev.ts)}; changed = true;
@@ -417,6 +426,56 @@ function kirokuHiyariRow_(sid, v, nm, by, ts){
   if (!row) row = last + 1;
   sh.getRange(row, 1, 1, vals[0].length).setValues(vals);
   return stamp.getTime();
+}
+/* ヒヤリハット報告フォームに回答として送る（直すときは前の回答と回答シートの行を消してから送り直す） */
+function kirokuHiyariVals_(sid, v, by){         // フォームの各質問に入れる値（回答シートと同じ中身）
+  var x = v.data || {}, d = String(v.d || ''), tm = String(v.time || '').match(/(\d{1,2}):(\d{2})/);
+  var ymd = d.split('-').map(Number), norm = function(s){ return String(s || '').replace(/[\s　]/g, ''); }, team = '';
+  if (sid) { try {
+    var sh = SpreadsheetApp.openById(sid).getSheetByName('フォームの回答 1'), last = sh ? sh.getLastRow() : 0;
+    if (last > 1) { var cd = sh.getRange(2, 3, last - 1, 2).getValues();
+      for (var j = cd.length - 1; j >= 0; j--) if (norm(cd[j][0]) && norm(cd[j][0]) === norm(by)) { team = cd[j][1]; break; } }
+  } catch (e) {} }
+  var tell = String(x.tell || '').split('・').filter(String).map(function(t){ return KIROKU_HIYARI_TELL[t] || t; });
+  if (!tell.length) tell = ['連絡はしていない。'];
+  var after = (x.act || '') + (x.hurt ? (x.act ? '\n' : '') + 'けがの程度：' + x.hurt : '') + (x.tellAt ? '\n連絡：' + x.tellAt : '');
+  return {day: new Date(ymd[0], ymd[1] - 1, ymd[2]), when: new Date(ymd[0], ymd[1] - 1, ymd[2], tm ? +tm[1] : 0, tm ? +tm[2] : 0), team: team, tell: tell,
+    place: KIROKU_HIYARI_PLACE[x.place] || x.place || 'その他', what: (x.cat ? '【' + x.cat + '】' : '') + (x.what || ''), after: after, prevent: x.prevent || ''};
+}
+function kirokuHiyariForm_(fid, sid, v, nm, by, prev){
+  var form = FormApp.openById(fid);
+  if (prev && prev.rid) {
+    try { form.deleteResponse(prev.rid); } catch (e) {}
+    if (sid && prev.ts) { try {                  // 回答シートの行も消す（タイムスタンプの秒で見分ける）
+      var sh = SpreadsheetApp.openById(sid).getSheetByName('フォームの回答 1'), last = sh ? sh.getLastRow() : 0;
+      if (last > 1) { var a = sh.getRange(2, 1, last - 1, 1).getValues();
+        for (var i = a.length - 1; i >= 0; i--) if (a[i][0] instanceof Date && Math.abs(Math.floor(a[i][0].getTime() / 1000) - prev.ts) <= 1) { sh.deleteRow(i + 2); break; } }
+    } catch (e) {} }
+  }
+  if (!v) return null;
+  var q = kirokuHiyariVals_(sid, v, by), items = {}, r = form.createResponse();
+  form.getItems().forEach(function(it){ items[it.getTitle()] = it; });
+  var put = function(title, f){ var it = items[title]; if (!it) return; try { r.withItemResponse(f(it)); } catch (e) {} };
+  var orNone = function(s){ return String(s || '').trim() || '（記入なし）'; };
+  put('報告日', function(it){ return it.asDateItem().createResponse(q.day); });
+  put('報告者名', function(it){ return it.asTextItem().createResponse(orNone(by)); });
+  put('報告者の所属', function(it){ return it.asMultipleChoiceItem().createResponse(q.team || '（未登録）'); });
+  put('ヒヤリハット発生日時', function(it){ return it.asDateTimeItem().createResponse(q.when); });
+  if (nm) put('利用者名', function(it){ return it.asTextItem().createResponse(nm); });
+  put('発生場所', function(it){ return it.asMultipleChoiceItem().createResponse(q.place); });
+  put('発生状況', function(it){ return it.asParagraphTextItem().createResponse(orNone(q.what)); });
+  put('発生後どうしましたか？', function(it){ return it.asParagraphTextItem().createResponse(orNone(q.after)); });
+  put('連絡の有無', function(it){ return it.asCheckboxItem().createResponse(q.tell); });
+  put('今後の対応', function(it){ return it.asParagraphTextItem().createResponse(orNone(q.prevent)); });
+  var res = r.submit();
+  return {rid: res.getId(), ts: Math.floor(res.getTimestamp().getTime() / 1000)};
+}
+/* ヒヤリハット報告フォームを使えるようにする（エディタで1回実行して、Googleの承認を押す。フォームの質問が読めるかを確かめるだけで、回答は送らない） */
+function 介護記録_ヒヤリフォームを使えるようにする(){
+  var fid = PropertiesService.getScriptProperties().getProperty('KIROKU_HIYARI_FORM');
+  if (!fid) { Logger.log('スクリプトのプロパティ KIROKU_HIYARI_FORM が空です'); return; }
+  var titles = FormApp.openById(fid).getItems().map(function(it){ return it.getTitle(); });
+  Logger.log('フォームの質問 ' + titles.length + '件：' + titles.join(' / '));
 }
 function kirokuAccRow_(fid, type, id, v, nm, by, at, docId){
   var folder = DriveApp.getFolderById(fid), title = type === '事故' ? '事故記録一覧（介護記録アプリ）' : 'ヒヤリハット記録一覧（介護記録アプリ）';
