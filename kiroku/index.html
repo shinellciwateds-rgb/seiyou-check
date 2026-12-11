@@ -50,6 +50,16 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .day b.notToday{color:var(--amber)}
 .pill{border:0;background:var(--card);height:46px;padding:0 16px;border-radius:999px;box-shadow:var(--shadow);font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px}
 .pill.warn{background:var(--amber-bg);color:var(--amber)}
+.pill.me{color:#fff;font-size:17px;padding:0 18px 0 8px;gap:8px}
+.pill.me .ini{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:15px}
+.pill.me small{font-size:12px;font-weight:600;opacity:.85}
+.pill.warn.need{background:#dc2626;color:#fff;font-size:17px;animation:mePulse 1.6s ease-in-out infinite}
+@keyframes mePulse{50%{box-shadow:0 0 0 7px rgba(220,38,38,.25)}}
+.who-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.who-pick button{border:3px solid transparent;border-radius:16px;min-height:72px;font-size:20px;font-weight:800;color:#fff;box-shadow:var(--shadow)}
+.who-pick button.on{border-color:var(--text);outline:3px solid #fff;outline-offset:-6px}
+.who-big{font-size:24px!important}
+.btn.primary .byname{display:block;font-size:12px;font-weight:600;opacity:.9}
 .gear{border:0;background:var(--card);width:46px;height:46px;border-radius:50%;box-shadow:var(--shadow);font-size:19px}
 nav.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
 nav.tabs button{border:0;background:transparent;padding:10px 18px 12px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap;font-size:16px}
@@ -717,6 +727,10 @@ function connSet(c){ try{ localStorage.setItem(CONN,JSON.stringify(c)); }catch(e
 let OLD=null; try{ OLD=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
 if(OLD&&OLD.sync&&OLD.sync.url&&!connGet().url) connSet({url:OLD.sync.url,key:OLD.sync.key||'',me:OLD.me||''});
 let S = load();
+/* 記録者のつけ忘れ・変え忘れ対策：5分さわらないと記録者を外し、次にさわった人に名前を選んでもらう */
+const ME_IDLE=5*60*1000, ME_AT='kaigo-kiroku-meat';
+let meAt=0; try{ meAt=+localStorage.getItem(ME_AT)||0; }catch(e){}
+if(S.me&&Date.now()-meAt>ME_IDLE){ S.me=''; connSet(Object.assign(connGet(),{me:''})); }
 function load(){
   const c=connGet();
   if(c.url&&c.key) return {users:[],staff:[],me:c.me||'',att:{},entries:[],renraku:{},plan:{},bathPlan:{},planAt:{},lineDone:{},myTpl:[],utpl:{},recTpl:[],cal:{},sync:{url:c.url,key:c.key},demo:false,remote:true};
@@ -1075,7 +1089,8 @@ function render(){
   lab.textContent=`${cur.getMonth()+1}月${cur.getDate()}日（${W[cur.getDay()]}）`+(isToday?'':' ');
   lab.className=isToday?'':'notToday';
   const sb=document.getElementById('staffBtn');
-  sb.innerHTML = S.me?`👤 ${esc(S.me)}`:'👤 記録者を選ぶ'; sb.className='pill'+(S.me?'':' warn');
+  if(S.me){ sb.innerHTML=`<span class="ini">${esc([...S.me.replace(/\s/g,'')][0]||'👤')}</span><span><small>記録者</small> ${esc(S.me)}</span>`; sb.className='pill me'; sb.style.background=staffColor(S.me); }
+  else { sb.innerHTML='👤 記録者を選ぶ'; sb.className='pill warn'+(meGate()?' need':''); sb.style.background=''; }
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   const m=document.getElementById('main');
   if(S.remote&&(!ready||!loadedDays.has(dayStr()))){
@@ -1744,7 +1759,7 @@ function openSheet(uid,kind,entry,preTime){
     <div class="field" style="margin-top:6px"><label>記録者（タップで変えられます）</label><div class="stfpick" id="byPick">${[...new Set(S.staff.concat(entry&&entry.by&&!S.staff.includes(entry.by)?[entry.by]:[]))].map(n=>`<button type="button" class="${n===(entry?entry.by:S.me)?'on':''}" data-by="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:(preTime||nowHM())}">${kind==='snack'?`<button type="button" class="btn ghost" style="margin-left:8px;padding:8px 16px" onclick="document.getElementById('etime').value='15:00'">15:00</button>`:''}</div>
     ${body}
-    <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+    <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存<span class="byname"></span></button></div>`;
   ov.classList.add('show');
   // 送迎：送迎車なら「送迎した職員」、それ以外なら「送迎しなかった理由」／入浴：中止なら理由
   const condShow=()=>{ const on=n=>{ const b=sh.querySelector(`[data-name=${n}] .opt.on`); return b?b.dataset.v:''; };
@@ -1794,7 +1809,8 @@ function openSheet(uid,kind,entry,preTime){
     setTimeout(()=>{const f=sh.querySelector('[data-f=t]'); if(f&&!entry) f.focus();},150);
   }
   let by=entry?entry.by:S.me;
-  sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); });
+  const byLab=()=>{ const l=sh.querySelector('#ok .byname'); if(l) l.textContent=(by||S.me)?`記録者：${by||S.me}`:''; }; byLab();
+  sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); byLab(); });
   document.getElementById('cancel').onclick=closeSheet;
   if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} if(entry.kind==='meal') setLunchWater(entry,''); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
   document.getElementById('ok').onclick=()=>{
@@ -1835,9 +1851,26 @@ function openSheet(uid,kind,entry,preTime){
 }
 
 /* 記録者・利用者の選択 */
+const ME_COLORS=['#2563eb','#db2777','#059669','#d97706','#7c3aed','#0891b2','#be123c','#4d7c0f','#9333ea','#c2410c','#0f766e','#1d4ed8'];
+function staffColor(n){ let i=S.staff.indexOf(n); if(i<0){ i=0; for(const ch of String(n)) i=(i*31+ch.charCodeAt(0))>>>0; } return ME_COLORS[i%ME_COLORS.length]; }
+function meGate(){ return !S.me&&!S.demo&&S.staff.length>0&&(!S.remote||ready); }
+function meTouch(){ meAt=Date.now(); try{ localStorage.setItem(ME_AT,String(meAt)); }catch(e){} }
+function meExpired(){ return S.me&&Date.now()-meAt>ME_IDLE; }
+function meRelease(){ S.me=''; save(); }
+// さわるたびに時刻を更新。5分以上あいていたら、まず記録者を外す（入力中の画面が開いている時は外さない）
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{ if(meExpired()&&!ov.classList.contains('show')) meRelease(); meTouch(); },true));
+// 記録者が空の間は、上の帯（記録者・設定・🔄）と名前選び以外をさわると名前選びを出す
+document.addEventListener('click',ev=>{
+  if(!meGate()) return;
+  const t=ev.target; if(!(t instanceof Element)) return;
+  if(t.closest('#staffBtn,#gearBtn,#reloadBtn')||(ov.classList.contains('show')&&t.closest('#ov'))) return;
+  ev.preventDefault(); ev.stopPropagation(); render(); openStaffPicker();
+},true);
+setInterval(()=>{ if(meExpired()&&!ov.classList.contains('show')){ meRelease(); render(); } },20000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&meExpired()&&!ov.classList.contains('show')){ meRelease(); render(); } });
 function openStaffPicker(cb){
-  sh.innerHTML=`<h3>👤 記録者を選んでください</h3><div class="who">記録に名前が残ります。次からは選び直すまでこのままです。</div>
-    <div class="list-pick">${S.staff.map(n=>`<button class="opt ${S.me===n?'on':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  sh.innerHTML=`<h3 class="who-big">👤 今から記録する人は？</h3><div class="who">自分の名前を押してください。記録に名前が残ります。<br><b>5分さわらないと名前が外れて</b>、次にさわった人がまた選びます。</div>
+    <div class="who-pick">${S.staff.map(n=>`<button class="${S.me===n?'on':''}" style="background:${staffColor(n)}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     <div class="field"><button type="button" class="btn ghost" id="stfEdit">✎ 記録者の名前を追加・直す</button>
       <div id="stfBox" style="display:none;margin-top:8px"><div class="hint">1行に1人。名前を直したり、行を足したり消したりして「名前を保存」を押します。</div><textarea id="stfTa" style="min-height:160px">${esc(S.staff.join('\n'))}</textarea>
       <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:15px"><input type="checkbox" id="stfRen" checked style="width:22px;height:22px">名前を直した人は、今までの記録の記録者名も直す</label>
@@ -1855,7 +1888,7 @@ function openStaffPicker(cb){
     if(ren[S.me]) S.me=ren[S.me]; S.staff=nw; if(!S.staff.includes(S.me)) S.me='';
     save(); openStaffPicker(cb); render(); toast('記録者の名前を保存しました'+(n?`（読み込み済みの記録 ${n}件の名前も直しました）`:''));
   };
-  sh.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.me=b.dataset.n;save();closeSheet();render();toast(`記録者：${S.me}`); if(cb) setTimeout(cb,50);});
+  sh.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.me=b.dataset.n;meTouch();save();closeSheet();render();toast(`記録者：${S.me}`); if(cb) setTimeout(cb,50);});
   document.getElementById('cancel').onclick=closeSheet;
 }
 function openAttPicker(){
