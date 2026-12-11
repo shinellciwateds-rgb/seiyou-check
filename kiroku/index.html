@@ -2922,7 +2922,7 @@ function draftFor(uid){
     if(h==='中止') IMP.push(/拒否|希望|嫌/.test(bm)?'入浴はご本人のご希望でお休みしました。':feverStay?'お熱があったため、入浴はお休みしました。':/バイタル|体調|熱|血圧/.test(bm)||(v0&&(isBad('t',v0.t)||isBad('sys',v0.sys)))?'体調を考えて、入浴は念のためお休みしました。':'本日の入浴はお休みしました。');
     else if(h==='足浴'||h==='手浴') bath=h==='足浴'?'足湯で温まり':'手湯で温まり';
     else if(h==='清拭') bath='温かいタオルでお体を拭いてさっぱりとされ';
-    else bath=hair?'入浴で髪も洗ってさっぱりとされ':'入浴でさっぱりとされ'; }
+    /* いつも通りに入浴できた時は書かない（お休み・足湯・清拭など、いつもと違う時だけ書く） */ }
   // 昼食（献立名は書かない）
   let meal='';
   if(x.meal){ const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), low=Math.max(+x.meal.main||0,+x.meal.side||0)<5;
