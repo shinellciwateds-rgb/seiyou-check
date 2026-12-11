@@ -310,7 +310,21 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
 function days(){ return S.days||DAYS; }
-function fmtD(iso){ const d=new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+const WDJ='日月火水木金土';
+function fmtD(iso){ const d=new Date(iso); return `${d.getMonth()+1}/${d.getDate()}(${WDJ[d.getDay()]}) ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function atPick(){ if(!cur) return; const q=cur, a=new Date(q.at), t0=new Date(); t0.setHours(0,0,0,0);
+  const same=(x,y)=>x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate();
+  let days=''; for(let i=0;i<14;i++){ const d=new Date(t0); d.setDate(t0.getDate()-i); const w=d.getDay();
+    days+=`<button class="opt ${same(d,a)?'on':''}" data-ad="${i}" style="min-height:58px;${w===0?'color:var(--red)':w===6?'color:#2b6cb0':''}">${i===0?'今日 ':i===1?'昨日 ':''}${d.getMonth()+1}/${d.getDate()}（${WDJ[w]}）</button>`; }
+  let hrs=''; for(let h=8;h<=18;h++) hrs+=`<button class="opt ${a.getHours()===h?'on':''}" data-ah="${h}" style="min-height:48px">${h}時</button>`;
+  sheet(`<h3>📅 問い合わせが来た日</h3><div class="hint" style="margin-bottom:8px">押すとすぐ変わります。</div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${days}</div>
+   <div class="hint" style="margin:14px 0 6px">時刻（だいたいでOK）</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px">${hrs}</div>
+   <button class="btn" id="atOk" style="width:100%;margin-top:14px">閉じる</button>`);
+  const set=fn=>{ const d=new Date(q.at); fn(d); q.at=d.toISOString(); autosave(); render(); atPick(); };
+  $('#sheet').querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>set(d=>{ const n=new Date(t0); n.setDate(t0.getDate()-(+b.dataset.ad)); d.setFullYear(n.getFullYear(),n.getMonth(),n.getDate()); }));
+  $('#sheet').querySelectorAll('[data-ah]').forEach(b=>b.onclick=()=>set(d=>{ d.setHours(+b.dataset.ah,0,0,0); }));
+  $('#atOk').onclick=closeSheet; }
 function newQ(){ return {id:Date.now().toString(36),at:new Date().toISOString(),by:S.by,
   who:{type:'',office:'',cm:'',rel:'',org:''},what:[],
   p:{name:'',sex:'',age:'',area:'',lv:'',move:'',dem:'',live:'',dis:[],med:[],needs:[]},asked:[],
@@ -360,7 +374,7 @@ function summaryRows(q){ if(q.kind==='r') return summaryRowsR(q); const w=q.who;
    ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
 function memoPanel(q){ const rows=summaryRows(q).map(([k,v])=>`<div class="mrow"><div class="k">${k}</div><div class="v ${v?'':'none'}">${v?esc(v):'—'}</div></div>`).join('');
   const f=flags(q).map(([c,m])=>`<div class="flag ${c}">${esc(m)}</div>`).join('');
-  return `<div class="panel"><h4>🧾 受付メモ（自動作成）</h4><div class="hint" style="margin-bottom:6px">${fmtD(q.at)} 受付</div>${rows}${f?`<div class="flags">${f}</div>`:''}
+  return `<div class="panel"><h4>🧾 受付メモ（自動作成）</h4><button class="btn ghost" onclick="atPick()" style="width:100%;margin-bottom:8px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;text-align:left"><span style="white-space:nowrap">📅 ${fmtD(q.at)} 受付</span><span style="font-size:13px;color:var(--accent)">✎ 来た日を変える</span></button>${rows}${f?`<div class="flags">${f}</div>`:''}
    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1" id="copyBtn">📋 コピー</button><button class="btn ghost" style="flex:1" id="prtBtn">🖨 印刷</button></div></div>`; }
 function memoText(q){ return (q.kind==='r'?'【利用者の相談 受付メモ】':'【新規問い合わせ 受付メモ】')+fmtD(q.at)+'\n'+summaryRows(q).filter(r=>r[1]).map(([k,v])=>`${k}：${v}`).join('\n')+(flags(q).length?'\n【注意】\n'+flags(q).map(f=>'・'+f[1]).join('\n'):''); }
 
@@ -636,7 +650,7 @@ function done(q,i){ if(q.kind==='r') return !![q.u&&q.who.type,q.what.length,q.w
 function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
 function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'all');
   const okA=q=>af==='all'||(q.kind!=='r'&&(af==='mi'?!q.adopt:q.adopt===af));
-  const qs=S.q.filter(q=>(lf==='all'||(lf==='r')===(q.kind==='r'))&&okA(q));
+  const qs=S.q.filter(q=>(lf==='all'||(lf==='r')===(q.kind==='r'))&&okA(q)).sort((a,b)=>b.at<a.at?-1:1);
   const NQ=S.q.filter(q=>q.kind!=='r'); const cnt=k=>k==='all'?NQ.length:NQ.filter(q=>k==='mi'?!q.adopt:q.adopt===k).length;
   const abar=lf==='r'?'':`<div class="hint" style="font-weight:800;margin:-4px 0 4px">新規の問い合わせの採用・不採用</div><div class="ctabs atabs">${[['all','すべて'],['mi','⏳ 未決定'],['採用','✅ 採用'],['不採用','✖ 不採用']].map(([k,l])=>`<button class="ctab ${af===k?'on':''} a-${k}" data-af="${k}">${l}<small>${cnt(k)}件</small></button>`).join('')}</div>`;
   const fbar=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span><button class="btn ghost" id="mvBtn" style="min-height:40px;padding:6px 12px">📦 データの引っ越し</button><div class="sp"></div><div class="ctabs" style="position:static;margin:0;flex:0 1 420px">${[['all','すべて'],['n','🌱 新規'],['r','👵 利用者の相談']].map(([k,l])=>`<button class="ctab ${lf===k?'on':''}" data-lf="${k}" style="font-size:16px;min-height:44px">${l}</button>`).join('')}</div></div>`;
@@ -740,7 +754,7 @@ render();
 <script>
 /* ===== 受付の共有（介護記録アプリと同じスプレッドシートの「介護記録_設定」に1件1行で保存） =====
    つなぎ先はURLの #k= の鍵で開く（ENC_SYNC は本番の公開時に入れる）。鍵がない開き方では今まで通りこのiPadだけに保存。 */
-const ENC_SYNC={"salt": "qKzOanv0SxN8EBYE/atujQ==", "iv": "NRgQHD5yH/rZsrft", "ct": "cV1cZjpufuHQRw6Wlwpt2tZ95WETjzqnxevpSZds7pmJq7CnpC8E+5D3reRv5GUqvuhdQ5Pq8lZhXO/iKUtlETvh8jyRcf5VRe2QKqbSJLWWmJIqUp2BfFc5XbDGhJQ9qQbuIkdOaxYRGtU4PCRXDToWN6dm0kpOR+c1cgR9/KU2TP69Dj6PLpDR9ee3qRbKu+vN604ho5KD/1Vb/PyBw6sLAr2M3Xz9RP9eKdeHtmw=", "iter": 200000};
+const ENC_SYNC={"salt": "EpppPsIR6ECsfmtNaSOrgw==", "iv": "Gt+ilesHt0yKk3j0", "ct": "yPFBP4s7+xZ8PLEMIPAFVyIUSKBH3xaSPFQ9grbUANxL3wigHmzMmq0F2Fc0Q/nFseNtbzJrEU2kRHyo4ndvYUEw7zdpNR13CUsdRKZPoeam/gMqu4jFKnAw5xFf5taulBn5h81g7ykHQt6HK779By0CjLuWU+HwEATcFIEK67g5F9sR+ntHPjQGXW/L73n6Bjhnyd2lTLtSJewEDyP75y3+RQgnQUTtKEId6tg4j3Y=", "iter": 200000};
 let SYNC=null, syBusy=false, syErr='', syAt='', syTm=null, syFirst=false;
 const SYK='soudan|';
 function syH(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return String(h); }
