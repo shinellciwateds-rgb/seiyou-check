@@ -3321,9 +3321,10 @@ function printNow(blob){
 }
 // 連絡帳：1回押すだけで、ドライブ（ご家族ページ・16時のLINE）に保存して、そのあと紙に印刷できる
 // 送る前に一度だけ確認（ご家族ページ・LINEに出るので、まちがいを送らないように）
-// 紙に印刷する人：利用者一覧で「📄 紙の連絡帳」にチェックした人だけ（まだ誰にもチェックが無い間は、今まで通り全員）
+// 紙に印刷する人：利用者一覧で「📄 紙の連絡帳」にチェックした人だけ（誰にもチェックが無いときは印刷しない＝全員分の誤印刷を防ぐ）
 function paperSet(){ return S.users.some(u=>u.paper); }
-function paperIds(ids){ return paperSet()?ids.filter(id=>{ const u=userById(id); return u&&u.paper; }):ids.slice(); }
+function paperIds(ids){ return ids.filter(id=>{ const u=userById(id); return u&&u.paper; }); }
+const NOPAPER_MSG='紙の連絡帳の方が決まっていないので、印刷はしません。利用者一覧で、紙の方に「📄 紙の連絡帳の方」のチェックを入れてください。';
 function confirmBooks(go){
   const sentIds=(PV.ids||[]).filter(id=>sentOf(id)), sentNames=sentIds.map(id=>`${dn(userById(id).n)}（${sentOf(id).at}）`);
   const names=(PV.ids||[]).map(id=>dn(userById(id).n)), pids=paperIds(PV.ids||[]), pn=pids.map(id=>dn(userById(id).n));
@@ -3333,7 +3334,7 @@ function confirmBooks(go){
     <div style="font-size:15px;line-height:1.7;color:#3b4a62">「OK」を押すと、<b>ご家族ページに送られ</b>（LINEのお知らせは16時）、紙の連絡帳の方だけ紙に印刷できます。<br>名前・記録・ご家族へのメッセージにまちがいがないか、もう一度見てください。</div>
     ${sentIds.length?`<div style="margin:10px 0 6px;padding:10px 12px;background:#fde7e3;border:2px solid #d55a4a;border-radius:10px;font-size:15px;color:#7a1f14"><b>⚠ 今日もう送った人が ${sentIds.length}名 います</b><br>${sentNames.map(esc).join('、')}<br>もう一度送ると、同じファイルが新しい内容で上書きされます（2通にはなりません）。直していないなら送らなくて大丈夫です。</div>`:''}
     <div style="margin:10px 0 6px;padding:8px 12px;background:#e8f1fb;border-radius:10px;font-size:15px;color:#1f2933"><b>☁ ドライブに保存（全員）${names.length}名</b><br>${names.map(esc).join('、')}</div>
-    <div style="margin:0 0 10px;padding:8px 12px;background:#fff4d6;border-radius:10px;font-size:15px;color:#1f2933"><b>🖨 紙に印刷 ${pn.length}名</b>${paperSet()?'':'（紙の連絡帳の方がまだ決まっていないので全員）'}<br>${pn.map(esc).join('、')||'なし（紙の連絡帳の方はいません）'}</div>
+    <div style="margin:0 0 10px;padding:8px 12px;background:#fff4d6;border-radius:10px;font-size:15px;color:#1f2933"><b>🖨 紙に印刷 ${pn.length}名</b><br>${paperSet()?(pn.map(esc).join('、')||'なし（この中に紙の連絡帳の方はいません）'):`<span style="color:#b3261e;font-weight:700">⚠ ${NOPAPER_MSG}</span>`}</div>
     <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">戻って確認する</button><button class="btn primary" data-ok style="flex:1">OK、送って印刷する</button></div></div>`;
   w.querySelector('[data-x]').onclick=()=>w.remove();
   w.querySelector('[data-ok]').onclick=()=>{ w.remove(); go(); };
@@ -3365,7 +3366,7 @@ function showSendLog(onPrint,np){
     ${PV_MISS?`<div style="color:#b3261e;font-weight:700;margin:6px 0">⚠ 写真が${PV_MISS}枚読み込めず、PDFに入っていません。通信を確かめて、もう一度押してください</div>`:''}
     ${L.map(row).join('')||'<div style="color:#3d4b59">（対象なし）</div>'}
     <div style="font-size:13px;color:#5b6773;margin-top:10px">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
-    ${onPrint?`<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">閉じる</button><button class="btn primary" data-p style="flex:2">🖨 紙に印刷する${np?`（紙の連絡帳 ${np}名）`:''}</button></div>`:`${np===0?'<div style="font-size:14px;color:#3b4a62;margin-top:10px">紙の連絡帳の方はいないので、印刷はありません。</div>':''}<button class="btn primary" data-x style="margin-top:14px;width:100%">OK</button>`}</div>`;
+    ${onPrint?`<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">閉じる</button><button class="btn primary" data-p style="flex:2">🖨 紙に印刷する${np?`（紙の連絡帳 ${np}名）`:''}</button></div>`:`${np===0?(paperSet()?'<div style="font-size:14px;color:#3b4a62;margin-top:10px">紙の連絡帳の方はいないので、印刷はありません。</div>':`<div style="font-size:15px;color:#b3261e;font-weight:700;margin-top:10px;padding:8px 12px;background:#fde7e3;border-radius:10px">⚠ ${NOPAPER_MSG}</div>`):''}<button class="btn primary" data-x style="margin-top:14px;width:100%">OK</button>`}</div>`;
   w.querySelector('[data-x]').onclick=()=>w.remove();
   if(onPrint) w.querySelector('[data-p]').onclick=()=>{ w.remove(); onPrint(); };
   document.body.appendChild(w);
