@@ -220,6 +220,12 @@ tr.walarm>td.nm{color:#b3121f;font-weight:800}
 .wnow .yen{margin-left:8px;font-size:13px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff}.wnow.paid .yen{background:var(--amber)}
 .wlist{display:flex;flex-wrap:wrap;gap:6px;min-width:220px}
 .wchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:2px 2px 2px 10px;border-radius:999px;background:var(--accent-bg);white-space:nowrap}.wchip.paid{background:var(--amber-bg)}
+.tlpick{min-width:96px}.tlpick.on{background:var(--accent);border-color:var(--accent);color:#fff}
+tr.tlsel td{background:var(--accent-bg)}
+tr.tlsel .wchip:not(.paid){background:#fff}
+.tlchip{border:0;background:transparent;font:inherit;font-weight:700;padding:6px 2px;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.wx.sure{width:auto;padding:0 8px;background:var(--red);color:#fff;font-size:13px;border-radius:999px}
+.tlbox .btn[disabled]{opacity:.45}
 .wx{border:0;background:transparent;color:var(--red);font-size:16px;font-weight:800;width:34px;height:34px;border-radius:50%}
 .pkcell{display:flex;flex-direction:column;gap:6px;min-width:250px}.pkrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pklab{font-size:14px;font-weight:700;color:var(--sub,#666)}
 .pktime{height:44px;font-size:18px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:inherit;width:140px}.pktime.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
@@ -1247,9 +1253,10 @@ function describeShortVital(x){
 /* 一括入力 */
 const PICK_IN=[['',['09:00','09:30','10:30']]], PICK_OUT=[['',['16:00']],['午前利用',['12:00','12:30']]];
 let bulkDrink='お茶';
+const bulkSelT=new Set();   // 一括入力の排泄：まとめて記録する人
 function viewBulk(){
   const ids=todayIds();
-  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['bath','入浴'],['rec','レク'],['weight','体重']];
+  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['toilet','排泄'],['bath','入浴'],['rec','レク'],['weight','体重']];
   let h=banner()+`<div class="bar"><div class="seg">${segs.map(([k,n])=>`<button data-act="bk" data-kind="${k}" class="${bulkKind===k?'on':''}">${KINDS[k].i} ${n}</button>`).join('')}</div>
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
@@ -1260,6 +1267,8 @@ function viewBulk(){
       <div class="wnow ${py?'paid':'free'}">いま選んでいる飲み物：<b>${esc(bulkDrink)}</b>${py?`<span class="yen">有料 ${py}円</span>`:'<span class="yen">無料</span>'}　→ 下の「＋100」などを押すと記録されます</div></div>`; }
   if(bulkKind==='pick'&&ids.length){ const bt=(dir,ts)=>ts.map(v=>`<button class="mini pkt" data-act="bpall" data-v="${dir}" data-t="${v}">${+v.slice(0,2)}:${v.slice(3)}</button>`).join('');
     h+=`<div class="daybox"><b>✅ まとめて入力</b><span class="pklab">お迎え</span>${bt('お迎え',['09:00','09:30','10:30'])}<span class="pklab" style="margin-left:8px">お送り</span>${bt('お送り',['16:00','12:00','12:30'])}<span class="hint" style="flex-basis:100%">時刻を押すと、その時刻の人が全員選ばれます。確かめて「保存」を押すだけです。</span></div>`; }
+  if(bulkKind==='toilet'&&ids.length){ [...bulkSelT].forEach(id=>{ if(!ids.includes(id)) bulkSelT.delete(id); }); const n=bulkSelT.size;
+    h+=`<div class="daybox tlbox"><b>✅ まとめて入力</b><button class="btn ghost" data-act="btall">${n===ids.length?'選ぶのをやめる':'全員を選ぶ'}</button><button class="btn primary" data-act="btgo" ${n?'':'disabled'}>🚻 選んだ${n?` ${n}名`:'人'}に排泄を記録</button><span class="hint" style="flex-basis:100%">同じ内容の人を「選ぶ」で選んで、上の青いボタンを押すと、いつもの排泄の画面が出ます。保存すると選んだ全員に同じ内容で入ります。1人だけのときは、その人の「＋ 記録」を押します。</span></div>`; }
   if(bulkKind==='weight') return h+viewWeight(ids);
   if(!ids.length) return h+`<div class="empty">この日の利用者がいません。「個別の記録」タブの「＋ 利用者を選ぶ」で選んでください。</div>`;
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
@@ -1268,13 +1277,14 @@ function viewBulk(){
   if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}${drinkYen(bulkDrink)?'・有料':''}）</th><th>今日入れた分（間違えたら ✕ で取り消し）</th><th>本日合計</th>`;
   if(bulkKind==='rec') h+='<th>レク（参加した時刻）</th><th>参加の様子</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
+  if(bulkKind==='toilet') h+='<th>選ぶ</th><th>1人ずつ</th><th>今日の排泄（押すと直せます）</th><th>回数</th>';
   if(bulkKind==='pick') h+='<th>お迎え（着いた時刻）</th><th>お送り（出発した時刻）</th>';
   h+='</tr></thead><tbody>';
   ids.forEach(id=>{
     const u=userById(id); const es=entriesOf(id);
     const first=es.find(e=>e.kind===bulkKind);
     const x=first?first.data:{};
-    h+=`<tr data-uid="${id}"><td class="nm">${esc(dn(u.n))}</td>`;
+    h+=`<tr data-uid="${id}"${bulkKind==='toilet'&&bulkSelT.has(id)?' class="tlsel"':''}><td class="nm">${esc(dn(u.n))}</td>`;
     if(bulkKind==='vital'){
       const inp=(k,ph)=>`<td><input class="num ${isBad(k,x[k])?'bad':''}" inputmode="decimal" data-bv="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"></td>`;
       h+=inp('t','例 36.5')+inp('sys','例 120')+inp('dia','例 70')+inp('p','例 70')+inp('o','例 97')+`<td class="saved">${first?'✓ '+first.time:''}</td>`;
@@ -1304,6 +1314,14 @@ function viewBulk(){
         ${e?`<div class="saved">✓ ${t} ${esc(e.data.what||'')}</div>`:''}</div></td>
         <td><div class="minis">${REC_JOIN.map(v=>`<button class="mini ${e&&e.data.join===v?'on':''}" data-act="brj" data-v="${v}">${v}</button>`).join('')}</div></td>`;
     }
+    if(bulkKind==='toilet'){
+      const ts=es.filter(e=>e.kind==='toilet').sort((a,b)=>a.time<b.time?-1:1), on=bulkSelT.has(id), cnt=ts.filter(e=>e.data.type!=='有料品のみ').length;
+      const lab=e=>[e.data.type,e.data.type==='有料品のみ'?'':e.data.where,e.data.stool,e.data.help,e.data.inc&&e.data.inc!=='なし'?e.data.inc:'',(e.data.fees||[]).length?(e.data.fees||[]).map(f=>f.n).join('・'):''].filter(Boolean).join(' ');
+      h+=`<td><button class="mini tlpick ${on?'on':''}" data-act="btsel">${on?'✓ 選択中':'選ぶ'}</button></td>
+        <td><button class="mini" data-act="btone">＋ 記録</button></td>
+        <td><div class="wlist">${ts.map(e=>`<span class="wchip ${(e.data.fees||[]).length?'paid':''}"><button class="tlchip" data-act="edit" data-eid="${e.id}">${esc(e.time)} ${esc(lab(e))}</button><button class="wx" data-act="btx" data-eid="${e.id}" aria-label="取り消し">✕</button></span>`).join('')||'<span class="hint">まだありません</span>'}</div></td>
+        <td style="font-weight:800;font-size:18px;white-space:nowrap">${cnt} 回</td>`;
+    }
     if(bulkKind==='bath'){
       h+=`<td><div class="minis">${['一般浴','リフト浴','シャワー浴','清拭','中止','なし'].map(v=>`<button class="mini ${(first?x.how:'')===v?'on':''}" data-act="bb" data-v="${v}">${v}</button>`).join('')}</div></td><td class="saved">${first?'✓ '+first.time:''}</td>`;
     }
@@ -1314,6 +1332,7 @@ function viewBulk(){
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力するとすぐ保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
   if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日出ます。</div>`;
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
+  if(bulkKind==='toilet') h+=`<div class="hint" style="margin-top:8px">入れる内容（種類・場所・量・便の性状・介助・失禁・パットなどの有料品・メモ）は、1人ずつの排泄の画面と同じです。入れた記録は「今日の排泄」を押すと直せます。間違えたら ✕ を2回押すと取り消せます。</div>`;
   if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">① 上で飲み物を選ぶ（有料はオレンジ色）→ ② その人の「＋100」などを押す。押すたびに、その時刻で1杯分が記録されます。間違えたら「今日入れた分」の ✕ で取り消せます。</div>`;
   return h;
 }
@@ -1466,6 +1485,12 @@ function bindMain(){
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
       else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
+      else if(a==='btsel'){ const id=el.closest('tr').dataset.uid; bulkSelT.has(id)?bulkSelT.delete(id):bulkSelT.add(id); render(); }
+      else if(a==='btall'){ const ids=todayIds(); if(bulkSelT.size===ids.length) bulkSelT.clear(); else ids.forEach(id=>bulkSelT.add(id)); render(); }
+      else if(a==='btgo'){ const ids=todayIds().filter(id=>bulkSelT.has(id)); if(!ids.length){ toast('人を選んでください'); return; } openSheet(ids[0],'toilet',null,null,ids); }
+      else if(a==='btone'){ openSheet(el.closest('tr').dataset.uid,'toilet',null); }
+      else if(a==='btx'){ if(!el.dataset.sure){ el.dataset.sure=1; el.textContent='消す?'; el.classList.add('sure'); setTimeout(()=>{ if(el.isConnected){ delete el.dataset.sure; el.textContent='✕'; el.classList.remove('sure'); } },4000); return; }
+        needStaff(()=>{ const e=S.entries.find(x=>x.id===el.dataset.eid); S.entries=S.entries.filter(x=>x.id!==el.dataset.eid); save(); render(); if(e) toast(`取り消しました：${dn(userById(e.uid).n)} 様 ${e.time} ${e.data.type||'排泄'}`); }); }
       else if(a==='bpall'){ needStaff(()=>openPickAll(el.dataset.v,el.dataset.t)); }
       else if(a==='bdk'){ bulkDrink=el.dataset.v; render(); }
       else if(a==='wv'){ wView=el.dataset.v; render(); }
@@ -1641,10 +1666,11 @@ function myChips(kind,target){ const m=myTplOf(kind); return `<div class="phr mi
 function phr(kind,target){const p=PHRASES[kind]||[]; return `<div class="rbtns" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" class="tplbtn" style="margin-top:0" data-kind="${kind}" data-target="${target}">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" data-mic="${target}">🎤 音声入力</button><button type="button" class="tplbtn reg" style="margin-top:0" data-reg="${kind}" data-target="${target}">⭐ 自分の定型文を登録</button></div>
   <div class="myhint">⭐ 毎回書く文は「自分の定型文を登録」で登録すると、次から下の⭐ボタン1回で入ります。</div>`+myChips(kind,target)+(p.length?`<div class="phr" data-target="${target}">`+p.map(t=>`<button type="button">${esc(t)}</button>`).join('')+'</div>':'')}
 
-function openSheet(uid,kind,entry,preTime){
+function openSheet(uid,kind,entry,preTime,multi){
   needStaff(()=>{
   const u=userById(uid); const x=entry?{...entry.data}:{};
-  const dk=`${dayStr()}|${uid}|${kind}|${entry?entry.id:'new'}`;
+  multi=multi&&multi.length>1&&!entry?multi:null;   // 一括入力：選んだ人全員に同じ内容で入れる
+  const dk=`${dayStr()}|${multi?'まとめて':uid}|${kind}|${entry?entry.id:'new'}`;
   let body='';
   if(kind==='vital'){
     const vb=(k,l,u2,ph)=>`<div class="vbox ${isBad(k,x[k])?'bad':''}"><label>${l}</label><input inputmode="decimal" data-f="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"><div class="u">${u2}</div></div>`;
@@ -1797,7 +1823,7 @@ function openSheet(uid,kind,entry,preTime){
     body=`<div class="field"><label>様子・特記事項</label><textarea data-f="text" style="min-height:150px">${esc(x.text||'')}</textarea>${phr('note','text')}<div class="hint" style="margin-top:6px">定型文をタップすると追加されます。🎤を押すと話した言葉が入ります。</div></div>`;
   }
   sh.innerHTML=`<h3><span class="tag k-${kind}" style="font-size:16px">${KINDS[kind].i} ${KINDS[kind].n}</span>${entry?'の修正':''}</h3>
-    <div class="who">${esc(dn(u.n))} 様</div>
+    <div class="who"${multi?' style="font-weight:800;color:var(--accent)"':''}>${multi?`選んだ ${multi.length}名：${multi.map(id=>esc(dn(userById(id).n))+' 様').join('、')}`:esc(dn(u.n))+' 様'}</div>
     <div class="field" style="margin-top:6px"><label>記録者（タップで変えられます）</label><div class="stfpick" id="byPick">${[...new Set(S.staff.concat(entry&&entry.by&&!S.staff.includes(entry.by)?[entry.by]:[]))].map(n=>`<button type="button" class="${n===(entry?entry.by:S.me)?'on':''}" data-by="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:(preTime||nowHM())}">${kind==='snack'?`<button type="button" class="btn ghost" style="margin-left:8px;padding:8px 16px" onclick="document.getElementById('etime').value='15:00'">15:00</button>`:''}</div>
     ${body}
@@ -1807,7 +1833,7 @@ function openSheet(uid,kind,entry,preTime){
   if(draftLoad(dk)){ const nb=document.createElement('div'); nb.className='note-banner'; nb.style.margin='6px 0';
     nb.innerHTML='✏️ <div><b>書きかけを戻しました。</b>まだ保存されていません（未入力のままです）。<br>続けて書いて「保存」を押してください。<button type="button" class="btn ghost" id="draftClr" style="margin-left:6px;padding:6px 12px">書きかけを消す</button></div>';
     sh.querySelector('h3').after(nb);
-    nb.querySelector('#draftClr').onclick=()=>{ draftDel(dk); closeSheet(); render(); openSheet(uid,kind,entry,preTime); }; }
+    nb.querySelector('#draftClr').onclick=()=>{ draftDel(dk); closeSheet(); render(); openSheet(uid,kind,entry,preTime,multi); }; }
   // 送迎：送迎車なら「送迎した職員」、それ以外なら「送迎しなかった理由」／入浴：中止なら理由
   const condShow=()=>{ const on=n=>{ const b=sh.querySelector(`[data-name=${n}] .opt.on`); return b?b.dataset.v:''; };
     const pn=document.getElementById('pickNoF'), dv=document.getElementById('driverF'), bs=document.getElementById('bathStopF');
@@ -1889,10 +1915,12 @@ function openSheet(uid,kind,entry,preTime){
     if(entry&&entry.data.af) data.af=entry.data.af;   // 自動で入った記録（直した後も「自動の印」だけ残す）
     if(entry&&entry.data.auto&&kind==='rec') data.auto=entry.data.auto;
     if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
+    else if(multi){ const t0=Date.now(); multi.forEach(id=>S.entries.push({id:id+kind+t0.toString(36),d:dayStr(),uid:id,time,kind,data:JSON.parse(JSON.stringify(data)),by:by||S.me,ts:t0})); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
     if(kind==='meal') setLunchWater(entry||S.entries[S.entries.length-1],wml&&wml!=='なし'?wml:'');   // 昼食時のお茶も一緒に
     if(kind==='snack') setSnackWater(entry||S.entries[S.entries.length-1],swml&&swml!=='なし'?swml:'');   // おやつ時のお茶も一緒に
-    draftDel(dk); save(); closeSheet(); render(); toast('保存しました');
+    if(multi) bulkSelT.clear();
+    draftDel(dk); save(); closeSheet(); render(); toast(multi?`${multi.length}名に保存しました`:'保存しました');
     if(kind==='weight'){ const pv=weightBefore(uid,dayStr().slice(0,7)); if(isWAlarm(data.kg,pv)) weightAlarm(dn(userById(uid).n),data.kg,pv); }
   };
   });
