@@ -439,7 +439,8 @@ function kirokuHiyariVals_(sid, v, by){         // フォームの各質問に�
   var tell = String(x.tell || '').split('・').filter(String).map(function(t){ return KIROKU_HIYARI_TELL[t] || t; });
   if (!tell.length) tell = ['連絡はしていない。'];
   var after = (x.act || '') + (x.hurt ? (x.act ? '\n' : '') + 'けがの程度：' + x.hurt : '') + (x.tellAt ? '\n連絡：' + x.tellAt : '');
-  return {day: new Date(ymd[0], ymd[1] - 1, ymd[2]), when: new Date(ymd[0], ymd[1] - 1, ymd[2], tm ? +tm[1] : 0, tm ? +tm[2] : 0), team: team, tell: tell,
+  // フォームの日付・日時はUTCの値で入るので、UTCで組み立てる（日本時間で作ると9時間ずれる）
+  return {day: new Date(Date.UTC(ymd[0], ymd[1] - 1, ymd[2])), when: new Date(Date.UTC(ymd[0], ymd[1] - 1, ymd[2], tm ? +tm[1] : 0, tm ? +tm[2] : 0)), team: team, tell: tell,
     place: KIROKU_HIYARI_PLACE[x.place] || x.place || 'その他', what: (x.cat ? '【' + x.cat + '】' : '') + (x.what || ''), after: after, prevent: x.prevent || ''};
 }
 function kirokuHiyariForm_(fid, sid, v, nm, by, prev){
