@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f6">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="問い合わせ受付">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>問い合わせ受付（試作）</title>
+<meta name="claude:search" content="デイサービスの相談員が新規利用の問い合わせ電話を受けながら、ボタンをタップするだけで受付メモを作るiPad向けアプリ。相手・用件・ご本人の状態・希望日・結果の5ステップで、空き状況カレンダーと送迎範囲の判定、次にやることリストが自動で出ます。受付票、電話受付フォーム。">
+<style>
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#28323c; --sub:#6f7c88; --line:#dbe3ea;
+  --accent:#3b7fb0; --accent-bg:#e1eef8; --accent-ink:#ffffff;
+  --red:#d55a4a; --red-bg:#fde7e3; --amber:#c98a1d; --amber-bg:#fcf0d6; --ok:#3f9a74; --ok-bg:#e0f2e9;
+  --gray-bg:#eef1f4; --shadow:0 2px 12px rgba(30,55,80,.08); --r:16px;
+  --c1:#3b8fc4; --c2:#8a6cc1; --c3:#d5694f; --c4:#d9962b; --c5:#3f9a74;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1a1f25; --card:#242b33; --ink:#eaf0f5; --sub:#a0adb9; --line:#36404a;
+    --accent:#5a9bd0; --accent-bg:#22384a; --red-bg:#4a2a25; --amber-bg:#4a3a1c; --ok-bg:#20402f; --gray-bg:#2c343d; --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1a1f25; --card:#242b33; --ink:#eaf0f5; --sub:#a0adb9; --line:#36404a;
+  --accent:#5a9bd0; --accent-bg:#22384a; --red-bg:#4a2a25; --amber-bg:#4a3a1c; --ok-bg:#20402f; --gray-bg:#2c343d; --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:17px;line-height:1.5;padding-bottom:40px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);padding:10px 0 0;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:19px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand .dot{width:32px;height:32px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:16px}
+.brand small{font-weight:600;font-size:12px;color:var(--amber);background:var(--amber-bg);padding:2px 8px;border-radius:999px}
+.sp{flex:1}
+.pill{border:0;background:var(--card);height:46px;padding:0 16px;border-radius:999px;box-shadow:var(--shadow);font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pill.primary{background:var(--accent);color:#fff}
+.gear{border:0;background:var(--card);width:46px;height:46px;border-radius:50%;box-shadow:var(--shadow);font-size:19px}
+nav.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav.tabs button{border:0;background:transparent;padding:10px 18px 12px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap;font-size:16px}
+nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+nav.tabs .badge{background:var(--red);color:#fff;border-radius:999px;font-size:12px;padding:0 7px;margin-left:4px}
+main{padding-top:16px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:18px}
+.bar .count{color:var(--sub);font-size:15px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--card);box-shadow:var(--shadow);min-height:46px}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--gray-bg);box-shadow:none}
+.btn.danger{background:var(--red-bg);color:var(--red);box-shadow:none}
+.btn.ok{background:var(--ok);color:#fff}
+.btn:disabled{opacity:.4}
+.note-banner{background:var(--amber-bg);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px;display:flex;gap:8px;align-items:flex-start}
+.note-banner b{color:var(--amber)}
+.panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
+.hint{font-size:13px;color:var(--sub)}
+.empty{background:var(--card);border-radius:var(--r);padding:40px 20px;text-align:center;color:var(--sub)}
+
+/* options (same as 介護記録) */
+.field{margin:14px 0}
+.field>label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub);font-weight:700;margin-bottom:6px}
+.field>label .req{color:var(--red);font-size:12px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:12px;min-height:52px;min-width:64px;padding:0 14px;font-weight:700;font-size:17px;position:relative}
+.opt.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.opt small{display:block;font-size:11px;font-weight:700;line-height:1.1;opacity:.85}
+.opt.big{min-height:76px;min-width:150px;font-size:18px}
+.opt.big span{display:block;font-size:24px;line-height:1.1}
+.opt.wide{flex:1 1 260px;text-align:left;padding:8px 14px}
+.opt.fav{border:3px solid #d4a72c;background:#fff8e1;box-shadow:0 0 0 1px #f1d58a inset}
+.opt.fav.on{background:var(--accent);border-color:#d4a72c;color:#fff}
+.favb{position:absolute;top:-9px;left:10px;font-size:11px;font-weight:800;border-radius:999px;padding:0 8px;background:#d4a72c;color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .opt.fav:not(.on){background:#3a3220}}
+:root[data-theme="dark"] .opt.fav:not(.on){background:#3a3220}
+.ctabs{display:flex;gap:0;margin:2px 0 10px;background:var(--gray-bg);border-radius:14px;padding:4px;position:sticky;top:118px;z-index:5}
+.ctab{flex:1;border:0;background:transparent;border-radius:11px;min-height:52px;font-size:19px;font-weight:800;color:var(--sub)}
+.ctab small{font-size:12px;margin-left:6px;font-weight:700}
+.ctab.on{background:var(--card);color:var(--accent);box-shadow:var(--shadow)}
+.optsep{flex-basis:100%;font-size:14px;font-weight:700;color:var(--sub);margin-top:8px}
+.opt .st{position:absolute;top:-8px;right:-6px;font-size:11px;font-weight:800;border-radius:999px;padding:0 7px;color:#fff}
+.st.ok{background:var(--ok)} .st.ask{background:var(--amber)} .st.ng{background:var(--red)}
+.opt.on .st{box-shadow:0 0 0 2px #fff}
+
+/* wizard */
+.wiz{display:grid;grid-template-columns:210px 1fr 330px;gap:14px;align-items:start}
+@media (max-width:1100px){.wiz{grid-template-columns:180px 1fr}.memo{grid-column:1/-1}}
+@media (max-width:760px){.wiz{grid-template-columns:1fr}}
+.rail{display:flex;flex-direction:column;gap:8px;position:sticky;top:120px}
+@media (max-width:760px){.rail{flex-direction:row;overflow-x:auto;position:static}}
+.rstep{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:14px;padding:10px 12px;text-align:left;display:flex;gap:10px;align-items:center;min-height:58px;border-left:6px solid var(--sc)}
+.rstep .n{width:30px;height:30px;border-radius:50%;background:var(--gray-bg);display:grid;place-items:center;font-weight:800;font-size:14px;flex:0 0 auto}
+.rstep b{display:block;font-size:15px;line-height:1.2}
+.rstep small{display:block;font-size:12px;color:var(--sub);line-height:1.2}
+.rstep.on{background:var(--accent-bg)}
+.rstep.done .n{background:var(--ok);color:#fff}
+.stage{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;min-height:60vh}
+.stage h3{margin:0 0 2px;font-size:22px;display:flex;align-items:center;gap:10px}
+.stage h3 .stp{font-size:13px;color:#fff;background:var(--sc);border-radius:8px;padding:2px 10px}
+.stage .goal{color:var(--sub);font-size:14px;margin-bottom:6px}
+.say{background:var(--accent-bg);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:15px}
+.say::before{content:"🗣 話し方の例";display:block;font-size:12px;font-weight:800;color:var(--accent)}
+.warn{background:var(--red-bg);border:2px solid var(--red);border-radius:12px;padding:10px 14px;margin:12px 0}
+.warn b{color:var(--red)}
+.navbtns{display:flex;gap:10px;margin-top:20px;position:sticky;bottom:0;background:var(--card);padding:10px 0 4px}
+.navbtns .btn{flex:1;min-height:58px;font-size:18px}
+.navbtns .btn.ghost{flex:0 0 140px}
+
+/* memo panel */
+.memo{position:sticky;top:120px}
+.memo .panel{padding:14px 16px}
+.memo h4{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:6px}
+.mrow{display:grid;grid-template-columns:72px 1fr;gap:6px;font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+.mrow .k{color:var(--sub);font-weight:700}
+.mrow .v.none{color:var(--sub);opacity:.6}
+.flags{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.flag{border-radius:10px;padding:7px 10px;font-size:13.5px;font-weight:700;display:flex;gap:6px}
+.flag.red{background:var(--red-bg);color:var(--red)} .flag.amber{background:var(--amber-bg);color:var(--amber)} .flag.ok{background:var(--ok-bg);color:var(--ok)}
+
+/* availability */
+.wdgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media (max-width:760px){.wdgrid{grid-template-columns:repeat(3,1fr)}}
+.wdc{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 6px;text-align:center;font-weight:800}
+.wdc .w{font-size:24px}
+.wdc .a{font-size:13px;white-space:nowrap}
+.wdc.on{border-color:var(--accent);background:var(--accent-bg)}
+.lvl-ok{color:var(--ok)} .lvl-mid{color:var(--accent)} .lvl-low{color:var(--amber)} .lvl-full{color:var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .h{text-align:center;font-size:13px;font-weight:800;color:var(--sub)}
+.cal .h.sun{color:var(--red)} .cal .h.sat{color:var(--accent)}
+.cd{border:2px solid var(--line);background:var(--bg);border-radius:12px;min-height:70px;padding:4px 6px;text-align:left;position:relative}
+.cd .d{font-weight:800;font-size:15px}
+.cd .a{font-size:13px;font-weight:800}
+.cd .n{font-size:11px;color:var(--sub);line-height:1.1}
+.cd.closed{opacity:.45}
+.cd.past{opacity:.35}
+.cd.blank{border:0;background:transparent}
+.cd.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 2px var(--accent) inset}
+.cd.on::after{content:"✓";position:absolute;top:2px;right:6px;color:var(--accent);font-weight:900}
+.cd.today{outline:2px dashed var(--amber);outline-offset:1px}
+
+/* list */
+.qlist{display:flex;flex-direction:column;gap:10px}
+.qcard{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;border:0;text-align:left;width:100%;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.qrow{display:flex;gap:8px;align-items:stretch}
+.qrow .qcard{flex:1}
+.qdel{border:0;background:var(--red-bg);color:var(--red);border-radius:var(--r);width:76px;font-size:22px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.qdel small{font-size:13px}
+.qcard .t{font-size:18px;font-weight:800}
+.qcard .s{font-size:14px;color:var(--sub)}
+.stag{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;color:#fff;white-space:nowrap}
+.stag.A{background:var(--ok)} .stag.B{background:var(--amber)} .stag.C{background:var(--accent)} .stag.D{background:#8a96a2} .stag.N{background:var(--gray-bg);color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.chip{font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--gray-bg);color:var(--sub);white-space:nowrap}
+.chip.red{background:var(--red-bg);color:var(--red);font-weight:700}
+.todo{display:flex;flex-direction:column;gap:8px}
+.todo button{border:2px solid var(--line);background:var(--bg);border-radius:12px;min-height:52px;text-align:left;padding:8px 14px;font-weight:700;display:flex;gap:10px;align-items:center}
+.todo button .bx{width:24px;height:24px;border-radius:7px;border:2.5px solid var(--sub);flex:0 0 auto;display:grid;place-items:center;font-size:15px}
+.todo button.on{background:var(--ok-bg);border-color:var(--ok)}
+.todo button.on .bx{background:var(--ok);border-color:var(--ok);color:#fff}
+.todo button.on .tx{text-decoration:line-through;opacity:.7}
+
+/* area */
+.area-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.area-grid{grid-template-columns:1fr}}
+.res{border-radius:14px;padding:14px 16px;font-size:18px;font-weight:800;margin-top:12px}
+.res.ok{background:var(--ok-bg);color:var(--ok)} .res.ask{background:var(--amber-bg);color:var(--amber)} .res.ng{background:var(--red-bg);color:var(--red)}
+.res small{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-top:2px}
+
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(10,20,30,.38);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+@media (min-width:700px){.overlay{align-items:center}}
+.sheet{background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+@media (min-width:700px){.sheet{border-radius:22px}}
+.sheet h3{margin:0 0 4px;font-size:21px}
+.sheet .acts{display:flex;gap:10px;margin-top:18px}
+.sheet .acts .btn{flex:1;min-height:56px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:#28323c;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+textarea.free{width:100%;min-height:70px;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+input.nm{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:18px}
+
+/* print preview in sheet */
+.pgv h1{font-size:20px;margin:0 0 4px} .pgv .sub{color:var(--sub);font-size:13px;margin-bottom:10px}
+.pgv table{width:100%;border-collapse:collapse;font-size:14px}
+.pgv th{width:96px;text-align:left;background:var(--gray-bg);padding:6px 8px;border:1px solid var(--line);vertical-align:top}
+.pgv td{padding:6px 8px;border:1px solid var(--line)} .pgv .fl{margin-top:10px;font-size:14px} .pgv .fl div{padding:2px 0}
+/* print */
+#print{display:none}
+@media print{
+  body{background:#fff;padding:0} header,main,.overlay,.toast{display:none!important} #print{display:block}
+  @page{size:A4;margin:14mm}
+  .pg h1{font-size:20px;margin:0 0 4px} .pg .sub{color:#555;font-size:12px;margin-bottom:10px}
+  .pg table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .pg th{width:30mm;text-align:left;background:#f0f4f7;padding:6px 8px;border:1px solid #ccd5dc;vertical-align:top}
+  .pg td{padding:6px 8px;border:1px solid #ccd5dc}
+  .pg .fl{margin-top:10px;font-size:12.5px} .pg .fl div{padding:3px 0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div class="brand"><div class="dot">📞</div>問い合わせ受付 <small>試作</small></div>
+    <div class="sp"></div>
+    <button class="pill" id="rlBtn" onclick="location.reload()">🔄 更新</button>
+    <button class="pill" id="byBtn">👤 <span id="byName">受付者を選ぶ</span></button>
+    <button class="pill primary" id="newBtn">＋ 新しい問い合わせ</button>
+    <button class="gear" id="gearBtn" aria-label="設定">⚙︎</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-t="new">📝 受付中</button>
+    <button data-t="list">📋 受付一覧</button>
+    <button data-t="aki">📅 空き状況</button>
+    <button data-t="area">🚐 送迎範囲</button>
+  </nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div id="print"></div>
+
+<script>
+const OFFICES=[{"name": "愛ケアセンター花巻", "tel": "0198-41-4141", "cms": [], "c": "花巻・居宅", "y": "あいけあ", "g": "あ行"}, {"name": "アイリス花巻指定居宅介護支援事業所", "tel": "0198-24-7211", "cms": ["藤原 慶子"], "fav": 1, "c": "花巻・居宅", "y": "あいりす", "g": "あ行"}, {"name": "いいとよ介護保険相談室", "tel": "0197-62-3366", "cms": ["小澤 正善"], "fav": 1, "c": "北上・居宅", "y": "いいとよかいご", "g": "あ行"}, {"name": "イケダ介護サービス指定居宅介護支援事業所", "tel": "0198-36-1266", "cms": [], "c": "花巻・居宅", "y": "いけだ", "g": "あ行"}, {"name": "石鳥谷地域包括支援センター", "tel": "0198-41-4012", "cms": [], "c": "花巻・包括", "y": "いしどりや", "g": "あ行"}, {"name": "医心館居宅介護支援事業所北上", "tel": "", "cms": [], "c": "北上・居宅", "y": "いしんかん", "g": "あ行"}, {"name": "エスカール在宅介護支援センター", "tel": "", "cms": [], "c": "北上・居宅", "y": "えすかーる", "g": "あ行"}, {"name": "大谷荘指定居宅介護支援事業所", "tel": "0198-25-2504", "cms": ["新毛 みどり", "小原 悠子"], "fav": 1, "c": "花巻・居宅", "y": "おおたにそう", "g": "あ行"}, {"name": "大迫地域包括支援センター", "tel": "0198-29-4856", "cms": [], "c": "花巻・包括", "y": "おおはさま", "g": "あ行"}, {"name": "かんな居宅介護支援事業所", "tel": "", "cms": [], "c": "花巻・居宅", "y": "かんな", "g": "か行"}, {"name": "北上市社会福祉協議会指定居宅介護支援事業所", "tel": "0197-64-1212", "cms": [], "c": "北上・居宅", "y": "きたかみししゃかい", "g": "か行"}, {"name": "居宅介護支援事業所きたかみ", "tel": "", "cms": [], "c": "北上・居宅", "y": "きょたくかいごしえんじぎょうしょきたかみ", "g": "か行"}, {"name": "居宅介護支援事業所福老", "tel": "0198-23-3113", "cms": [], "c": "花巻・居宅", "y": "きょたくかいごしえんじぎょうしょふくろう", "g": "か行"}, {"name": "ケアプランセンターあゆみ", "tel": "0197-62-6022", "cms": [], "c": "北上・居宅", "y": "けあぷらんせんたーあゆみ", "g": "か行"}, {"name": "ケアプランセンター六花", "tel": "", "cms": [], "c": "花巻・居宅", "y": "けあぷらんせんたーりっか", "g": "か行"}, {"name": "さくら爽居宅介護支援事業所", "tel": "0197-63-7723", "cms": ["服部 伸代", "菅原 江梨子"], "fav": 1, "c": "北上・居宅", "y": "さくらそう", "g": "さ行"}, {"name": "ＪＡいわて花巻指定居宅支援きたかみ事業所", "tel": "0197-71-7373", "cms": ["澤田 久美子", "小笠原 佳奈子", "藤井 澄子", "亀田 明美"], "fav": 1, "c": "北上・居宅", "y": "じぇいえーいわてはなまききたかみ", "g": "さ行"}, {"name": "ＪＡいわて花巻介護センターにいぼり", "tel": "0198-45-6667", "cms": [], "c": "花巻・居宅", "y": "じぇいえーいわてはなまきにいぼり", "g": "さ行"}, {"name": "SOMPOケア北上居宅介護支援", "tel": "0197-88-2890", "cms": [], "c": "北上・居宅", "y": "そんぽけあ", "g": "さ行"}, {"name": "地域包括支援センターいいとよ", "tel": "0197-62-4100", "cms": [], "c": "北上・包括", "y": "ちいきほうかついいとよ", "g": "た行"}, {"name": "地域包括支援センター北上中央", "tel": "0197-72-6178", "cms": [], "c": "北上・包括", "y": "ちいきほうかつきたかみ", "g": "た行"}, {"name": "地域包括支援センター展勝地", "tel": "0197-61-0225", "cms": [], "c": "北上・包括", "y": "ちいきほうかつてんしょうち", "g": "た行"}, {"name": "地域包括支援センター本通り", "tel": "0197-72-7254", "cms": [], "c": "北上・包括", "y": "ちいきほうかつほんどおり", "g": "た行"}, {"name": "地域包括支援センターわっこのわ", "tel": "0197-62-3247", "cms": [], "c": "北上・包括", "y": "ちいきほうかつわっこ", "g": "た行"}, {"name": "東和荘指定居宅介護支援事業所", "tel": "0198-44-3353", "cms": [], "c": "花巻・居宅", "y": "とうわそう", "g": "た行"}, {"name": "東和地域包括支援センター", "tel": "0198-29-4817", "cms": [], "c": "花巻・包括", "y": "とうわちいき", "g": "た行"}, {"name": "ニチイケアセンター北上", "tel": "0197-65-1801", "cms": ["金井 陽子"], "fav": 1, "c": "北上・居宅", "y": "にちいけあせんたー", "g": "な行"}, {"name": "八天の里在宅介護支援センター", "tel": "0197-66-6500", "cms": [], "c": "北上・居宅", "y": "はってんのさと", "g": "は行"}, {"name": "花巻市社会福祉協議会指定居宅介護支援事業所", "tel": "", "cms": [], "c": "花巻・居宅", "y": "はなまきししゃかい", "g": "は行"}, {"name": "花巻市社会福祉協議会指定東和居宅介護支援事業所", "tel": "", "cms": [], "c": "花巻・居宅", "y": "はなまきししゃかいとうわ", "g": "は行"}, {"name": "花巻市華の苑指定居宅介護支援センター", "tel": "", "cms": [], "c": "花巻・居宅", "y": "はなまきしはなのその", "g": "は行"}, {"name": "花巻中央地域包括支援センター", "tel": "0198-24-7246", "cms": [], "c": "花巻・包括", "y": "はなまきちゅうおう", "g": "は行"}, {"name": "花巻西地域包括支援センター", "tel": "0198-29-4873", "cms": ["三浦 由佳子"], "fav": 1, "c": "花巻・包括", "y": "はなまきにし", "g": "は行"}, {"name": "ハートケアステーション絆", "tel": "", "cms": [], "c": "北上・居宅", "y": "はーとけあ", "g": "は行"}, {"name": "日高見介護保険相談室", "tel": "0197-61-0809", "cms": ["高橋 和彰", "菅野 麻美", "児玉 和喜", "今野 友貴", "田鎖 直子", "及川 知恵子", "菅原 孝子", "菊池 絵美香", "佐藤 あゆみ", "佐藤 響子"], "fav": 1, "c": "北上・居宅", "y": "ひたかみ", "g": "は行"}, {"name": "ふくろうの森指定居宅介護支援事業所", "tel": "", "cms": [], "c": "花巻・居宅", "y": "ふくろうのもり", "g": "は行"}, {"name": "宝寿会指定居宅介護支援事業所", "tel": "0198-45-2143", "cms": [], "c": "花巻・居宅", "y": "ほうじゅかい", "g": "は行"}, {"name": "ほっと水神居宅介護支援事業所", "tel": "0197-73-8016", "cms": [], "c": "北上・居宅", "y": "ほっとすいじん", "g": "は行"}, {"name": "ほほえみ相談室", "tel": "0197-62-3450", "cms": [], "c": "北上・居宅", "y": "ほほえみ", "g": "は行"}, {"name": "まちなかデイ居宅介護支援", "tel": "", "cms": [], "c": "花巻・居宅", "y": "まちなか", "g": "ま行"}, {"name": "居宅介護支援事業所やすらぎ", "tel": "0197-62-3855", "cms": ["長野 陽子"], "fav": 1, "c": "北上・居宅", "y": "やすらぎ", "g": "や行"}, {"name": "ゆうゆうの里指定居宅介護支援事業所", "tel": "0198-46-1003", "cms": [], "c": "花巻・居宅", "y": "ゆうゆうのさと", "g": "や行"}, {"name": "湯本指定居宅支援事業所", "tel": "0198-27-3916", "cms": ["尾形 幸敏"], "fav": 1, "c": "花巻・居宅", "y": "ゆもと", "g": "や行"}, {"name": "わがの里在宅介護支援センター", "tel": "0197-73-6533", "cms": ["佐藤 純子", "及川 佑香里", "清水 智子"], "fav": 1, "c": "北上・居宅", "y": "わがのさと", "g": "わ行"}];
+const DAYS={"y": 2026, "m": 12, "days": [{"d": 1, "w": "火", "n": 18, "sp": false}, {"d": 2, "w": "水", "n": 15, "sp": false}, {"d": 3, "w": "木", "n": 16, "sp": false}, {"d": 4, "w": "金", "n": 19, "sp": false}, {"d": 5, "w": "土", "n": 14, "sp": false}, {"d": 6, "w": "日", "n": null, "sp": false}, {"d": 7, "w": "月", "n": 16, "sp": false}, {"d": 8, "w": "火", "n": 19, "sp": false}, {"d": 9, "w": "水", "n": 15, "sp": false}, {"d": 10, "w": "木", "n": 16, "sp": false}, {"d": 11, "w": "金", "n": 18, "sp": false}, {"d": 12, "w": "土", "n": 15, "sp": false}, {"d": 13, "w": "日", "n": null, "sp": false}, {"d": 14, "w": "月", "n": 15, "sp": false}, {"d": 15, "w": "火", "n": 17, "sp": false}, {"d": 16, "w": "水", "n": 14, "sp": false}, {"d": 17, "w": "木", "n": 18, "sp": false}, {"d": 18, "w": "金", "n": 16, "sp": false}, {"d": 19, "w": "土", "n": 15, "sp": false}, {"d": 20, "w": "日", "n": null, "sp": false}, {"d": 21, "w": "月", "n": 15, "sp": false}, {"d": 22, "w": "火", "n": 16, "sp": false}, {"d": 23, "w": "水", "n": 15, "sp": false}, {"d": 24, "w": "木", "n": 16, "sp": false}, {"d": 25, "w": "金", "n": 17, "sp": false}, {"d": 26, "w": "土", "n": 15, "sp": false}, {"d": 27, "w": "日", "n": null, "sp": false}, {"d": 28, "w": "月", "n": 20, "sp": false}, {"d": 29, "w": "火", "n": 1, "sp": true}, {"d": 30, "w": "水", "n": null, "sp": false}, {"d": 31, "w": "木", "n": null, "sp": false}], "src": "12月8日時点の予定表から"};
+const FACILITY='デイサービスシャイン';
+const CAP=20;
+const KEY='soudan-uketsuke-v1';
+const STAFF=['古川 尊之','佐藤 一希','山崎 希'];
+const ROLES=['受けた人','相談員','施設長','社長','介護スタッフ','看護スタッフ'];
+// 送迎範囲（ユーザー指定 2026-11-06）
+const AREAS=[
+ {city:'北上市',sec:'送迎OK（北上川の西側）',st:'ok',list:['藤根','和賀町','竪川目','横川目','山口','岩崎','滑田','鳩岡崎','江釣子','上江釣子','下江釣子','北鬼柳','黒沢尻東','黒沢尻西','黒沢尻北','大通り','鍛冶町','飯豊']},
+ {city:'北上市',sec:'要相談（川の西側でも遠い所）',st:'ask',list:['二子','鬼柳','相去']},
+ {city:'北上市',sec:'要相談（北上川の向こう側）',st:'ask',list:['立花','更木','黒岩','口内','稲瀬','里分']},
+ {city:'花巻市',sec:'送迎OK',st:'ok',list:['湯口','笹間','中笹間','轟','太田']},
+ {city:'花巻市',sec:'送迎できません',st:'ng',list:['湯本','花巻市街地（湯口より北）']},
+ {city:'そのほか',sec:'載っていない地域',st:'ask',list:['その他の地域']},
+];
+const STL={ok:'送迎OK',ask:'要相談',ng:'送迎不可'};
+function areaInfo(a){ for(const g of AREAS) if(g.list.includes(a)) return g; return null; }
+
+const STEPS=[
+ {id:'who',t:'誰から？',s:'相手の確認',c:'var(--c1)'},
+ {id:'what',t:'何の相談？',s:'用件の分類',c:'var(--c2)'},
+ {id:'person',t:'ご本人のこと',s:'状態のヒアリング',c:'var(--c3)'},
+ {id:'date',t:'希望日',s:'空き・スタッフ確認',c:'var(--c4)'},
+ {id:'after',t:'結果と次の動き',s:'記録・報告',c:'var(--c5)'},
+];
+
+let S=load(); if(S.by&&!(S.staff||['古川 尊之','佐藤 一希','山崎 希']).includes(S.by)) S.by=''; let tab='new'; let step=0; let cur=null;
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{q:[],by:'',days:null}; }catch(e){ return {q:[],by:'',days:null}; } }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
+function days(){ return S.days||DAYS; }
+function fmtD(iso){ const d=new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function newQ(){ return {id:Date.now().toString(36),at:new Date().toISOString(),by:S.by,
+  who:{type:'',office:'',cm:'',rel:'',org:''},what:[],
+  p:{name:'',sex:'',age:'',area:'',lv:'',move:'',dem:'',live:'',dis:[],med:[],needs:[]},asked:[],
+  want:{wd:[],time:'',dates:[]},other:'',res:{st:'',boss:false,reply:'',done:[]},memo:''}; }
+
+/* ---------- 空き状況 ---------- */
+function lvl(a){ return a>=4?['ok','◎','空きあり']:a>=2?['mid','○','少し空き']:a>=1?['low','△','残りわずか']:['full','×','満員']; }
+function wdStats(){ const D=days(); const r={};
+  for(const w of ['月','火','水','木','金','土']){ const ds=D.days.filter(d=>d.w===w&&d.n!=null&&!d.sp); if(!ds.length) continue;
+    const ak=ds.map(d=>CAP-d.n); r[w]={mn:Math.min(...ak),mx:Math.max(...ak),ds}; } return r; }
+function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
+function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
+
+/* ---------- auto flags & todo ---------- */
+function flags(q){ const f=[]; const ai=areaInfo(q.p.area);
+  if(ai&&ai.st==='ng') f.push(['red','🚐 送迎できない地域です（'+q.p.area+'）。施設長に相談のうえ返事']);
+  if(ai&&ai.st==='ask') f.push(['amber','🚐 送迎は要相談の地域。その場で断らず「確認してお返事します」']);
+  if(q.p.med.length||q.p.dis.includes('座位保持が難しい')) f.push(['red','🩺 医療的ケアなど：基本情報を受け取ってから可否を判断（施設長に確認）']);
+  if(q.p.dis.some(x=>/統合失調症|レビー|精神/.test(x))) f.push(['amber','🧠 現在の状況を詳しく伺う（症状・服薬・落ち着いているか）']);
+  const D=days(); for(const k of q.want.dates){ const d=D.days.find(x=>dKey(D,x)===k); if(d&&d.n!=null&&CAP-d.n<=0) f.push(['red',`📅 ${d.d}日は満員。別の日を提案`]); }
+  if(q.other==='検討中'||q.other==='併用希望') f.push(['amber','🤝 他の事業所も'+q.other]);
+  if(q.p.dis.includes('情報が少ない')) f.push(['amber','⚠️ 個人情報のため先に情報をくれない事業所もあります。こちらから確認']);
+  return f; }
+function todos(q){ const t=[]; const st=q.res.st;
+  if(flags(q).some(x=>x[0]!=='ok')||st==='B') t.push('施設長に確認する');
+  if(st==='A') t.push('基本情報（アセスメントシート等）の送付を依頼する');
+  if(st==='A') t.push('体験・見学の日をスタッフに共有する（送迎・入浴）');
+  if(st==='B') t.push('基本情報を受け取ったら可否を判断して返事する');
+  if(st==='C') t.push('返事を待つ：'+(q.res.wait||'誰の返事か選択'));
+  if(st==='D') t.push('お礼を伝え「次回ぜひ」と一言添える');
+  t.push('受付内容を記録・施設長に報告する');
+  return t; }
+
+/* ---------- summary ---------- */
+function summaryRows(q){ const w=q.who; const p=q.p; const D=days();
+  const who=w.type==='ケアマネ'?[w.office,w.cm&&w.cm+' 様'].filter(Boolean).join(' '):w.type==='ご家族'?['ご家族',w.rel].filter(Boolean).join('（')+(w.rel?'）':''):w.type==='他機関'?['他機関',w.org].filter(Boolean).join('：'):w.type;
+  const dates=q.want.dates.map(k=>{const d=D.days.find(x=>dKey(D,x)===k); return d?`${D.m}/${d.d}(${d.w})`:'';}).filter(Boolean).join('・');
+  return [
+   ['相手',who],['用件',q.what.join('・')],
+   ['ご本人',[p.name&&p.name+' 様',p.sex,p.age].filter(Boolean).join('　')],
+   ['住所',p.area?(p.area+(areaInfo(p.area)?`（${STL[areaInfo(p.area).st]}）`:'')):''],
+   ['介護度',p.lv],['身体',[p.move,p.dem&&('認知症'+p.dem),p.live].filter(Boolean).join('・')],
+   ['疾患など',[...p.dis,...p.med].join('・')],['ニーズ',p.needs.join('・')],
+   ['希望',[q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,dates].filter(Boolean).join('　')],
+   ['他事業所',q.other],
+   ['結果',{A:'A 体験・見学が決定',B:'B 施設長に確認して返事',C:'C 返事待ち',D:'D 他事業所に決定'}[q.res.st]||''],
+   ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
+function memoPanel(q){ const rows=summaryRows(q).map(([k,v])=>`<div class="mrow"><div class="k">${k}</div><div class="v ${v?'':'none'}">${v?esc(v):'—'}</div></div>`).join('');
+  const f=flags(q).map(([c,m])=>`<div class="flag ${c}">${esc(m)}</div>`).join('');
+  return `<div class="panel"><h4>🧾 受付メモ（自動作成）</h4><div class="hint" style="margin-bottom:6px">${fmtD(q.at)} 受付</div>${rows}${f?`<div class="flags">${f}</div>`:''}
+   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1" id="copyBtn">📋 コピー</button><button class="btn ghost" style="flex:1" id="prtBtn">🖨 印刷</button></div></div>`; }
+function memoText(q){ return '【新規問い合わせ 受付メモ】'+fmtD(q.at)+'\n'+summaryRows(q).filter(r=>r[1]).map(([k,v])=>`${k}：${v}`).join('\n')+(flags(q).length?'\n【注意】\n'+flags(q).map(f=>'・'+f[1]).join('\n'):''); }
+
+/* ---------- option helpers ---------- */
+function opts(name,list,val,multi,extra=''){ return `<div class="opts" data-n="${name}" data-m="${multi?1:0}">`+list.map(o=>{
+   if(typeof o==='object'&&o.sep) return `<div class="optsep">${esc(o.sep)}</div>`;
+   const v=typeof o==='object'?o.v:o, lab=typeof o==='object'?(o.l||o.v):o, sm=typeof o==='object'&&o.s?`<small>${esc(o.s)}</small>`:'', st=typeof o==='object'&&o.st?`<span class="st ${o.st}">${STL[o.st]}</span>`:'';
+   const on=multi?(val||[]).includes(v):val===v;
+   const fv=typeof o==='object'&&o.fav;
+   return `<button class="opt ${extra} ${on?'on':''} ${fv?'fav':''}" data-v="${esc(v)}">${st}${fv?'<span class="favb">★ いつもの</span>':''}${esc(lab)}${sm}</button>`;}).join('')+'</div>'; }
+function getPath(o,p){ return p.split('.').reduce((a,k)=>a[k],o); }
+function setPath(o,p,v){ const ks=p.split('.'); const l=ks.pop(); ks.reduce((a,k)=>a[k],o)[l]=v; }
+function bindOpts(root,q,after){ root.querySelectorAll('.opts[data-n]').forEach(g=>{ const n=g.dataset.n, m=g.dataset.m==='1';
+  g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const v=b.dataset.v;
+    if(m){ const a=getPath(q,n); const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); }
+    else { setPath(q,n,getPath(q,n)===v?'':v); window._adv={n,v:getPath(q,n)}; }
+    autosave(); (after||render)(); }); }); }
+function autosave(){ if(!cur) return; const i=S.q.findIndex(x=>x.id===cur.id); if(i<0) S.q.unshift(cur); else S.q[i]=cur; save(); }
+
+/* ---------- wizard steps ---------- */
+function stepWho(q){ const w=q.who; let h=`<div class="field"><label>どこから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ケアマネ',l:'📋 ケアマネ・包括'},{v:'ご家族',l:'👪 ご家族'},{v:'他機関',l:'🏥 他機関'},{v:'ご本人',l:'🙋 ご本人'}],w.type,false,'big')}</div>`;
+  if(w.type==='ケアマネ'){ const sel=OFFICES.find(x=>x.name===w.office); if(!window._oc) window._oc=sel?sel.c.slice(0,2):'北上';
+    const ol=[];let lg='';for(const o of OFFICES){ if(o.c.slice(0,2)!==window._oc) continue; if(o.g!==lg){ol.push({sep:o.g});lg=o.g;} ol.push({v:o.name,s:o.c+'　'+(o.tel||'電話番号は未登録'),fav:o.fav}); }
+    const o=OFFICES.find(x=>x.name===w.office); if(o&&o.cms.length) h+=`<div class="field"><label>担当ケアマネ（${esc(o.name)}）</label>${opts('who.cm',[...o.cms,'その他の方'],w.cm)}</div>`;
+    h+=`<div class="field"><label>事業所（あいうえお順・<span style="color:#b8860b">★金の枠＝いつもの事業所</span>）</label><div class="ctabs">${['北上','花巻'].map(c=>`<button class="ctab ${window._oc===c?'on':''}" data-oc="${c}">${c}市<small>${OFFICES.filter(o=>o.c.startsWith(c)).length}件</small></button>`).join('')}</div>${opts('who.office',ol,w.office,false,'wide')}</div>`; }
+  if(w.type==='ご家族') h+=`<div class="field"><label>続柄</label>${opts('who.rel',['息子','娘','妻','夫','嫁','孫','兄弟姉妹','その他'],w.rel)}</div>`;
+  if(w.type==='他機関') h+=`<div class="field"><label>どこから？</label>${opts('who.org',['地域包括支援センター','病院・医療相談室','市役所','障がい相談支援','その他'],w.org)}</div>`;
+  return h+`<div class="say">「お電話ありがとうございます。デイサービスシャインです。恐れ入りますが、事業所名とお名前をうかがってもよろしいでしょうか。」</div>`; }
+function stepWhat(q){ return `<div class="field"><label>用件（いくつでも）</label>${opts('what',[{v:'体験希望',l:'🌱 体験希望',s:'いちばん多い'},{v:'見学希望',l:'👀 見学希望'},{v:'空き状況の確認',l:'📅 空き状況'},{v:'施設の情報収集',l:'💬 情報収集'}],q.what,true,'big')}</div>
+  ${q.what.includes('施設の情報収集')?`<div class="field"><label>よく聞かれること（タップで答えを表示）</label>${['入浴','利用時間','送迎'].map(k=>`<button class="opt" data-faq="${k}">${k}</button>`).join(' ')}<div id="faq"></div></div>`:''}
+  <div class="say">見学や情報収集でも、興味がありそうなら「一度体験してみませんか？」とご案内しましょう。</div>`; }
+function stepPerson(q){ const p=q.p; const areaOpts=[]; let lastSec='';
+  for(const g of AREAS){ const sec=g.city+'　'+g.sec; if(sec!==lastSec){ areaOpts.push({sep:sec}); lastSec=sec; } g.list.forEach(a=>areaOpts.push({v:a,st:g.st})); }
+  return `<div class="warn"><b>⚠️ 聞き方に注意！</b> 個人情報のため、先に情報をくれない事業所もあります。下の項目は<b>こちらから一つずつ確認</b>しましょう。</div>
+  <div class="field"><label>お名前（分かれば・iPadのマイクで話して入力できます）</label><input class="nm" id="pname" value="${esc(p.name)}" placeholder="例：北上 花子（あとでもOK）"></div>
+  <div class="field"><label>性別・年代</label>${opts('p.sex',['男性','女性'],p.sex)}<div style="height:8px"></div>${opts('p.age',['60代','70代前半','70代後半','80代前半','80代後半','90代以上'],p.age)}</div>
+  <div class="field"><label>住所（送迎できるかが自動で出ます）</label>${opts('p.area',areaOpts,p.area)}</div>
+  <div class="field"><label>介護度</label>${opts('p.lv',['事業対象者','要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','申請中','未申請'],p.lv)}</div>
+  <div class="field"><label>歩行・移動</label>${opts('p.move',['歩行自立','杖','歩行器','手引き','車椅子'],p.move)}</div>
+  <div class="field"><label>認知症</label>${opts('p.dem',['なし','軽い','あり'],p.dem)}</div>
+  <div class="field"><label>暮らし</label>${opts('p.live',['独居','日中独居','同居'],p.live)}</div>
+  <div class="field"><label>疾患・気になること（いくつでも）</label>${opts('p.dis',['レビー小体型認知症','アルツハイマー型','統合失調症','うつ・精神疾患','脳梗塞の後遺症','パーキンソン病','骨折後','心疾患','糖尿病','座位保持が難しい','情報が少ない'],p.dis,true)}</div>
+  <div class="field"><label>医療的ケア</label>${opts('p.med',['インスリン','ストマ','在宅酸素','胃ろう','吸引','褥瘡の処置','透析'],p.med,true)}</div>
+  <div class="field"><label>主なニーズ（いくつでも）</label>${opts('p.needs',['入浴','昼食','機能訓練','家族の休息','短時間（半日）','送迎の相談','閉じこもり予防','認知症の進行予防'],p.needs,true)}</div>
+  <div class="field"><label>他の事業所も検討中？</label>${opts('other',['検討中','併用希望','なし','不明'],q.other)}</div>`; }
+function stepDate(q){ const D=days(); const st=wdStats(); const tk=todayKey();
+  const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
+    return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div><div class="a lvl-${L[0]}">${L[1]} 空き${s.mn===s.mx?s.mn:s.mn+'-'+s.mx}</div></button>`; }).join('');
+  const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
+  let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
+  for(const d of D.days){ const k=dKey(D,d); const past=k<tk; const want=q.want.wd.length&&!q.want.wd.includes(d.w);
+    if(d.n==null||d.sp){ cal+=`<div class="cd closed"><div class="d">${d.d}</div><div class="a" style="color:var(--sub)">${d.sp?'年末':'休み'}</div></div>`; continue; }
+    const a=CAP-d.n, L=lvl(a);
+    cal+=`<button class="cd ${past?'past':''} ${q.want.dates.includes(k)?'on':''} ${k===tk?'today':''}" data-k="${k}" style="${want&&!q.want.dates.includes(k)?'opacity:.45':''}" ${past?'disabled':''}><div class="d">${d.d}</div><div class="a lvl-${L[0]}">${L[1]} 空き${a}</div><div class="n">${d.n}/${CAP}</div></button>`; }
+  return `<div class="field"><label>希望の曜日（空きは予定表から自動）</label><div class="wdgrid">${wd}</div></div>
+  <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
+  <div class="field"><label>${D.y}年${D.m}月の候補日（タップで選ぶ・いくつでも）</label><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div></div>
+  <div class="field"><label>当日のスタッフ状況</label>${opts('asked',['人員OK（送迎・入浴）','行事と重ならない','定員に空きあり'],q.asked,true)}</div>
+  <div class="say">「◯日でしたらお受けできます。」　難しい日は「◯日はいっぱいですが、◯曜日でしたらいかがでしょうか。」</div>`; }
+function stepAfter(q){ const t=todos(q);
+  return `<div class="field"><label>結果</label>${opts('res.st',[{v:'A',l:'🌱 A 体験・見学が決定'},{v:'B',l:'🤔 B 施設長に確認して返事'},{v:'C',l:'⏳ C 返事待ち'},{v:'D',l:'🙇 D 他事業所に決定'}],q.res.st,false,'wide')}</div>
+  ${q.res.st==='C'?`<div class="field"><label>誰の返事待ち？</label>${opts('res.wait',['ケアマネの返事','ご家族の了承','ご本人の気持ち','主治医の意見'],q.res.wait)}</div>`:''}
+  <div class="field"><label>先方へ返事する人</label>${opts('res.reply',ROLES,q.res.reply)}</div>
+  <div class="field"><label>やること（自動で作成・終わったらタップ）</label><div class="todo">${t.map(x=>`<button data-td="${esc(x)}" class="${q.res.done.includes(x)?'on':''}"><span class="bx">${q.res.done.includes(x)?'✓':''}</span><span class="tx">${esc(x)}</span></button>`).join('')}</div></div>
+  <div class="field"><label>備考（自由記入・なくてもOK）</label><textarea class="free" id="memo" placeholder="例：民謡が好き、朝が弱い など">${esc(q.memo)}</textarea></div>`; }
+const FAQ={入浴:'個浴です。体験のときもお風呂に入れます。',利用時間:'午前のみ・午後のみの半日利用もできます。',送迎:'時間外や単独の送迎は、調整できるか確認してお返事します（迷う時は施設長に確認）。'};
+
+/* ---------- render ---------- */
+function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.t===tab);
+   if(b.dataset.t==='list'){ const n=S.q.filter(q=>q.res.st!=='D'&&todos(q).some(x=>!q.res.done.includes(x))).length; b.innerHTML='📋 受付一覧'+(n?`<span class="badge">${n}</span>`:''); } });
+  $('#byName').textContent=S.by||'受付者を選ぶ';
+  const m=$('#main');
+  if(tab==='new') return renderWiz(m);
+  if(tab==='list') return renderList(m);
+  if(tab==='aki') return renderAki(m);
+  if(tab==='area') return renderArea(m); }
+function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="font-size:48px">📞</div><h2 style="color:var(--ink)">電話が来たら「＋ 新しい問い合わせ」</h2><p>上から順にタップしていくだけで、受付メモが自動でできあがります。<br>キーボードで打つところはありません（お名前と備考はなくてもOK）。</p><button class="btn primary" style="font-size:20px;min-height:64px;padding:0 30px" onclick="startNew()">＋ 新しい問い合わせ</button></div>`; return; }
+  const q=cur; const S0=STEPS[step];
+  const rail=STEPS.map((s,i)=>`<button class="rstep ${i===step?'on':''} ${done(q,i)?'done':''}" style="--sc:${s.c}" data-step="${i}"><span class="n">${done(q,i)?'✓':i+1}</span><span><b>${s.t}</b><small>${s.s}</small></span></button>`).join('');
+  const body=[stepWho,stepWhat,stepPerson,stepDate,stepAfter][step](q);
+  m.innerHTML=`<div class="wiz"><div class="rail">${rail}</div>
+   <div class="stage" style="--sc:${S0.c}"><h3><span class="stp">STEP ${step+1}</span>${S0.t}</h3><div class="goal">${S0.s}</div>${body}
+    <div class="navbtns">${step>0?'<button class="btn ghost" id="prev">← 戻る</button>':''}${step<4?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
+   <div class="memo">${memoPanel(q)}</div></div>`;
+  bindOpts(m,q);
+  m.querySelectorAll('.rstep').forEach(b=>b.onclick=()=>{ step=+b.dataset.step; render(); scrollTo(0,0); });
+  if($('#prev')) $('#prev').onclick=()=>{ step--; render(); scrollTo(0,0); };
+  if($('#next')) $('#next').onclick=()=>{ step++; render(); scrollTo(0,0); };
+  if($('#fin')) $('#fin').onclick=()=>{ autosave(); cur=null; step=0; tab='list'; toast('受付を保存しました'); render(); };
+  m.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ const a=q.want.wd,i=a.indexOf(b.dataset.wd); i<0?a.push(b.dataset.wd):a.splice(i,1); autosave(); render(); });
+  m.querySelectorAll('.cd[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k,a=q.want.dates,i=a.indexOf(k); i<0?a.push(k):a.splice(i,1); a.sort(); autosave(); render(); });
+  m.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ const a=q.res.done,i=a.indexOf(b.dataset.td); i<0?a.push(b.dataset.td):a.splice(i,1); autosave(); render(); });
+  m.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{ window._oc=b.dataset.oc; render(); });
+  m.querySelectorAll('[data-faq]').forEach(b=>b.onclick=()=>{ $('#faq').innerHTML=`<div class="say" style="margin-top:8px">${FAQ[b.dataset.faq]}</div>`; });
+  const ad=window._adv; window._adv=null;
+  if(ad&&ad.v){ const o=OFFICES.find(x=>x.name===q.who.office);
+    const go=()=>setTimeout(()=>{ step++; render(); scrollTo({top:0,behavior:'smooth'}); },350);
+    if(step===0){ if(ad.n==='who.type'&&ad.v==='ご本人') go();
+      else if(ad.n==='who.office'){ if(o&&o.cms.length){ const f=m.querySelector('[data-n="who.cm"]'); f&&f.closest('.field').scrollIntoView({behavior:'smooth',block:'center'}); } else go(); }
+      else if(['who.cm','who.rel','who.org'].includes(ad.n)) go(); }
+    else if(step===2||step===4){ const g=m.querySelector(`[data-n="${ad.n}"]`); const nx=g&&g.closest('.field')?.nextElementSibling; if(nx&&nx.classList.contains('field')) nx.scrollIntoView({behavior:'smooth',block:'center'}); } }
+  const pn=$('#pname'); if(pn) pn.onchange=()=>{ q.p.name=pn.value.trim(); autosave(); render(); };
+  const mm=$('#memo'); if(mm) mm.onchange=()=>{ q.memo=mm.value.trim(); autosave(); render(); };
+  $('#copyBtn').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); };
+  $('#prtBtn').onclick=()=>printQ(q); }
+function done(q,i){ return [q.who.type,q.what.length,q.p.area&&q.p.lv,q.want.dates.length||q.want.wd.length,q.res.st][i]?true:false; }
+function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+function renderList(m){ const qs=S.q;
+  if(!qs.length){ m.innerHTML='<div class="empty">まだ受付はありません。</div>'; return; }
+  m.innerHTML=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span></div><div class="qlist">`+qs.map(q=>{ const left=todos(q).filter(x=>!q.res.done.includes(x));
+    const nm=q.p.name?q.p.name+' 様':'（お名前未確認）'; const fr=summaryRows(q)[0][1]||'相手未選択';
+    return `<div class="qrow"><button class="qcard" data-id="${q.id}"><div><div class="t">${esc(nm)} <span style="font-size:14px;color:var(--sub);font-weight:600">${esc([q.p.lv,q.p.area].filter(Boolean).join('・'))}</span></div>
+     <div class="s">${fmtD(q.at)}　${esc(fr)}　受付：${esc(q.by||'-')}</div>
+     <div class="chips">${q.what.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${left.map(x=>`<span class="chip red">□ ${esc(x)}</span>`).join('')}</div></div>
+     <span class="stag ${q.res.st||'N'}">${{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'}[q.res.st]||'途中'}</span></button><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
+  m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?4:0; tab='new'; render(); scrollTo(0,0); });
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.p.name?q.p.name+' 様':'（お名前未確認）';
+    sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
+    $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
+function renderAki(m){ const D=days(); const st=wdStats();
+  const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
+   return `<div class="wdc" style="padding:12px"><div class="w">${w}</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div><div style="font-size:26px;font-weight:900" class="lvl-${L[0]}">空き ${s.mn===s.mx?s.mn:s.mn+'〜'+s.mx}名</div><div class="hint">${s.ds.map(d=>d.d+'日 '+(CAP-d.n)).join(' / ')}</div></div>`; }).join('');
+  m.innerHTML=`<div class="bar"><h2>${D.y}年${D.m}月の空き状況</h2><span class="count">定員${CAP}名・${esc(D.src||'')}</span><div class="sp"></div><label class="btn ghost" style="display:flex;align-items:center">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
+   <div class="note-banner">💡 <span>ナーシングネットの「利用月間予定表（合計）」のExcelを読み込むと、空き状況が自動で入れ替わります。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>
+   <div class="wdgrid">${cards}</div>`;
+  $('#xl').onchange=e=>loadXl(e.target.files[0]); }
+function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
+  m.innerHTML=`<div class="bar"><h2>送迎範囲（施設：北上市和賀町藤根）</h2></div><div class="panel">${opts('_area',(()=>{const o=[];let l='';for(const g of AREAS){const s=g.city+'　'+g.sec;if(s!==l){o.push({sep:s});l=s;}g.list.forEach(x=>o.push({v:x,st:g.st}));}return o;})(),a)}
+   ${g?`<div class="res ${g.st}">${a}：${STL[g.st]}<small>${g.st==='ok'?'そのままご案内できます。':g.st==='ask'?'その場で断らず「確認してお返事します」→ 施設長に確認。':'送迎できない地域です。施設長に相談してから返事をしましょう。'}</small></div>`:''}</div>`;
+  m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ S._area=S._area===b.dataset.v?'':b.dataset.v; render(); }); }
+
+/* ---------- xlsm 読み込み ---------- */
+function loadXl(f){ if(!f) return; const go=()=>{ const r=new FileReader(); r.onload=()=>{ try{
+   const wb=XLSX.read(r.result,{type:'array'}); const ws=wb.Sheets['予定']; const A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+   const head=A[0].join(' '); const mm=head.match(/(\d+)\s*年\s*(\d+)\s*月分/); const y=2018+(+mm[1]), mo=+mm[2];
+   const out=[]; for(let c=3;c<A[6].length;c++){ const d=parseInt(A[6][c]); if(!d) break; const v=String(A[8][c]).trim(); out.push({d,w:A[7][c],n:v===''?null:+v,sp:false}); }
+   const dsrc=(A[4]||[]).find(x=>/\d+年\d+月\d+日/.test(x))||'';
+   S.days={y,m:mo,days:out,src:(dsrc?dsrc+' 時点の':'')+'予定表から'}; save(); toast(`${mo}月の予定表を読み込みました`); render();
+  }catch(e){ alert('読み込めませんでした。「利用月間予定表（合計）」のExcelか確認してください。'); } }; r.readAsArrayBuffer(f); };
+  if(window.XLSX) go(); else { const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=go; s.onerror=()=>alert('読み込み用の部品を取得できませんでした（ネット接続を確認）'); document.head.appendChild(s); } }
+
+/* ---------- sheets ---------- */
+function sheet(h){ $('#sheet').innerHTML=h; $('#ov').classList.add('show'); }
+function closeSheet(){ $('#ov').classList.remove('show'); }
+$('#ov').onclick=e=>{ if(e.target.id==='ov') closeSheet(); };
+function pickBy(then){ const names=S.staff||STAFF;
+  sheet(`<h3>👤 受付する人</h3><div class="hint" style="margin-bottom:10px">タップするだけ。名前は設定で増やせます。</div><div class="opts">${names.map(n=>`<button class="opt big ${S.by===n?'on':''}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button></div>`);
+  $('#sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ S.by=b.dataset.v; if(cur){cur.by=S.by;autosave();} save(); closeSheet(); render(); then&&then(); }); }
+function settings(){ const names=S.staff||STAFF;
+  sheet(`<h3>⚙︎ 設定</h3>
+  <div class="field"><label>受付する人の名前（1行に1人）</label><textarea class="free" id="stf">${esc(names.join('\n'))}</textarea></div>
+  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="csv">⬇ CSVで保存</button><button class="btn danger" id="clr">🗑 受付をすべて消す</button><button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
+  <div class="hint" style="margin-top:6px">試作版のため、受付はこのiPadの中だけに保存されます。</div></div>
+  <div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button><button class="btn primary" id="sv">保存</button></div>`);
+  $('#sv').onclick=()=>{ S.staff=$('#stf').value.split('\n').map(s=>s.trim()).filter(Boolean); save(); closeSheet(); toast('保存しました'); };
+  $('#clr').onclick=()=>{ if(confirm('受付をすべて消します。よろしいですか？')){ S.q=[]; cur=null; save(); closeSheet(); render(); } };
+  $('#rst').onclick=()=>{ S.days=null; save(); closeSheet(); render(); toast('元の予定表に戻しました'); };
+  $('#csv').onclick=()=>{ const head=['受付日時',...summaryRows(newQ()).map(r=>r[0]),'注意']; const rows=S.q.map(q=>[fmtD(q.at),...summaryRows(q).map(r=>r[1]),flags(q).map(f=>f[1]).join(' / ')]);
+    const csv='﻿'+[head,...rows].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='問い合わせ受付.csv'; a.click(); }; }
+function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>新規問い合わせ 受付メモ</h1><div class="sub">${FACILITY}　受付 ${fmtD(q.at)}</div><table>${summaryRows(q).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)||'　'}</td></tr>`).join('')}</table>
+  <div class="fl"><b>注意・やること</b>${[...flags(q).map(f=>f[1]),...todos(q).map(t=>(q.res.done.includes(t)?'☑ ':'☐ ')+t)].map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`;
+  let framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
+  if(!framed){ window.print(); return; }
+  sheet(`<h3>🖨 印刷用の受付メモ</h3><div class="note-banner" style="margin:8px 0">⚠️ <span>いま開いているのは<b>確認用のリンク</b>なので、iPadの印刷が使えません。本番として公開すると、このボタンからそのまま印刷できるようになります。それまでは「コピー」してメールやメモに貼るか、この画面をスクリーンショットしてください。</span></div><div class="panel pgv" style="box-shadow:none;border:1px solid var(--line)">${$('#print').innerHTML}</div><div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button><button class="btn primary" id="pcopy">📋 コピー</button></div>`);
+  $('#pcopy').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); }; }
+
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; render(); });
+$('#newBtn').onclick=startNew; $('#byBtn').onclick=()=>pickBy(); $('#gearBtn').onclick=settings;
+render();
+</script>
+</body>
+</html>
