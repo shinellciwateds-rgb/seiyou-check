@@ -928,7 +928,11 @@ const W='日月火水木金土';
 function dayStr(){return ymd(cur)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function userById(id){return S.users.find(u=>u.id===id)}
-function todayIds(){const d=dayStr(); if(S.remote&&!loadedDays.has(d)) return []; if(!S.att[d]){ const off=(ABS[d]||[]).map(a=>a.uid), on=(ADD[d]||[]).map(a=>a.uid).filter(id=>id&&!off.includes(id)); S.att[d]= (S.plan&&S.plan[d])?[...new Set(S.plan[d].filter(id=>!off.includes(id)).concat(on))]:S.demo?attDefault(d,S.users):on; save(); } return S.att[d].filter(id=>userById(id));}
+/* 利用終了：名簿から消さずに u.end（終了日）を付ける。記録は消さず、経過記録からいつでも印刷できる。終了日からは毎日の画面に出さない */
+const isEnded=(u,d=dayStr())=>!!(u&&u.end&&d>=u.end);
+function actUsers(){ return S.users.filter(u=>!u.end); }
+function rosterNames(){ return actUsers().map(u=>u.n); }
+function todayIds(){const d=dayStr(); if(S.remote&&!loadedDays.has(d)) return []; if(!S.att[d]){ const off=(ABS[d]||[]).map(a=>a.uid), on=(ADD[d]||[]).map(a=>a.uid).filter(id=>id&&!off.includes(id)); S.att[d]= (S.plan&&S.plan[d])?[...new Set(S.plan[d].filter(id=>!off.includes(id)).concat(on))]:S.demo?attDefault(d,S.users):on; save(); } return S.att[d].filter(id=>{ const u=userById(id); return u&&!isEnded(u,d); });}
 function bathPlanned(uid){ const b=S.bathPlan&&S.bathPlan[dayStr()]; return !!(b&&b.includes(uid)); }
 function entriesOf(uid,d=dayStr()){return S.entries.filter(e=>e.d===d&&e.uid===uid).sort((a,b)=>a.time.localeCompare(b.time))}
 /* ===== 毎日の流れ（決まった内容だけ自動で入れる。数字の項目は「未入力」枠にする） =====
@@ -1366,13 +1370,13 @@ function viewWeightMonth(){
   const ym=wYm, y=+ym.slice(0,4), ready=needWeightMonths(ym,4), m1=ymAdd(ym,-1), m2=ymAdd(ym,-2);
   const mlab=m=>(+m.slice(5,7))+'月';
   let h=`<div class="panel" style="margin-bottom:10px"><div style="display:flex;align-items:center;gap:10px"><button class="btn ghost" data-act="wy" data-v="-1">‹ ${y-1}年</button><b style="flex:1;text-align:center;font-size:19px">${y}年　<span class="hint">見たい月を押してください</span></b><button class="btn ghost" data-act="wy" data-v="1">${y+1}年 ›</button></div>
-    <div class="wmonths">${Array.from({length:12},(_,i)=>{ const m=y+'-'+String(i+1).padStart(2,'0'); const n=(!S.remote||wLoaded.has(m))?S.users.filter(u=>weightIn(u.id,m)).length:null;
+    <div class="wmonths">${Array.from({length:12},(_,i)=>{ const m=y+'-'+String(i+1).padStart(2,'0'); const n=(!S.remote||wLoaded.has(m))?S.users.filter(u=>(!u.end||u.end>m)&&weightIn(u.id,m)).length:null;
       return `<button data-act="wm" data-v="${m}" class="${m===ym?'on':''}">${i+1}月${n?`<small>${n}名</small>`:''}</button>`; }).join('')}</div></div>`;
   if(!ready) return h+'<div class="empty">読み込んでいます…</div>';
-  const rows=S.users.map(u=>({u,a:weightIn(u.id,m2),b:weightIn(u.id,m1),c:weightIn(u.id,ym)}));
+  const rows=S.users.map(u=>({u,a:weightIn(u.id,m2),b:weightIn(u.id,m1),c:weightIn(u.id,ym)})).filter(r=>!r.u.end||r.u.end>ym||r.a||r.b||r.c);   // 利用終了の方は、その月までに測った分だけ出す
   const done=rows.filter(r=>r.c).length;
   const cell=e=>e?`<td class="mv"><span class="d">${+e.d.slice(5,7)}/${+e.d.slice(8,10)}</span><b>${esc(kgFmt(e.data.kg))}</b> kg</td>`:'<td class="mv hint">—</td>';
-  h+=`<div class="bar"><h2>${y}年${+ym.slice(5,7)}月の体重</h2><span class="count">測定 ${done} / ${S.users.length}名</span></div>
+  h+=`<div class="bar"><h2>${y}年${+ym.slice(5,7)}月の体重</h2><span class="count">測定 ${done} / ${rows.length}名</span></div>
     <div class="scrollx"><table class="btable wmonth-tbl"><thead><tr><th>利用者</th><th>${mlab(m2)}</th><th>${mlab(m1)}</th><th>${mlab(ym)}</th><th>前月比</th></tr></thead><tbody>`+
     rows.map(r=>`<tr${r.c?` class="edit${isWAlarm(r.c.data.kg,weightBefore(r.u.id,ym))?' walarm':''}" data-act="edit" data-eid="${r.c.id}"`:''}><td class="nm">${esc(dn(r.u.n))}</td>${cell(r.a)}${cell(r.b)}${cell(r.c)}<td>${r.c?wDiffHtml(r.c.data.kg,weightBefore(r.u.id,ym),ym):'<span class="hint">未測定</span>'}</td></tr>`).join('')+
     '</tbody></table></div><div class="hint" style="margin-top:8px">その月に2回以上測ったときは、最後の体重を出します。数字を直すときは、その人の行を押してください。</div>';
@@ -1501,6 +1505,7 @@ function bindMain(){
       else if(a==='tlEdit'){ editToday(el.dataset.type); }
       else if(a==='uopen'){ openUserEdit(el.dataset.id); }
       else if(a==='uadd'){ openUserEdit(''); }
+      else if(a==='uend'){ uEnded=!uEnded; uq=''; render(); }
     };
   });
   document.querySelectorAll('#main input[data-bpt]').forEach(inp=>{
@@ -1980,7 +1985,7 @@ function openAttPicker(){
   const d=dayStr(); const set=new Set(todayIds());
   sh.innerHTML=`<h3>本日の利用者を選ぶ</h3><div class="who">${cur.getMonth()+1}月${cur.getDate()}日に来られる方をタップ${S.plan&&S.plan[d]?'（予定表から入っています）':''}</div>
     <label class="addph" style="margin:8px 0 12px">📅 ナーシングネットの利用月間予定表（Excel）を読み込む${synced()?'（ほかの端末にも反映）':''}<input type="file" accept=".xlsm,.xlsx,.xls" id="planFile"></label>
-    <div class="list-pick">${S.users.map(u=>`<button class="opt ${set.has(u.id)?'on':''}" data-id="${u.id}">${esc(dn(u.n))}</button>`).join('')}</div>
+    <div class="list-pick">${S.users.filter(u=>!isEnded(u,d)||set.has(u.id)).map(u=>`<button class="opt ${set.has(u.id)?'on':''}" data-id="${u.id}">${esc(dn(u.n))}</button>`).join('')}</div>
     <div class="acts"><button class="btn primary" id="ok">決定</button></div>`;
   ov.classList.add('show');
   sh.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
@@ -2052,7 +2057,7 @@ async function importPlan(file){
       S.planAt=S.planAt||{}; S.planAt[ymOf(P.y,P.m)]=r.at; save();
       toast(`${P.m}月の予定を読み込み、ほかの端末にも反映しました（${P.people.length}名）`);
     }catch(e){ toast('⚠ この端末には入りましたが、管理アプリに送れませんでした'); }
-    api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{});
+    api('POST',{action:'roster',names:rosterNames()}).catch(()=>{});
   };
 }
 function ymOf(y,m){ return y+'-'+String(m).padStart(2,'0'); }
@@ -2140,10 +2145,11 @@ function openSettings(){
     S.staff=document.getElementById('stf').value.split('\n').map(s=>s.trim()).filter(Boolean);
     const lines=document.getElementById('usr').value.split('\n').map(s=>s.trim()).filter(Boolean);
     const old=S.users; let n=old.length;
-    S.users=lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return Object.assign({},ex||{},{id:ex?ex.id:nameId(nm),n:nm,lv:lv||'',warn:w.join('、'),birth:ex&&ex.birth||''});});
+    const ended=old.filter(u=>u.end&&!lines.some(l=>l.split(/[,\t、]/)[0].trim()===u.n));   // 利用終了の方は名簿に残す（記録のため）
+    S.users=ended.concat(lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return Object.assign({},ex||{},{id:ex?ex.id:nameId(nm),n:nm,lv:lv||'',warn:w.join('、'),birth:ex&&ex.birth||''});}));
     if(!S.staff.includes(S.me)) S.me='';
     save(); closeSheet(); personId=null; render(); toast('保存しました');
-    if(synced()){ api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>toast('⚠ 名簿をLINE連携に送れませんでした')); pullPlan(true); }
+    if(synced()){ api('POST',{action:'roster',names:rosterNames()}).catch(()=>toast('⚠ 名簿をLINE連携に送れませんでした')); pullPlan(true); }
   };
   document.getElementById('syncTest').onclick=async()=>{
     const m=document.getElementById('syncMsg'); const keep=S.sync;
@@ -2156,7 +2162,7 @@ function openSettings(){
 }
 
 /* ===== 利用者一覧（名簿） ===== */
-let uq='';
+let uq='', uEnded=false;
 const nkey=t=>String(t||'').replace(/[\s　]/g,'');
 const nkey2=t=>nkey(t).replace(/^[（(]障[）)]/,'').replace(/様$/,'');
 function planCount(uid,ym){ return Object.keys(S.plan||{}).filter(d=>d.startsWith(ym)&&(S.plan[d]||[]).includes(uid)).length; }
@@ -2176,17 +2182,18 @@ function ageOf(b){ if(!b) return ''; const [y,m,d]=b.split('-').map(Number), t=n
 function birthJP(b){ if(!b) return ''; const [y,m,d]=b.split('-').map(Number); const e=y>2018?['令和',2018]:y>1988?['平成',1988]:y>1925?['昭和',1925]:y>1911?['大正',1911]:['明治',1867]; return `${e[0]}${y-e[1]===1?'元':y-e[1]}年${m}月${d}日`; }
 function userRows(){
   const ym=dayStr().slice(0,7), q=nkey(uq);
-  const list=S.users.filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')+(u.birth?birthJP(u.birth)+ageOf(u.birth)+'歳':'')+(u.tel||'').replace(/-/g,'')+(u.tel||'')).includes(q));
+  const list=S.users.filter(u=>!!u.end===uEnded).filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')+(u.birth?birthJP(u.birth)+ageOf(u.birth)+'歳':'')+(u.tel||'').replace(/-/g,'')+(u.tel||'')).includes(q));
   if(!list.length) return `<tr><td colspan="8" class="hint" style="text-align:center;padding:24px">${S.users.length?'見つかりませんでした。':'名簿がまだありません。「📄 PDFから読み込む」か「＋ 利用者を追加」で入れてください。'}</td></tr>`;
-  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td style="white-space:nowrap">${u.sex?`<span class="sxb ${u.sex==='男'?'m':'f'}" style="margin-right:6px">${u.sex==='男'?'♂':'♀'}</span>`:''}<b>${esc(dn(u.n))}</b>${u.paper?' <span class="paperb">📄紙</span>':''}${u.kt?' <span class="paperb ktb">💪訓練</span>':''}${u.tb&&isHalf(u)?' <span class="paperb ktb">午前</span>':''}</td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td style="white-space:nowrap;font-size:14px">${u.tel?`<a href="tel:${esc(u.tel.replace(/-/g,''))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none">📞 ${esc(u.tel)}</a>`:'<span class="hint">—</span>'}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
+  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td style="white-space:nowrap">${u.end?`<span class="paperb" style="background:#eee;color:#555">利用終了 ${+u.end.slice(5,7)}/${+u.end.slice(8,10)}</span> `:''}${u.sex?`<span class="sxb ${u.sex==='男'?'m':'f'}" style="margin-right:6px">${u.sex==='男'?'♂':'♀'}</span>`:''}<b>${esc(dn(u.n))}</b>${u.paper?' <span class="paperb">📄紙</span>':''}${u.kt?' <span class="paperb ktb">💪訓練</span>':''}${u.tb&&isHalf(u)?' <span class="paperb ktb">午前</span>':''}</td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td style="white-space:nowrap;font-size:14px">${u.tel?`<a href="tel:${esc(u.tel.replace(/-/g,''))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none">📞 ${esc(u.tel)}</a>`:'<span class="hint">—</span>'}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
 }
 function viewUsers(){
   const m=cur.getMonth()+1;
-  return banner()+`<div class="bar"><h2>利用者一覧</h2><span class="count">${S.users.length}名</span><div class="sp" style="flex:1"></div>
+  const ne=S.users.filter(u=>u.end).length;
+  return banner()+`<div class="bar"><h2>利用者一覧${uEnded?'（利用終了の方）':''}</h2><span class="count">${S.users.filter(u=>!!u.end===uEnded).length}名</span>${ne||uEnded?`<button class="btn ghost" data-act="uend">${uEnded?'‹ 利用中の方にもどる':`利用終了の方（${ne}名）`}</button>`:''}<div class="sp" style="flex:1"></div>
     <label class="btn" style="cursor:pointer">📄 PDFから読み込む<input type="file" id="uPdf" accept=".pdf,.xlsx,.xls,.xlsm,.csv,.txt" style="display:none"></label><button class="btn primary" data-act="uadd">＋ 利用者を追加</button></div>
     <input class="tsearch" id="uq" placeholder="🔍 名前・介護度・電話番号で探す" value="${esc(uq)}" style="margin-bottom:10px">
     <div class="scrollx"><table class="ulist"><thead><tr><th>名前</th><th>介護度</th><th>生年月日</th><th>年齢</th><th>電話番号</th><th>注意事項</th><th>${m}月の利用予定</th><th>次回の利用日</th></tr></thead><tbody id="ulist">${userRows()}</tbody></table></div>
-    <div class="hint" style="margin-top:8px">名前をタップすると、介護度・生年月日・電話番号・注意事項を直したり、名簿から外したりできます。利用予定・次回の利用日は予定表から出ています。</div>`;
+    <div class="hint" style="margin-top:8px">名前をタップすると、介護度・生年月日・電話番号・注意事項を直したり、「利用終了」にしたりできます。利用終了にしても記録は消えず、経過記録からいつでも印刷できます。利用予定・次回の利用日は予定表から出ています。</div>`;
 }
 function openUserEdit(id){
   const u=id?userById(id):null; const LV=['要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','事業対象者'];
@@ -2200,16 +2207,19 @@ function openUserEdit(id){
     <div class="field"><label>サービス提供時間（提供票の時間）</label><input class="timein" type="time" id="uTs" value="${esc(bandOf(u).s)}"> 〜 <input class="timein" type="time" id="uTe" value="${esc(bandOf(u).e)}"><div class="hint">お迎え（20分前）・お送りの時刻と、午前だけの方の判定に使います。</div></div>
     <div class="field"><label>連絡帳</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uP" ${u&&u.paper?'checked':''} ${u?'disabled':''} style="width:26px;height:26px"> 📄 紙の連絡帳の方（紙に印刷する）</label>${u?'<button type="button" class="btn ghost" id="uPun" style="margin-top:6px;padding:6px 12px;font-size:14px">🔒 変更する</button>':''}<div class="hint">チェックした方だけ紙に印刷されます。ドライブ（ご家族ページ）への保存は全員です。${u?'まちがって変わらないよう鍵をかけています。':''}</div></div>
     <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
-    <div class="acts">${u?'<button class="btn danger" id="del">名簿から外す</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+    <div class="acts">${u?(u.end?'<button class="btn ghost" id="del">利用を再開する</button>':'<button class="btn danger" id="del">利用終了にする</button>'):''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
   sh.querySelectorAll('.opts .opt').forEach(b=>b.onclick=()=>{ const was=b.classList.contains('on'); sh.querySelectorAll('.opts .opt').forEach(o=>o.classList.remove('on')); if(!was){ b.classList.add('on'); document.getElementById('uLv').value=''; } });
   sh.querySelectorAll('#uSx button').forEach(b=>b.onclick=()=>{ const was=b.classList.contains('on'); sh.querySelectorAll('#uSx button').forEach(o=>o.classList.remove('on')); if(!was) b.classList.add('on'); });
   document.getElementById('uB').oninput=e=>{ const b=e.target.value; document.getElementById('uAge').textContent=b?`（${birthJP(b)}・${ageOf(b)}歳）`:''; };
   document.getElementById('cancel').onclick=closeSheet;
   if(u) document.getElementById('uPun').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと変えられます（紙／ドライブのみ）'; return; } document.getElementById('uP').disabled=false; b.remove(); };
-  const done=m=>{ save(); closeSheet(); render(); toast(m); if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{}); };
-  if(u) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと外します（記録は残ります）';return;}
-    S.users=S.users.filter(x=>x.id!==u.id); done('名簿から外しました'); };
+  const done=m=>{ save(); closeSheet(); render(); toast(m); if(synced()) api('POST',{action:'roster',names:rosterNames()}).catch(()=>{}); };
+  // 名簿からは消さない（記録を運営指導などで使うため）。利用終了の印を付けるだけ
+  if(u) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget;
+    if(u.end){ delete u.end; done(`${dn(u.n)} 様の利用を再開しました`); return; }
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと利用終了にします（記録は消えません）';return;}
+    u.end=dayStr(); done(`${dn(u.n)} 様を利用終了にしました（記録は残っています）`); };
   document.getElementById('ok').onclick=()=>{
     const n=document.getElementById('uN').value.trim().replace(/[ 　]+/g,' '); if(!n){ toast('名前を入れてください'); return; }
     const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim(), birth=document.getElementById('uB').value||'', tel=zen2han(document.getElementById('uT').value).replace(/[^\d\-]/g,''), paper=document.getElementById('uP').checked, sxOn=sh.querySelector('#uSx button.on'), sex=sxOn?sxOn.dataset.v:'', kt=document.getElementById('uKt').checked, ts0=document.getElementById('uTs').value, te0=document.getElementById('uTe').value, tb=ts0&&te0&&ts0<te0?ts0+'-'+te0:(u&&u.tb||'');
@@ -2313,7 +2323,7 @@ async function importUsersFile(file){
       if(u){ let ch=false; if(lv&&u.lv!==lv){ u.lv=lv; ch=true; } if(birth&&u.birth!==birth){ u.birth=birth; ch=true; } if(tel&&u.tel!==tel){ u.tel=tel; ch=true; } if(ch) upd++; } else { S.users.push({id:nameId(n),n,lv,warn:'',birth,tel}); add++; }
     });
     save(); closeSheet(); tab='users'; personId=null; render(); toast(`名簿に${add}名を足しました${upd?`・${upd}名の情報を直しました`:''}`);
-    if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{});
+    if(synced()) api('POST',{action:'roster',names:rosterNames()}).catch(()=>{});
   };
 }
 
