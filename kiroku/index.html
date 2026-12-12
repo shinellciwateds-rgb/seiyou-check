@@ -299,6 +299,11 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 @keyframes micp{0%,100%{box-shadow:0 0 0 0 rgba(217,59,59,.5)}50%{box-shadow:0 0 0 8px rgba(217,59,59,0)}}
 .ktb{color:#0b5d3b!important;background:#e3f6ec!important;border-color:#8fd3ae!important}
 .paperb{display:inline-block;font-size:12px;font-weight:800;color:#7a4b00;background:#fff1cc;border:1px solid #e8c46a;border-radius:999px;padding:1px 8px;vertical-align:middle}
+.paperb.washb{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
+.paperb.noalcb{background:#ffebee;color:#b71c1c;border-color:#ef9a9a}
+.ucard .flagl{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+.ucard .flagl .paperb{font-size:13px;padding:2px 10px}
+.opt.paid.ng{opacity:.45;text-decoration:line-through}
 .tplbtn.reg{background:#fff4d6;color:#8a5a00;border:1.5px dashed #e0a526}
 .phr.mine button{background:#fff8e6;border-color:#e8c46a;color:#6b4700;font-weight:700}
 .myhint{font-size:13px;color:#6b4700;margin-top:6px}
@@ -600,6 +605,10 @@ const DRINKS = [['ホットコーヒー',50],['アイスコーヒー',50],['カ�
 const SUPPLIES = {pad:['パット（1枚）',50], pants:['リハビリパンツ(1枚)',100], wash:['洗濯代',100], cover:['オムツカバー(1枚)',100]};
 const STOOL = ['普通便','硬便','コロコロ便','やや硬便','やや軟便','軟便','泥状便','水様便','少量付着','血便','黒色便','粘液便'];
 const FREE_DRINKS = ['お茶','冷たいお茶','ほうじ茶','麦茶','水','白湯','牛乳','スポーツドリンク','経口補水液','ゼリー飲料','とろみ茶','とろみ水','その他'];
+const isNonAlc = v => /ノンアル/.test(v||'');
+const noAlcHit = (ids,v) => isNonAlc(v)?ids.map(userById).filter(u=>u&&u.noalc):[];
+function noAlcAlert(us){ errAlert(us.map(u=>`${dn(u.n)} 様は ノンアル禁 です。ノンアルコール飲料は出せません`)); }
+const flagB = u => (u.wash?' <span class="paperb washb">🧺毎回洗濯</span>':'')+(u.noalc?' <span class="paperb noalcb">🚫ノンアル禁</span>':'');
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
   if(e.kind==='water'&&+e.data.yen>0){ const c=Math.max(1,parseInt(e.data.cups)||1), y=+e.data.yen/c; for(let i=0;i<c;i++) f.push({n:e.data.what,yen:y}); }
@@ -1185,7 +1194,7 @@ function viewList(){
   ids.forEach(id=>{
     const u=userById(id); const es=entriesOf(id); const last=es[es.length-1]; const sx=u.sex==='男'?'m':u.sex==='女'?'f':'';
     h+=`<button class="ucard ${sx?'sx-'+sx:''}" data-act="open" data-id="${id}" data-nm="${esc(nkey(dn(u.n)+u.n))}" data-sx="${esc(u.sex||'')}">
-      <div class="nm">${sx?`<span class="sxb ${sx}">${sx==='m'?'♂ 男':'♀ 女'}</span>`:''}${esc(dn(u.n))}<small>${esc(u.lv||'')}</small></div>
+      <div class="nm">${sx?`<span class="sxb ${sx}">${sx==='m'?'♂ 男':'♀ 女'}</span>`:''}${esc(dn(u.n))}<small>${esc(u.lv||'')}</small></div>${u.wash||u.noalc?`<div class="flagl">${flagB(u)}</div>`:''}
       ${vitalAlert(id)}
       ${u.warn?`<div class="hint">⚠ ${esc(u.warn)}</div>`:''}
       ${paidOnly?`<div class="fee">💴 ${esc(feeText(id).split('　合計')[0])}${feeText(id).includes('、')?`　<span style="white-space:nowrap">合計 ${feesOf(id).reduce((a,x)=>a+x.yen,0)}円</span>`:''}</div>`:`<div class="chips">${statusChips(id)}</div>`}
@@ -1288,7 +1297,7 @@ function viewBulk(){
     const u=userById(id); const es=entriesOf(id);
     const first=es.find(e=>e.kind===bulkKind);
     const x=first?first.data:{};
-    h+=`<tr data-uid="${id}"${bulkKind==='toilet'&&bulkSelT.has(id)?' class="tlsel"':''}><td class="nm">${esc(dn(u.n))}</td>`;
+    h+=`<tr data-uid="${id}"${bulkKind==='toilet'&&bulkSelT.has(id)?' class="tlsel"':''}><td class="nm">${esc(dn(u.n))}${bulkKind==='water'&&u.noalc?' <span class="paperb noalcb">🚫ノンアル禁</span>':''}${bulkKind==='toilet'&&u.wash?' <span class="paperb washb">🧺毎回洗濯</span>':''}</td>`;
     if(bulkKind==='vital'){
       const inp=(k,ph)=>`<td><input class="num ${isBad(k,x[k])?'bad':''}" inputmode="decimal" data-bv="${k}" value="${esc(x[k]||'')}" placeholder="${ph}"></td>`;
       h+=inp('t','例 36.5')+inp('sys','例 120')+inp('dia','例 70')+inp('p','例 70')+inp('o','例 97')+`<td class="saved">${first?'✓ '+first.time:''}</td>`;
@@ -1624,7 +1633,7 @@ function bulkTap(el,a){
       if(el.dataset.undo){ S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='pick'&&x.data.dir===dir)); save(); }
       else setPick(uid,dir,el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
     }
-    if(a==='bw'){ S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:drinkYen(bulkDrink)?{ml:el.dataset.v,what:bulkDrink,yen:String(drinkYen(bulkDrink))}:{ml:el.dataset.v,what:bulkDrink},by:S.me,ts:Date.now()}); save(); toast(`${dn(userById(uid).n)} 様 ${bulkDrink} ${el.dataset.v}ml`+(drinkYen(bulkDrink)?`（諸費用 ${drinkYen(bulkDrink)}円）`:'')); }
+    if(a==='bw'){ const ng=noAlcHit([uid],bulkDrink); if(ng.length){ noAlcAlert(ng); return; } S.entries.push({id:uid+'w'+Date.now().toString(36),d:dayStr(),uid,time:nowHM(),kind:'water',data:drinkYen(bulkDrink)?{ml:el.dataset.v,what:bulkDrink,yen:String(drinkYen(bulkDrink))}:{ml:el.dataset.v,what:bulkDrink},by:S.me,ts:Date.now()}); save(); toast(`${dn(userById(uid).n)} 様 ${bulkDrink} ${el.dataset.v}ml`+(drinkYen(bulkDrink)?`（諸費用 ${drinkYen(bulkDrink)}円）`:'')); }
     if(a==='br'){
       if(el.dataset.undo){ const d=dayStr(); S.entries=S.entries.filter(x=>!(x.d===d&&x.uid===uid&&x.kind==='rec')); save(); }
       else setRec(uid,{},el.dataset.t&&el.dataset.t!=='now'?el.dataset.t:nowHM());
@@ -1717,7 +1726,7 @@ function openSheet(uid,kind,entry,preTime,multi){
   if(kind==='water'){
     body=`<div class="field"><label>量（ml）</label>${opts('ml',['50','100','150','200','250','300'],x.ml||'150')}</div>
       <div class="field"><label>種類</label><div class="opts" data-name="what">${FREE_DRINKS.map(v=>`<button type="button" class="opt ${(x.what||'お茶')===v?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}
-        <div class="optsep">有料（諸費用に入ります。押した回数が杯数になります）</div>${DRINKS.map(([v,y])=>{ const c=x.what===v?Math.max(1,parseInt(x.cups)||1):0; return `<button type="button" class="opt paid ${c?'on':''}" data-v="${esc(v)}" data-yen="${y}" data-cups="${c||1}">${esc(v)}<small class="yen">${y}円<b class="cups">${c>1?` ×${c}杯`:''}</b></small></button>`; }).join('')}</div>
+        <div class="optsep">有料（諸費用に入ります。押した回数が杯数になります）</div>${DRINKS.map(([v,y])=>{ const c=x.what===v?Math.max(1,parseInt(x.cups)||1):0; return `<button type="button" class="opt paid ${c?'on':''}${noAlcHit(multi||[uid],v).length?' ng':''}" data-v="${esc(v)}" data-yen="${y}" data-cups="${c||1}">${esc(v)}<small class="yen">${y}円<b class="cups">${c>1?` ×${c}杯`:''}</b></small></button>`; }).join('')}</div>
         <div class="rbtns" id="cupBar" style="display:none;align-items:center"><span class="hint" id="cupMsg"></span><button type="button" class="btn ghost" id="cupMinus" style="min-height:40px">1杯へらす</button></div></div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:60px">${esc(x.memo||'')}</textarea>${phr('water','memo')}</div>`;
   }
@@ -1732,7 +1741,7 @@ function openSheet(uid,kind,entry,preTime,multi){
       <div class="field"><label>パット（1枚 50円）</label>${opts('pad',['なし','1枚','2枚','3枚'],x.pad||'なし')}</div>
       <div class="field"><label>リハビリパンツ（1枚 100円）</label>${opts('pants',['なし','1枚','2枚','3枚'],x.pants||'なし')}</div>
       <div class="field"><label>オムツカバー（1枚 100円）</label>${opts('cover',['なし','1枚','2枚','3枚'],x.cover||'なし')}</div>
-      <div class="field"><label>洗濯代（1回 100円）</label>${opts('wash',['なし','あり'],x.wash||'なし')}</div>
+      <div class="field"><label>洗濯代（1回 100円）${(multi||[uid]).some(i=>{const w=userById(i);return w&&w.wash;})?' <span class="paperb washb">🧺毎回洗濯の方</span>':''}</label>${opts('wash',['なし','あり'],x.wash||'なし')}</div>
       <div class="field"><label>メモ</label><textarea data-f="memo" style="min-height:70px">${esc(x.memo||'')}</textarea>${phr('toilet','memo')}</div>`;
   }
   if(kind==='bath'){
@@ -1856,7 +1865,7 @@ function openSheet(uid,kind,entry,preTime,multi){
     bar.style.display=on?'flex':'none'; if(on) document.getElementById('cupMsg').textContent=`${on.dataset.v} ${on.dataset.cups}杯・${on.dataset.cups*on.dataset.yen}円`; };
   sh.querySelectorAll('.opts').forEach(g=>g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const was=b.classList.contains('on');
-    if(b.classList.contains('paid')){ if(was){ b.dataset.cups=+b.dataset.cups+1; cupShow(); return; } b.dataset.cups=1; }   // 有料の飲み物は、もう一度押すと1杯ふえる
+    if(b.classList.contains('paid')){ const ng=noAlcHit(multi||[uid],b.dataset.v); if(ng.length){ noAlcAlert(ng); return; } if(was){ b.dataset.cups=+b.dataset.cups+1; cupShow(); return; } b.dataset.cups=1; }   // 有料の飲み物は、もう一度押すと1杯ふえる
     if(g.classList.contains('multi')){ b.classList.toggle('on'); stoolShow(); return; }
     g.querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); if(!(was&&['amt','walk','stool','form','help','inc','place','where2','how2','no','driver','stop','hurt','tell'].includes(g.dataset.name))) b.classList.add('on');
     stoolShow();
@@ -1918,6 +1927,7 @@ function openSheet(uid,kind,entry,preTime,multi){
     if(kind==='rec'){ if(!data.what&&!data.memo){toast('レクの内容を入れてください');return;} if(data.what&&addRecTpl([data.what])) {} }
     if(kind==='toilet'){ const f=supplyFees(data); if(f.length) data.fees=f; if(!/便/.test(data.type||'')) delete data.stool;
       if(data.type==='有料品のみ'){ if(!f.length){ toast('有料品（パット・リハパンなど）を選んでください'); return; } delete data.where; delete data.amt; } }
+    if(kind==='water'){ const ng=noAlcHit(entry?[uid]:(multi||[uid]),data.what); if(ng.length){ noAlcAlert(ng); return; } }
     if(kind==='water'){ const y=drinkYen(data.what), on=sh.querySelector('.opt.paid.on'), c=on?Math.max(1,+on.dataset.cups||1):1;
       if(y){ data.yen=String(y*c); if(c>1) data.cups=String(c); else delete data.cups; } else { delete data.yen; delete data.cups; } }
     const time=document.getElementById('etime').value||nowHM();
@@ -2184,7 +2194,7 @@ function userRows(){
   const ym=dayStr().slice(0,7), q=nkey(uq);
   const list=S.users.filter(u=>!!u.end===uEnded).filter(u=>!q||nkey(dn(u.n)+u.n+(u.lv||'')+(u.warn||'')+(u.birth?birthJP(u.birth)+ageOf(u.birth)+'歳':'')+(u.tel||'').replace(/-/g,'')+(u.tel||'')).includes(q));
   if(!list.length) return `<tr><td colspan="8" class="hint" style="text-align:center;padding:24px">${S.users.length?'見つかりませんでした。':'名簿がまだありません。「📄 PDFから読み込む」か「＋ 利用者を追加」で入れてください。'}</td></tr>`;
-  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td style="white-space:nowrap">${u.end?`<span class="paperb" style="background:#eee;color:#555">利用終了 ${+u.end.slice(5,7)}/${+u.end.slice(8,10)}</span> `:''}${u.sex?`<span class="sxb ${u.sex==='男'?'m':'f'}" style="margin-right:6px">${u.sex==='男'?'♂':'♀'}</span>`:''}<b>${esc(dn(u.n))}</b>${u.paper?' <span class="paperb">📄紙</span>':''}${u.kt?' <span class="paperb ktb">💪訓練</span>':''}${u.tb&&isHalf(u)?' <span class="paperb ktb">午前</span>':''}</td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td style="white-space:nowrap;font-size:14px">${u.tel?`<a href="tel:${esc(u.tel.replace(/-/g,''))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none">📞 ${esc(u.tel)}</a>`:'<span class="hint">—</span>'}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
+  return list.map(u=>`<tr class="row" data-act="uopen" data-id="${u.id}"><td style="white-space:nowrap">${u.end?`<span class="paperb" style="background:#eee;color:#555">利用終了 ${+u.end.slice(5,7)}/${+u.end.slice(8,10)}</span> `:''}${u.sex?`<span class="sxb ${u.sex==='男'?'m':'f'}" style="margin-right:6px">${u.sex==='男'?'♂':'♀'}</span>`:''}<b>${esc(dn(u.n))}</b>${u.paper?' <span class="paperb">📄紙</span>':''}${flagB(u)}${u.kt?' <span class="paperb ktb">💪訓練</span>':''}${u.tb&&isHalf(u)?' <span class="paperb ktb">午前</span>':''}</td><td>${esc(u.lv||'')}</td><td style="white-space:nowrap;font-size:14px">${u.birth?esc(birthJP(u.birth)):'<span class="hint">—</span>'}</td><td style="white-space:nowrap">${u.birth?ageOf(u.birth)+'歳':''}</td><td style="white-space:nowrap;font-size:14px">${u.tel?`<a href="tel:${esc(u.tel.replace(/-/g,''))}" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none">📞 ${esc(u.tel)}</a>`:'<span class="hint">—</span>'}</td><td class="hint" style="font-size:14px">${esc(u.warn||'')}</td><td style="white-space:nowrap">${(n=>n?n+'回':'')(planCount(u.id,ym))}</td><td>${esc(shortDate(nextVisitAuto(u.id)))}</td></tr>`).join('');
 }
 function viewUsers(){
   const m=cur.getMonth()+1;
@@ -2206,6 +2216,7 @@ function openUserEdit(id){
     <div class="field"><label>機能訓練加算</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uKt" ${u&&u.kt?'checked':''} style="width:26px;height:26px"> 💪 個別機能訓練加算あり（毎日10:30の機能訓練を予定に入れる）</label></div>
     <div class="field"><label>サービス提供時間（提供票の時間）</label><input class="timein" type="time" id="uTs" value="${esc(bandOf(u).s)}"> 〜 <input class="timein" type="time" id="uTe" value="${esc(bandOf(u).e)}"><div class="hint">お迎え（20分前）・お送りの時刻と、午前だけの方の判定に使います。</div></div>
     <div class="field"><label>連絡帳</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uP" ${u&&u.paper?'checked':''} ${u?'disabled':''} style="width:26px;height:26px"> 📄 紙の連絡帳の方（紙に印刷する）</label>${u?'<button type="button" class="btn ghost" id="uPun" style="margin-top:6px;padding:6px 12px;font-size:14px">🔒 変更する</button>':''}<div class="hint">チェックした方だけ紙に印刷されます。ドライブ（ご家族ページ）への保存は全員です。${u?'まちがって変わらないよう鍵をかけています。':''}</div></div>
+    <div class="field"><label>印</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uWa" ${u&&u.wash?'checked':''} style="width:26px;height:26px"> 🧺 毎回洗濯の方</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer;margin-top:6px"><input type="checkbox" id="uNa" ${u&&u.noalc?'checked':''} style="width:26px;height:26px"> 🚫 ノンアル禁（ノンアルコール飲料を出せない）</label></div>
     <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
     <div class="acts">${u?(u.end?'<button class="btn ghost" id="del">利用を再開する</button>':'<button class="btn danger" id="del">利用終了にする</button>'):''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
@@ -2224,8 +2235,9 @@ function openUserEdit(id){
     const n=document.getElementById('uN').value.trim().replace(/[ 　]+/g,' '); if(!n){ toast('名前を入れてください'); return; }
     const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim(), birth=document.getElementById('uB').value||'', tel=zen2han(document.getElementById('uT').value).replace(/[^\d\-]/g,''), paper=document.getElementById('uP').checked, sxOn=sh.querySelector('#uSx button.on'), sex=sxOn?sxOn.dataset.v:'', kt=document.getElementById('uKt').checked, ts0=document.getElementById('uTs').value, te0=document.getElementById('uTe').value, tb=ts0&&te0&&ts0<te0?ts0+'-'+te0:(u&&u.tb||'');
     const dup=S.users.find(x=>x!==u&&nkey(x.n)===nkey(n)); if(dup){ toast('同じ名前の方がもう名簿にいます'); return; }
-    if(u){ Object.assign(u,{n,lv,warn,birth,tel,paper,sex,kt,tb}); done('保存しました'); }
-    else { S.users.push({id:nameId(n),n,lv,warn,birth,tel,paper,sex,kt,tb}); done(`${dn(n)} 様を名簿に追加しました`); }
+    const wash=document.getElementById('uWa').checked, noalc=document.getElementById('uNa').checked;
+    if(u){ Object.assign(u,{n,lv,warn,birth,tel,paper,sex,kt,tb}); if(wash) u.wash=true; else delete u.wash; if(noalc) u.noalc=true; else delete u.noalc; done('保存しました'); }
+    else { S.users.push(Object.assign({id:nameId(n),n,lv,warn,birth,tel,paper,sex,kt,tb},wash?{wash:true}:{},noalc?{noalc:true}:{})); done(`${dn(n)} 様を名簿に追加しました`); }
   };
 }
 
