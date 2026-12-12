@@ -776,6 +776,7 @@ function rowsOfState(){
 }
 function snapRow(r){ SNAP.set(r.t+'|'+r.k,{j:JSON.stringify(r.v),d:r.d||''}); }
 let syncTimer=null, syncing=false, pendingN=0, failN=0;
+const SENT=new Map();            // 送った時刻　't|キー' → ms（読み込みの途中で送った記録を、古い中身で戻さないため）
 function queueSync(ms=400){ clearTimeout(syncTimer); syncTimer=setTimeout(flushSync,ms); }
 function diffOps(){
   const now=rowsOfState(), ops=[];
@@ -793,10 +794,10 @@ async function flushSync(){
     if(ops.length){
       const r=await api('POST',{action:'kSync',who:S.me||'',ops:ops.map(o=>({t:o.t,k:o.k,d:o.d,v:o.v}))});
       if(!r.ok) throw new Error(r.message||'保存できませんでした');
-      ops.forEach(o=>{ const key=o.t+'|'+o.k; if(o.v===null) SNAP.delete(key); else SNAP.set(key,{j:o.j,d:o.d}); });
+      const tDone=Date.now(); ops.forEach(o=>{ const key=o.t+'|'+o.k; SENT.set(key,tDone); if(o.v===null) SNAP.delete(key); else SNAP.set(key,{j:o.j,d:o.d}); });
       if(OLD&&OLD.migrating){ try{ localStorage.removeItem(KEY); }catch(e){} OLD=null; }
     }
-    failN=0; syncing=false; pendingN=diffOps().length; showSync();
+    failN=0; syncing=false; pendingN=diffOps().length; showSync(); if(ops.length&&!pendingN) savedPill();
     if(pendingN) queueSync();
   }catch(e){
     syncing=false; failN++; showSync(true); queueSync(15000);
@@ -811,6 +812,11 @@ function showSync(err){
   el.style.background=err?'#c0392b':'var(--card)'; el.style.color=err?'#fff':'var(--ink,#333)';
   el.textContent=err?`⚠ 未保存 ${pendingN||''}件（再送します）`:'☁ 保存中…';
 }
+function savedPill(){ let el=document.getElementById('syncSt'); if(!el) return; el.style.display='block'; el.style.background='#2e7d32'; el.style.color='#fff'; el.textContent='✓ 保存しました';
+  clearTimeout(el._h); el._h=setTimeout(()=>{ if(!syncing&&!pendingN) el.style.display='none'; },1800); }
+// アプリを閉じる・ほかのアプリに切り替える時も、まだ送っていない記録をすぐ送る
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&S.remote&&ready&&diffOps().length){ clearTimeout(syncTimer); flushSync(); } });
+window.addEventListener('pagehide',()=>{ if(S.remote&&ready&&diffOps().length){ clearTimeout(syncTimer); flushSync(); } });
 window.addEventListener('beforeunload',e=>{ if(S.remote&&(syncing||pendingN>0||diffOps().length)){ e.preventDefault(); e.returnValue=''; } });
 
 /* 管理アプリから読む */
@@ -827,14 +833,21 @@ async function loadConfig(){
 }
 function datesBetween(a,b){ const out=[]; for(let t=new Date(a+'T00:00');ymd(t)<=b;t.setDate(t.getDate()+1)) out.push(ymd(t)); return out; }
 async function loadDays(from,to){
+  const t0=Date.now();
   const r=await api('GET',{action:'kDays',from,to}); if(!r.ok) throw new Error(r.message||'読み込めませんでした');
   const days=datesBetween(from,to), inR=d=>d>=from&&d<=to;
   // まだ送っていない変更がある日は、その分を残す
   const keep=new Set(diffOps().filter(o=>o.d&&inR(o.d)).map(o=>o.t+'|'+o.k));
+  // 読み込みの途中（や直前）にこの端末から送った記録は、読み込んだ古い中身で戻さない
+  SENT.forEach((t,key)=>{ if(t>t0-5000) keep.add(key); });
+  // この端末の記録のほうが新しい（ts が大きい）ときも、そのまま残す
+  const mine=new Map(S.entries.filter(e=>inR(e.d)).map(e=>[e.id,e]));
+  r.rows.forEach(x=>{ if(x.t==='e'){ const m=mine.get(x.k); if(m&&+(m.ts||0)>+((x.v&&x.v.ts)||0)) keep.add('e|'+x.k); } });
+  const sentKeep=new Set([...keep].filter(k=>SENT.has(k)&&SENT.get(k)>t0-5000));
   S.entries=S.entries.filter(e=>!inR(e.d)||keep.has('e|'+e.id));
   days.forEach(d=>{ if(!keep.has('a|'+d)) delete S.att[d]; });
   Object.keys(S.renraku).forEach(k=>{ if(inR(k.split('|')[0])&&!keep.has('r|'+k)) delete S.renraku[k]; });
-  r.rows.forEach(x=>{ snapRow(x); const key=x.t+'|'+x.k; if(keep.has(key)) return;
+  r.rows.forEach(x=>{ const key=x.t+'|'+x.k; if(!sentKeep.has(key)) snapRow(x); if(keep.has(key)) return;
     if(x.t==='e') S.entries.push(x.v); else if(x.t==='a') S.att[x.k]=x.v; else if(x.t==='r') S.renraku[x.k]=x.v; });
   if(r.abs){ days.forEach(d=>{ABS[d]=[];ADD[d]=[];}); r.abs.concat(r.add||[]).forEach(a=>{ const m=a.k==='add'?ADD:ABS; if(m[a.d]) m[a.d].push(a); }); }
   days.forEach(d=>loadedDays.add(d));
