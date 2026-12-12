@@ -2131,7 +2131,7 @@ function openSettings(){
     S.staff=document.getElementById('stf').value.split('\n').map(s=>s.trim()).filter(Boolean);
     const lines=document.getElementById('usr').value.split('\n').map(s=>s.trim()).filter(Boolean);
     const old=S.users; let n=old.length;
-    S.users=lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return {id:ex?ex.id:nameId(nm),n:nm,lv:lv||'',warn:w.join('、'),birth:ex&&ex.birth||''};});
+    S.users=lines.map(l=>{const [nm,lv,...w]=l.split(/[,\t、]/).map(s=>s.trim()); const ex=old.find(u=>u.n===nm); return Object.assign({},ex||{},{id:ex?ex.id:nameId(nm),n:nm,lv:lv||'',warn:w.join('、'),birth:ex&&ex.birth||''});});
     if(!S.staff.includes(S.me)) S.me='';
     save(); closeSheet(); personId=null; render(); toast('保存しました');
     if(synced()){ api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>toast('⚠ 名簿をLINE連携に送れませんでした')); pullPlan(true); }
@@ -2189,7 +2189,7 @@ function openUserEdit(id){
     <div class="field"><label>性別</label><div class="seg" id="uSx">${['男','女'].map(v=>`<button type="button" data-v="${v}" class="${u&&u.sex===v?'on':''}">${v==='男'?'♂ 男性':'♀ 女性'}</button>`).join('')}</div></div>
     <div class="field"><label>機能訓練加算</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uKt" ${u&&u.kt?'checked':''} style="width:26px;height:26px"> 💪 個別機能訓練加算あり（毎日10:30の機能訓練を予定に入れる）</label></div>
     <div class="field"><label>サービス提供時間（提供票の時間）</label><input class="timein" type="time" id="uTs" value="${esc(bandOf(u).s)}"> 〜 <input class="timein" type="time" id="uTe" value="${esc(bandOf(u).e)}"><div class="hint">お迎え（20分前）・お送りの時刻と、午前だけの方の判定に使います。</div></div>
-    <div class="field"><label>連絡帳</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uP" ${u&&u.paper?'checked':''} style="width:26px;height:26px"> 📄 紙の連絡帳の方（紙に印刷する）</label><div class="hint">チェックした方だけ紙に印刷されます。ドライブ（ご家族ページ）への保存は全員です。</div></div>
+    <div class="field"><label>連絡帳</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uP" ${u&&u.paper?'checked':''} ${u?'disabled':''} style="width:26px;height:26px"> 📄 紙の連絡帳の方（紙に印刷する）</label>${u?'<button type="button" class="btn ghost" id="uPun" style="margin-top:6px;padding:6px 12px;font-size:14px">🔒 変更する</button>':''}<div class="hint">チェックした方だけ紙に印刷されます。ドライブ（ご家族ページ）への保存は全員です。${u?'まちがって変わらないよう鍵をかけています。':''}</div></div>
     <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
     <div class="acts">${u?'<button class="btn danger" id="del">名簿から外す</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
@@ -2197,6 +2197,7 @@ function openUserEdit(id){
   sh.querySelectorAll('#uSx button').forEach(b=>b.onclick=()=>{ const was=b.classList.contains('on'); sh.querySelectorAll('#uSx button').forEach(o=>o.classList.remove('on')); if(!was) b.classList.add('on'); });
   document.getElementById('uB').oninput=e=>{ const b=e.target.value; document.getElementById('uAge').textContent=b?`（${birthJP(b)}・${ageOf(b)}歳）`:''; };
   document.getElementById('cancel').onclick=closeSheet;
+  if(u) document.getElementById('uPun').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='もう一度押すと変えられます（紙／ドライブのみ）'; return; } document.getElementById('uP').disabled=false; b.remove(); };
   const done=m=>{ save(); closeSheet(); render(); toast(m); if(synced()) api('POST',{action:'roster',names:S.users.map(u=>u.n)}).catch(()=>{}); };
   if(u) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと外します（記録は残ります）';return;}
     S.users=S.users.filter(x=>x.id!==u.id); done('名簿から外しました'); };
@@ -3349,9 +3350,10 @@ function printNow(blob){
 }
 // 連絡帳：1回押すだけで、ドライブ（ご家族ページ・16時のLINE）に保存して、そのあと紙に印刷できる
 // 送る前に一度だけ確認（ご家族ページ・LINEに出るので、まちがいを送らないように）
-// 紙に印刷する人：利用者一覧で「📄 紙の連絡帳」にチェックした人だけ（まだ誰にもチェックが無い間は、今まで通り全員）
+// 紙に印刷する人：利用者一覧で「📄 紙の連絡帳」にチェックした人だけ（誰にもチェックが無いときは印刷しない＝全員分の誤印刷を防ぐ）
 function paperSet(){ return S.users.some(u=>u.paper); }
-function paperIds(ids){ return paperSet()?ids.filter(id=>{ const u=userById(id); return u&&u.paper; }):ids.slice(); }
+function paperIds(ids){ return ids.filter(id=>{ const u=userById(id); return u&&u.paper; }); }
+const NOPAPER_MSG='紙の連絡帳の方が決まっていないので、印刷はしません。利用者一覧で、紙の方に「📄 紙の連絡帳の方」のチェックを入れてください。';
 function confirmBooks(go){
   const sentIds=(PV.ids||[]).filter(id=>sentOf(id)), sentNames=sentIds.map(id=>`${dn(userById(id).n)}（${sentOf(id).at}）`);
   const names=(PV.ids||[]).map(id=>dn(userById(id).n)), pids=paperIds(PV.ids||[]), pn=pids.map(id=>dn(userById(id).n));
@@ -3361,7 +3363,7 @@ function confirmBooks(go){
     <div style="font-size:15px;line-height:1.7;color:#3b4a62">「OK」を押すと、<b>ご家族ページに送られ</b>（LINEのお知らせは16時）、紙の連絡帳の方だけ紙に印刷できます。<br>名前・記録・ご家族へのメッセージにまちがいがないか、もう一度見てください。</div>
     ${sentIds.length?`<div style="margin:10px 0 6px;padding:10px 12px;background:#fde7e3;border:2px solid #d55a4a;border-radius:10px;font-size:15px;color:#7a1f14"><b>⚠ 今日もう送った人が ${sentIds.length}名 います</b><br>${sentNames.map(esc).join('、')}<br>もう一度送ると、同じファイルが新しい内容で上書きされます（2通にはなりません）。直していないなら送らなくて大丈夫です。</div>`:''}
     <div style="margin:10px 0 6px;padding:8px 12px;background:#e8f1fb;border-radius:10px;font-size:15px;color:#1f2933"><b>☁ ドライブに保存（全員）${names.length}名</b><br>${names.map(esc).join('、')}</div>
-    <div style="margin:0 0 10px;padding:8px 12px;background:#fff4d6;border-radius:10px;font-size:15px;color:#1f2933"><b>🖨 紙に印刷 ${pn.length}名</b>${paperSet()?'':'（紙の連絡帳の方がまだ決まっていないので全員）'}<br>${pn.map(esc).join('、')||'なし（紙の連絡帳の方はいません）'}</div>
+    <div style="margin:0 0 10px;padding:8px 12px;background:#fff4d6;border-radius:10px;font-size:15px;color:#1f2933"><b>🖨 紙に印刷 ${pn.length}名</b><br>${paperSet()?(pn.map(esc).join('、')||'なし（この中に紙の連絡帳の方はいません）'):`<span style="color:#b3261e;font-weight:700">⚠ ${NOPAPER_MSG}</span>`}</div>
     <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">戻って確認する</button><button class="btn primary" data-ok style="flex:1">OK、送って印刷する</button></div></div>`;
   w.querySelector('[data-x]').onclick=()=>w.remove();
   w.querySelector('[data-ok]').onclick=()=>{ w.remove(); go(); };
@@ -3393,7 +3395,7 @@ function showSendLog(onPrint,np){
     ${PV_MISS?`<div style="color:#b3261e;font-weight:700;margin:6px 0">⚠ 写真が${PV_MISS}枚読み込めず、PDFに入っていません。通信を確かめて、もう一度押してください</div>`:''}
     ${L.map(row).join('')||'<div style="color:#3d4b59">（対象なし）</div>'}
     <div style="font-size:13px;color:#5b6773;margin-top:10px">ご家族ページに反映されます（同じ日・同じ人は上書き）</div>
-    ${onPrint?`<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">閉じる</button><button class="btn primary" data-p style="flex:2">🖨 紙に印刷する${np?`（紙の連絡帳 ${np}名）`:''}</button></div>`:`${np===0?'<div style="font-size:14px;color:#3b4a62;margin-top:10px">紙の連絡帳の方はいないので、印刷はありません。</div>':''}<button class="btn primary" data-x style="margin-top:14px;width:100%">OK</button>`}</div>`;
+    ${onPrint?`<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" data-x style="flex:1;background:#eef2f7;color:#1f2933;border:1.5px solid #c3cdd9">閉じる</button><button class="btn primary" data-p style="flex:2">🖨 紙に印刷する${np?`（紙の連絡帳 ${np}名）`:''}</button></div>`:`${np===0?(paperSet()?'<div style="font-size:14px;color:#3b4a62;margin-top:10px">紙の連絡帳の方はいないので、印刷はありません。</div>':`<div style="font-size:15px;color:#b3261e;font-weight:700;margin-top:10px;padding:8px 12px;background:#fde7e3;border-radius:10px">⚠ ${NOPAPER_MSG}</div>`):''}<button class="btn primary" data-x style="margin-top:14px;width:100%">OK</button>`}</div>`;
   w.querySelector('[data-x]').onclick=()=>w.remove();
   if(onPrint) w.querySelector('[data-p]').onclick=()=>{ w.remove(); onPrint(); };
   document.body.appendChild(w);
