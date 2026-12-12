@@ -754,7 +754,7 @@ render();
 <script>
 /* ===== 受付の共有（介護記録アプリと同じスプレッドシートの「介護記録_設定」に1件1行で保存） =====
    つなぎ先はURLの #k= の鍵で開く（ENC_SYNC は本番の公開時に入れる）。鍵がない開き方では今まで通りこのiPadだけに保存。 */
-const ENC_SYNC={"salt": "EpppPsIR6ECsfmtNaSOrgw==", "iv": "Gt+ilesHt0yKk3j0", "ct": "yPFBP4s7+xZ8PLEMIPAFVyIUSKBH3xaSPFQ9grbUANxL3wigHmzMmq0F2Fc0Q/nFseNtbzJrEU2kRHyo4ndvYUEw7zdpNR13CUsdRKZPoeam/gMqu4jFKnAw5xFf5taulBn5h81g7ykHQt6HK779By0CjLuWU+HwEATcFIEK67g5F9sR+ntHPjQGXW/L73n6Bjhnyd2lTLtSJewEDyP75y3+RQgnQUTtKEId6tg4j3Y=", "iter": 200000};
+const ENC_SYNC={"salt": "1E76cvCd6zLBLw0vgOhY1A==", "iv": "Slnk+kupaczez0g8", "ct": "uS0LijInh2OXepAsDDClRI8wpMzXd8es/Gy296TTXz8l6eUWj/FX2cgvK0XTp0YyXfmiCkYpI/s0ILTO8mJH0ZiUlK6N2OwFM+gshAhJkR0oemhfaEunx8Z7PQNulOW7tNy7cGJWlDVm+OEUP22kScg+dTBIAzW/L+MvQjM5lDmX8uJWPH8Qm/6P5MEDbuF3RFKAjBy2jBaxbHiY1I0eY35Lnx4slPsdcVvrbvdOzWk=", "iter": 200000};
 let SYNC=null, syBusy=false, syErr='', syAt='', syTm=null, syFirst=false;
 const SYK='soudan|';
 function syH(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return String(h); }
@@ -818,6 +818,10 @@ async function syStart(){
   if(ENC_SYNC){ const m=location.hash.match(/#k=([\w-]+)/); let k=m?m[1]:null;
     try{ if(k) localStorage.setItem(KEY+'-k',k); else k=localStorage.getItem(KEY+'-k'); }catch(e){}
     if(k){ try{ SYNC=await syUnlock(k,ENC_SYNC); }catch(e){ SYNC=null; } } }
+  if(ENC_SYNC&&!SYNC){ const L=document.createElement('div'); L.id='lockScr';
+    L.style.cssText='position:fixed;inset:0;z-index:9999;background:var(--bg,#eef2f7);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center';
+    L.innerHTML='<div style="max-width:480px;background:#fff;border-radius:20px;padding:32px 24px;box-shadow:0 2px 12px rgba(0,0,0,.08)"><div style="font-size:44px">🔒</div><h3 style="margin:10px 0">このページは開けません</h3><p style="color:#667;line-height:1.8;margin:0">相談員から届いた<b>専用のリンク</b>から開いてください。</p></div>';
+    document.body.appendChild(L); document.querySelectorAll('body > *:not(#lockScr)').forEach(e=>{ if(e.tagName!=='SCRIPT') e.style.visibility='hidden'; }); return; }
   syShow(); if(!SYNC) return;
   await syPush(); await syPull();
   setInterval(()=>{ if(document.visibilityState==='visible'){ syPush(); syPull(); } },30000);
