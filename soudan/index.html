@@ -670,7 +670,7 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
     save(); render(); });
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.kind==='r'?(q.u||'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
-    $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
+    $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
 function renderAki(m){ const D=days(); const st=wdStats();
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
    return `<div class="wdc" style="padding:12px"><div class="w">${w}</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div><div style="font-size:26px;font-weight:900" class="lvl-${L[0]}">空き ${s.mn===s.mx?s.mn:s.mn+'〜'+s.mx}名</div><div class="hint">${s.ds.map(d=>d.d+'日 '+(CAP-d.n)).join(' / ')}</div></div>`; }).join('');
@@ -727,14 +727,21 @@ function moveSheet(){ const n=S.q.length;
      if(d.staff&&!S.staff) S.staff=d.staff;
      save(); closeSheet(); tab='list'; render(); toast(`${add}件を取り込みました`);
     }catch(e){ toast('取り込めませんでした。コピーした文字を全部貼り付けてください'); } }; }
+function binPut(q){ if(!q||!q.id) return; S._bin=(S._bin||[]).filter(x=>x.id!==q.id); S._bin.unshift(JSON.parse(JSON.stringify(q))); S._bin=S._bin.slice(0,300); }
+function binSheet(){ const b=S._bin||[];
+  sheet(`<h3>🗂 消した受付</h3><div class="hint" style="margin-bottom:8px">削除した受付や、ほかのiPadで削除された受付です。押すと受付一覧に戻ります。</div>
+   <div style="max-height:55vh;overflow:auto;display:grid;gap:8px">${b.map((q,i)=>`<button class="btn ghost" data-bi="${i}" style="text-align:left;justify-content:flex-start;min-height:52px">↩ ${fmtD(q.at)}　${esc(q.kind==='r'?(q.u||'利用者の相談'):(q.p&&q.p.name?q.p.name+' 様':'新規の問い合わせ'))}　受付：${esc(q.by||'-')}</button>`).join('')||'<div class="hint">ありません</div>'}</div>
+   <div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button></div>`);
+  $('#sheet').querySelectorAll('[data-bi]').forEach(x=>x.onclick=()=>{ const q=b[+x.dataset.bi]; S._bin=b.filter(y=>y!==q); S.q=S.q.filter(y=>y.id!==q.id); S.q.unshift(q); S.q.sort((a,c)=>c.at<a.at?-1:1); if(S._sy) delete S._sy[q.id]; save(); toast('戻しました'); render(); binSheet(); }); }
 function settings(){ const names=S.staff||STAFF;
   sheet(`<h3>⚙︎ 設定</h3>
   <div class="field"><label>受付する人の名前（1行に1人）</label><textarea class="free" id="stf">${esc(names.join('\n'))}</textarea></div>
-  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="mv">📦 データの引っ越し</button><button class="btn ghost" id="csv">⬇ CSVで保存</button><button class="btn danger" id="clr">🗑 受付をすべて消す</button><button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
-  <div class="hint" style="margin-top:6px">受付はこのiPad（この開き方）の中だけに保存されます。別の場所へ移すときは「データの引っ越し」を使います。</div></div>
+  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="mv">📦 データの引っ越し</button><button class="btn ghost" id="csv">⬇ CSVで保存</button>${(S._bin||[]).length?`<button class="btn ghost" id="binr">🗂 消した受付を戻す（${S._bin.length}件）</button>`:''}${SYNC?'':'<button class="btn danger" id="clr">🗑 受付をすべて消す</button>'}<button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
+  <div class="hint" style="margin-top:6px">${SYNC?'受付は全員で共有し、スプレッドシートにも保存しています。':'受付はこのiPad（この開き方）の中だけに保存されます。別の場所へ移すときは「データの引っ越し」を使います。'}</div></div>
   <div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button><button class="btn primary" id="sv">保存</button></div>`);
   $('#sv').onclick=()=>{ S.staff=$('#stf').value.split('\n').map(s=>s.trim()).filter(Boolean); save(); closeSheet(); toast('保存しました'); };
-  $('#clr').onclick=()=>{ if(confirm('受付をすべて消します。よろしいですか？')){ S.q=[]; cur=null; save(); closeSheet(); render(); } };
+  const br=$('#binr'); if(br) br.onclick=binSheet;
+  const cb=$('#clr'); if(cb) cb.onclick=()=>{ if(confirm('受付をすべて消します。よろしいですか？')){ S.q.forEach(binPut); S.q=[]; cur=null; save(); closeSheet(); render(); } };
   $('#mv').onclick=moveSheet;
   $('#rst').onclick=()=>{ S.days=null; save(); closeSheet(); render(); toast('元の予定表に戻しました'); };
   $('#csv').onclick=()=>{ const head=['受付日時',...summaryRows(newQ()).map(r=>r[0]),'注意']; const rows=S.q.map(q=>[fmtD(q.at),...summaryRows(q).map(r=>r[1]),flags(q).map(f=>f[1]).join(' / ')]);
@@ -754,7 +761,7 @@ render();
 <script>
 /* ===== 受付の共有（介護記録アプリと同じスプレッドシートの「介護記録_設定」に1件1行で保存） =====
    つなぎ先はURLの #k= の鍵で開く（ENC_SYNC は本番の公開時に入れる）。鍵がない開き方では今まで通りこのiPadだけに保存。 */
-const ENC_SYNC={"salt": "1E76cvCd6zLBLw0vgOhY1A==", "iv": "Slnk+kupaczez0g8", "ct": "uS0LijInh2OXepAsDDClRI8wpMzXd8es/Gy296TTXz8l6eUWj/FX2cgvK0XTp0YyXfmiCkYpI/s0ILTO8mJH0ZiUlK6N2OwFM+gshAhJkR0oemhfaEunx8Z7PQNulOW7tNy7cGJWlDVm+OEUP22kScg+dTBIAzW/L+MvQjM5lDmX8uJWPH8Qm/6P5MEDbuF3RFKAjBy2jBaxbHiY1I0eY35Lnx4slPsdcVvrbvdOzWk=", "iter": 200000};
+const ENC_SYNC={"salt": "Ks17bXhcx4qB+lxR2BtD5g==", "iv": "qhdHEDuC3W1jgqVp", "ct": "9R2tAAMwY4Z0GHyQ1vR9tt87dNVyJp7kOnc60pQc0fW7Hbb7mFRnSjkq1MRxBgvqj4CfI43H2VPcCJ6DN5t5Ydz+P0PArM1wevlHKiADppYA1YoVxchFbUmdab8neSnfM9wLHj9NO6IfuOOixlDHQTj0ewD5tJVYh29CF1K9DT3IUlWZrfq5UmZHVbgrwCMFJxs9wDyNJogSMyxKo9Of5N/quZYohscVOcSjwQNTnvo=", "iter": 200000};
 let SYNC=null, syBusy=false, syErr='', syAt='', syTm=null, syFirst=false;
 const SYK='soudan|';
 function syH(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return String(h); }
@@ -770,7 +777,7 @@ async function syApi(method,params){ const u=SYNC.url;
 function syOps(){
   const sy=S._sy||{}, ops=[], ids={};
   for(const q of S.q){ ids[q.id]=1; const h=syH(JSON.stringify(q)); if(sy[q.id]!==h) ops.push({t:'c',k:SYK+q.id,v:q,_id:q.id,_h:h}); }
-  for(const id in sy) if(!ids[id]) ops.push({t:'c',k:SYK+id,v:null,_id:id});
+  for(const id in sy) if(!ids[id]&&sy[id]!=='del') ops.push({t:'c',k:SYK+id,v:{id,del:1,at:new Date().toISOString()},_id:id,_del:1});
   const us=S.users||[]; if(us.length){ const h=syH(JSON.stringify(us)); if(S._syu!==h) ops.push({t:'c',k:'soudanUsers',v:us,_u:1,_h:h}); }
   return ops;
 }
@@ -789,7 +796,7 @@ async function syPush(){ if(!SYNC) return; if(syBusy){ syQ(); return; }
   try{
     const r=await syApi('POST',{action:'kSync',who:(S.by||'問い合わせ受付')+'（問い合わせ受付）',ops:ops.map(o=>({t:o.t,k:o.k,v:o.v}))});
     if(!r||!r.ok) throw new Error((r&&r.message)||'送れませんでした');
-    S._sy=S._sy||{}; ops.forEach(o=>{ if(o._u) S._syu=o._h; else if(o.v===null) delete S._sy[o._id]; else S._sy[o._id]=o._h; });
+    S._sy=S._sy||{}; ops.forEach(o=>{ if(o._u) S._syu=o._h; else if(o._del) S._sy[o._id]='del'; else S._sy[o._id]=o._h; });
     syErr=''; const d=new Date(); syAt=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
     try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){}
   }catch(e){ syErr=String(e.message||e); }
@@ -801,18 +808,19 @@ async function syPull(){ if(!SYNC||syBusy) return;
     const conf=r.conf||{}, rem={}; Object.keys(conf).forEach(k=>{ if(k.indexOf(SYK)===0&&conf[k]&&conf[k].id) rem[k.slice(SYK.length)]=conf[k]; });
     const sy=S._sy=S._sy||{}; let ch=false; const out=[];
     for(const q of S.q){ const rm=rem[q.id], h=syH(JSON.stringify(q)), clean=sy[q.id]===h, editing=cur&&cur.id===q.id;
-      if(rm){ const rh=syH(JSON.stringify(rm)); if(clean&&!editing&&rh!==h){ out.push(rm); sy[q.id]=rh; ch=true; } else out.push(q); delete rem[q.id]; }
-      else if(sy[q.id]!==undefined&&clean&&!editing){ delete sy[q.id]; ch=true; }   // ほかのiPadで削除された
-      else out.push(q); }
-    for(const id in rem){ if(sy[id]!==undefined) continue;   // このiPadで削除して、まだ送っていない
-      out.push(rem[id]); sy[id]=syH(JSON.stringify(rem[id])); ch=true; }
+      if(rm&&rm.del){ if(clean&&!editing){ binPut(q); sy[q.id]='del'; ch=true; } else out.push(q); }   // ほかのiPadで削除された（ゴミ箱に残す）
+      else if(rm){ const rh=syH(JSON.stringify(rm)); if(clean&&!editing&&rh!==h){ out.push(rm); sy[q.id]=rh; ch=true; } else out.push(q); }
+      else { if(sy[q.id]!==undefined) delete sy[q.id]; out.push(q); }   // スプレッドシートにない → 消さずに送り直す
+      delete rem[q.id]; }
+    for(const id in rem){ const rm=rem[id]; if(rm.del){ sy[id]='del'; continue; } if(sy[id]!==undefined&&sy[id]!=='del') continue;   // このiPadで削除して、まだ送っていない
+      out.push(rm); sy[id]=syH(JSON.stringify(rm)); ch=true; }
     const ru=conf.soudanUsers; if(Array.isArray(ru)&&ru.length){ const lh=syH(JSON.stringify(S.users||[]));
       if(!(S.users||[]).length||S._syu===lh){ const rh=syH(JSON.stringify(ru)); if(rh!==lh){ S.users=ru; ch=true; } S._syu=rh; } }
     out.sort((a,b)=>b.at<a.at?-1:1); S.q=out; syErr='';
     try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){}
     if(ch&&!document.getElementById('ov').classList.contains('show')&&(tab!=='new'||!cur)) render();
   }catch(e){ syErr=String(e.message||e); }
-  syShow();
+  syShow(); if(SYNC&&!syErr&&syOps().length) syQ();
 }
 async function syStart(){
   if(ENC_SYNC){ const m=location.hash.match(/#k=([\w-]+)/); let k=m?m[1]:null;
@@ -820,8 +828,11 @@ async function syStart(){
     if(k){ try{ SYNC=await syUnlock(k,ENC_SYNC); }catch(e){ SYNC=null; } } }
   if(ENC_SYNC&&!SYNC){ const L=document.createElement('div'); L.id='lockScr';
     L.style.cssText='position:fixed;inset:0;z-index:9999;background:var(--bg,#eef2f7);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center';
-    L.innerHTML='<div style="max-width:480px;background:#fff;border-radius:20px;padding:32px 24px;box-shadow:0 2px 12px rgba(0,0,0,.08)"><div style="font-size:44px">🔒</div><h3 style="margin:10px 0">このページは開けません</h3><p style="color:#667;line-height:1.8;margin:0">相談員から届いた<b>専用のリンク</b>から開いてください。</p></div>';
-    document.body.appendChild(L); document.querySelectorAll('body > *:not(#lockScr)').forEach(e=>{ if(e.tagName!=='SCRIPT') e.style.visibility='hidden'; }); return; }
+    L.innerHTML='<div style="max-width:480px;background:#fff;border-radius:20px;padding:32px 24px;box-shadow:0 2px 12px rgba(0,0,0,.08)"><div style="font-size:44px">🔒</div><h3 style="margin:10px 0">このページは開けません</h3><p style="color:#667;line-height:1.8;margin:0">相談員から届いた<b>専用のリンク</b>から開いてください。</p>'+(S.q.length?'<div style="margin-top:18px;padding:14px;border-radius:14px;background:#fff6e5;text-align:left;line-height:1.7"><b>このアイコンの中に受付が '+S.q.length+'件 残っています。</b><br>下のボタンでコピーし、専用リンクで開いた画面の「📦 データの引っ越し」で貼り付けると移せます。<button id="lkCp" style="display:block;width:100%;margin-top:10px;min-height:52px;border:0;border-radius:12px;background:#e08a2e;color:#fff;font:inherit;font-weight:800;font-size:17px">📋 受付 '+S.q.length+'件をコピー</button><textarea id="lkTx" readonly style="width:100%;height:70px;margin-top:8px;font-size:11px;display:none"></textarea></div>':'')+'</div>';
+    document.body.appendChild(L);
+    const cp=document.getElementById('lkCp'); if(cp) cp.onclick=async()=>{ const code='SOUDAN1:'+btoa(unescape(encodeURIComponent(JSON.stringify({q:S.q,users:S.users||null,staff:S.staff||null})))); const tx=document.getElementById('lkTx'); tx.value=code; tx.style.display='block'; tx.select();
+      try{ await navigator.clipboard.writeText(code); cp.textContent='✅ コピーしました'; }catch(e){ try{ document.execCommand('copy'); cp.textContent='✅ コピーしました'; }catch(_){ cp.textContent='下の文字を全部選んでコピーしてください'; } } };
+    document.querySelectorAll('body > *:not(#lockScr)').forEach(e=>{ if(e.tagName!=='SCRIPT') e.style.visibility='hidden'; }); return; }
   syShow(); if(!SYNC) return;
   await syPush(); await syPull();
   setInterval(()=>{ if(document.visibilityState==='visible'){ syPush(); syPull(); } },30000);
