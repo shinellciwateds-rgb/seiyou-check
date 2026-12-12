@@ -1049,7 +1049,7 @@ function vagueAlert(why){ why=why||'empty'; let el=document.getElementById('errA
 function vagueMark(ta,why){ if(!ta) return; const box=ta.closest('.field')||ta.parentNode; let n=box.querySelector('.vgmsg');
   if(!n){ n=document.createElement('div'); n.className='vgmsg'; ta.insertAdjacentElement('afterend',n); }
   n.innerHTML='⚠ '+(VAGUE_MSG[why]||VAGUE_MSG.empty)[0]+'<br><span>'+(why==='short'?'ヒント：何があった？ → どう対応した？／どんな言葉・表情だった？':'ヒント：何をしていた？ だれと？ どんな言葉・表情？')+'</span>'; ta.classList.add('vgbad');
-  const clr=()=>{ n.remove(); ta.classList.remove('vgbad'); ta.removeEventListener('input',clr); }; ta.addEventListener('input',clr);
+  const clr=e=>{ if(e&&e.isComposing) return; n.remove(); ta.classList.remove('vgbad'); ta.removeEventListener('input',clr); ta.removeEventListener('compositionend',clr); }; ta.addEventListener('input',clr); ta.addEventListener('compositionend',clr);
   selBlank(ta); }
 function selBlank(ta){ if(!ta) return; const i=ta.value.search(/〇〇|○○/); if(i<0) return; try{ ta.focus(); ta.setSelectionRange(i,i+2); }catch(e){} }
 function errAlert(msgs){ let el=document.getElementById('errAlert');
@@ -1516,8 +1516,8 @@ function bindMain(){
   if(rt) rt.onchange=()=>{ const v=rt.value.trim(); setCal('rec',dayStr(),v); if(v) addRecTpl([v]);
     // その日のレク記録で、内容がまだ前のレクのままのものを新しい内容にそろえる
     S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=v; }); save(); render(); toast(v?`今日のレク：${v}`:'今日のレクを消しました'); };
-  const lqi=document.getElementById('lq'); if(lqi){ lqi.oninput=()=>{ lq=lqi.value; applyLFilt(); }; applyLFilt(); }
-  const uqi=document.getElementById('uq'); if(uqi) uqi.oninput=()=>{ uq=uqi.value; document.getElementById('ulist').innerHTML=userRows(); document.querySelectorAll('#ulist [data-act]').forEach(r=>r.onclick=()=>openUserEdit(r.dataset.id)); };
+  const lqi=document.getElementById('lq'); if(lqi){ imeSafe(lqi,()=>{ lq=lqi.value; applyLFilt(); },150); applyLFilt(); }
+  const uqi=document.getElementById('uq'); if(uqi) imeSafe(uqi,()=>{ uq=uqi.value; document.getElementById('ulist').innerHTML=userRows(); document.querySelectorAll('#ulist [data-act]').forEach(r=>r.onclick=()=>openUserEdit(r.dataset.id)); },150);
   const up=document.getElementById('uPdf'); if(up) up.onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) importUsersFile(f); };
   document.querySelectorAll('#main input[data-bwt]').forEach(inp=>{
     inp.onchange=()=>{ const v=inp.value.trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)), uid=inp.closest('tr').dataset.uid, er=weightErr(v);
@@ -1632,6 +1632,10 @@ function bulkTap(el,a){
 /* ===== 入力シート ===== */
 const ov=document.getElementById('ov'), sh=document.getElementById('sheet');
 function closeSheet(){micStop();ov.classList.remove('show')}
+/* 日本語入力（漢字変換）を邪魔しない入力処理：変換中は待ち、確定後にまとめて1回だけ動かす */
+function imeSafe(el,fn,ms=350){ let t=0; const run=()=>{ clearTimeout(t); t=setTimeout(fn,ms); };
+  el.addEventListener('input',e=>{ if(e.isComposing) return; run(); });
+  el.addEventListener('compositionend',run); }
 /* 書きかけの一時保存：記録の画面で文字を打つたびに、この端末に書きかけを残す。保存を押すまでは「未入力」のまま */
 const DRAFT='kaigo-kiroku-draft';
 function draftAll(){ try{ return JSON.parse(localStorage.getItem(DRAFT))||{}; }catch(e){ return {}; } }
@@ -1649,7 +1653,7 @@ function draftKeep(){ const k=(sh.querySelector('#draftKey')||{}).value; if(!k||
   if(JSON.stringify(sn.f)===JSON.stringify(base)){ draftDel(k); return; }
   const a=draftAll(); a[k]={...sn,at:Date.now()}; draftPut(a); }
 setInterval(draftKeep,3000);   // 定型文・音声入力で入った文字も残す
-sh.addEventListener('input',e=>{ if(e.target.matches('textarea[data-f],input[data-f]')) draftKeep(); });
+sh.addEventListener('input',e=>{ if(!e.isComposing&&e.target.matches('textarea[data-f],input[data-f]')) draftKeep(); });
 sh.addEventListener('click',e=>{ if(e.target.closest('.opts,.phr')) setTimeout(draftKeep,0); });
 function draftLoad(k){ const dr=draftAll()[k]; if(!dr) return false;
   Object.entries(dr.f||{}).forEach(([n,v])=>{ const i=sh.querySelector(`[data-f="${n}"]`); if(i) i.value=v; });
@@ -2856,7 +2860,7 @@ function openTpl(kind,ta){
     document.querySelectorAll('#tcats button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;q='';document.getElementById('tq').value='';draw();});
     document.querySelectorAll('#tlist button').forEach(b=>b.onclick=()=>{appendText(ta,b.dataset.t);b.classList.add('used');document.getElementById('tprev').textContent=ta.value;});
   };
-  document.getElementById('tq').oninput=e=>{q=e.target.value.trim();draw();};
+  (t=>imeSafe(t,()=>{q=t.value.trim();draw();},150))(document.getElementById('tq'));
   document.getElementById('tclose').onclick=()=>{ ov2.classList.remove('show'); selBlank(ta); };
   ov2.onclick=e=>{if(e.target===ov2) ov2.classList.remove('show')};
   draw();
@@ -3062,9 +3066,10 @@ function bindRenraku(uid){
     document.querySelectorAll('#rphotos button').forEach(b=>b.onclick=()=>{get().photos.splice(+b.dataset.i,1);save();drawPh();prev();});};
   const msg=document.getElementById('rmsg'), fam=document.getElementById('rfam');
   const drawAuto=()=>{ document.getElementById('rauto').textContent=isAuto(getR(uid))?'✨ 今日の記録から作っています。記録が増えると文も増えます。書き直すと、その文章のまま残ります。':'✏️ 手で直した文章です。「記録から作り直す」で元に戻せます。'; };
-  msg.oninput=()=>{const r=get(); r.msg=msg.value; r.auto=false; r.by=S.me; save(); prev(); drawAuto();};
+  // 漢字変換中は何もしない（見本を作り直すと iPad の変換候補が消える）。変換が終わって少ししてから反映する
+  imeSafe(msg,()=>{const r=get(); r.msg=msg.value; r.auto=false; r.by=S.me; save(); prev(); drawAuto();});
   drawAuto();
-  fam.oninput=()=>{get().family=fam.value; save(); prev();};
+  imeSafe(fam,()=>{get().family=fam.value; save(); prev();});
   const nx=document.getElementById('rnext'), nxa=document.getElementById('rnextauto');
   const drawNx=()=>{ const r=get(); nx.value=nextVisitOf(uid); nxa.style.display=r.next?'':'none'; document.getElementById('rnexthint').textContent=r.next?'手で直した日です':(nextVisitAuto(uid)?'予定表から入っています':'予定表に次の利用がありません。日付を選んでください'); };
   nx.onchange=()=>{ const r=get(); r.next=(nx.value&&nx.value!==nextVisitAuto(uid))?nx.value:''; save(); drawNx(); prev(); };
