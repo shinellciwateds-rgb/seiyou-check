@@ -1648,7 +1648,7 @@ function draftSnap(){ const f={}, o={};
   sh.querySelectorAll('.opts').forEach(g=>o[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(b=>b.dataset.v));
   return {f,o}; }
 // 打った文字が開いた時と変わっていれば書きかけとして残す（変わっていなければ消す）
-function draftKeep(){ const k=(sh.querySelector('#draftKey')||{}).value; if(!k||!ov.classList.contains('show')) return;
+function draftKeep(){ if(composing) return; const k=(sh.querySelector('#draftKey')||{}).value; if(!k||!ov.classList.contains('show')) return;
   const sn=draftSnap(), base=JSON.parse(sh.dataset.draft0||'{}');
   if(JSON.stringify(sn.f)===JSON.stringify(base)){ draftDel(k); return; }
   const a=draftAll(); a[k]={...sn,at:Date.now()}; draftPut(a); }
@@ -1934,11 +1934,16 @@ function openSheet(uid,kind,entry,preTime,multi){
 const ME_COLORS=['#2563eb','#db2777','#059669','#d97706','#7c3aed','#0891b2','#be123c','#4d7c0f','#9333ea','#c2410c','#0f766e','#1d4ed8'];
 function staffColor(n){ let i=S.staff.indexOf(n); if(i<0){ i=0; for(const ch of String(n)) i=(i*31+ch.charCodeAt(0))>>>0; } return ME_COLORS[i%ME_COLORS.length]; }
 function meGate(){ return !S.me&&!S.demo&&S.staff.length>0&&(!S.remote||ready); }
-function meTouch(){ meAt=Date.now(); try{ localStorage.setItem(ME_AT,String(meAt)); }catch(e){} }
+let meSaved=0, composing=false;
+function meTouch(){ meAt=Date.now(); if(meAt-meSaved<30000) return; meSaved=meAt; try{ localStorage.setItem(ME_AT,String(meAt)); }catch(e){} }
 function meExpired(){ return S.me&&Date.now()-meAt>ME_IDLE; }
 function meRelease(){ S.me=''; save(); }
 // さわるたびに時刻を更新。5分以上あいていたら、まず記録者を外す（入力中の画面が開いている時は外さない）
-['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{ if(meExpired()&&!ov.classList.contains('show')) meRelease(); meTouch(); },true));
+// キーを押すたびには動かさない（iPadの漢字変換を邪魔しないよう、タップと入力の確定だけを見る）
+document.addEventListener('compositionstart',()=>{ composing=true; },true);
+document.addEventListener('compositionend',()=>{ composing=false; meTouch(); },true);
+document.addEventListener('pointerdown',()=>{ if(meExpired()&&!ov.classList.contains('show')) meRelease(); meTouch(); },true);
+document.addEventListener('input',e=>{ if(!e.isComposing) meTouch(); },true);
 // 記録者が空の間は、上の帯（記録者・設定・🔄）と名前選び以外をさわると名前選びを出す
 document.addEventListener('click',ev=>{
   if(!meGate()) return;
@@ -1946,7 +1951,7 @@ document.addEventListener('click',ev=>{
   if(t.closest('#staffBtn,#gearBtn,#reloadBtn')||(ov.classList.contains('show')&&t.closest('#ov'))) return;
   ev.preventDefault(); ev.stopPropagation(); render(); openStaffPicker();
 },true);
-setInterval(()=>{ if(meExpired()&&!ov.classList.contains('show')){ meRelease(); render(); } },20000);
+setInterval(()=>{ const ae=document.activeElement, typing=composing||/^(INPUT|TEXTAREA)$/.test((ae||{}).tagName||''); if(!typing&&meExpired()&&!ov.classList.contains('show')){ meRelease(); render(); } },20000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&meExpired()&&!ov.classList.contains('show')){ meRelease(); render(); } });
 function openStaffPicker(cb){
   sh.innerHTML=`<h3 class="who-big">👤 今から記録する人は？</h3><div class="who">自分の名前を押してください。記録に名前が残ります。<br><b>5分さわらないと名前が外れて</b>、次にさわった人がまた選びます。</div>
