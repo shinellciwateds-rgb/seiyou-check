@@ -686,7 +686,7 @@ function renderAki(m){ const D=days(); const st=wdStats();
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
    return `<div class="wdc" style="padding:12px"><div class="w">${w}</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div><div style="font-size:26px;font-weight:900" class="lvl-${L[0]}">空き ${s.mn===s.mx?s.mn:s.mn+'〜'+s.mx}名</div><div class="hint">${s.ds.map(d=>d.d+'日 '+(CAP-d.n)).join(' / ')}</div></div>`; }).join('');
   m.innerHTML=`<div class="bar"><h2>${D.y}年${D.m}月の空き状況</h2><span class="count">定員${CAP}名・${esc(D.src||'')}</span><div class="sp"></div><label class="btn ghost" style="display:flex;align-items:center">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
-   <div class="note-banner">💡 <span>ナーシングネットの「利用月間予定表（合計）」のExcelを読み込むと、空き状況が自動で入れ替わります。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>
+   <div class="note-banner">💡 <span>空き状況は送迎管理の予定から<b>自動で更新</b>されます（月〜土の8〜18時に1時間ごと）。急ぐときは上の「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>
    <div class="wdgrid">${cards}</div>`;
   $('#xl').onchange=e=>loadXl(e.target.files[0]); }
 function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
@@ -793,7 +793,7 @@ render();
 <script>
 /* ===== 受付の共有（介護記録アプリと同じスプレッドシートの「介護記録_設定」に1件1行で保存） =====
    つなぎ先はURLの #k= の鍵で開く（ENC_SYNC は本番の公開時に入れる）。鍵がない開き方では今まで通りこのiPadだけに保存。 */
-const ENC_SYNC={"salt": "ezZ+FeP03aSnSeK7pQym0w==", "iv": "4HRb5McPfy9lrx77", "ct": "9bgzB9hYrxBzychLPTGad4Kv2zyLeWyJDhmnkqqpSQ+NzH1mUiZVIChwhdJkBrL5+pXiPsPcOHdULd77Z77bNM8b/mazJzKkU+aniT2MvQBNBAR2BmAQAyeL4QkmUMPxQLYdPhj6N0Tljaiggkjshl1L43IOr9zBVnhNDXCgXfGuaQ6QcJ37/LyEh6ZpIfo9kuKOyJ35Fc++/wXpf/8UroirTdSuHDvFSU/aUL+UpaA=", "iter": 200000};
+const ENC_SYNC={"salt": "Bb+rUt7GnHshrvKGig6qGA==", "iv": "aPv6vmmg7TnTU0s6", "ct": "FXgPjS+GiBiijNvgaTuLE4LSkpTYklmTTgz/PxWib8fTMhciXT8Ahu/rXOGl2R5puxNa18u02QnOcqd4G2G6ngEJRo0uJIevli4PTvRAR19UZsmRRVFUFJYorYfe5dBUQRx6KCKhqKsEv3iSwGVe2myDy+noT/AGD3M8eIWeKJFC5Ref6lMeshfA8bZ+TIjTq885RGwQbH5UR801RqYY9Ws5Ot0fpFDe4FW1V4YzSK8=", "iter": 200000};
 let SYNC=null, syBusy=false, syErr='', syAt='', syTm=null, syFirst=false;
 const SYK='soudan|';
 function syH(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return String(h); }
