@@ -210,7 +210,37 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .dchip{border-radius:8px;padding:4px 7px;font-size:13px;font-weight:800;color:#fff}
 .dchip.lv-ok{background:#2f9e6a} .dchip.lv-mid{background:#e9b616;color:#3b2a00} .dchip.lv-low{background:#f07b1f} .dchip.lv-full{background:#d64535}
 .dchip.past{opacity:.35}
-.akical .cd{min-height:84px}
+.akihero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#2f6f9f 0%,#3a9fa0 100%);color:#fff;border-radius:22px;padding:18px 20px;margin:4px 0 14px;box-shadow:0 8px 24px rgba(47,111,159,.25)}
+.akihero .ym{background:rgba(255,255,255,.18);backdrop-filter:blur(4px);border:1.5px solid rgba(255,255,255,.35)}
+.akihero h2{margin:0;font-size:24px;color:#fff}
+.akihero .sub{font-size:13px;opacity:.9;font-weight:700;margin-top:2px}
+.akihero .up{margin-left:auto;background:#fff;color:#2f6f9f;border-radius:14px;padding:10px 16px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.akipanel{background:var(--card);border-radius:22px;box-shadow:0 4px 20px rgba(30,55,80,.08);padding:18px;margin-bottom:14px}
+.akipanel h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.akipanel h3 small{font-size:13px;color:var(--sub);font-weight:700}
+.akical{gap:8px}
+.akical .cd{min-height:88px;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.akical .cd.blank,.akical .cd.closed{box-shadow:none}
+.wkgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media (max-width:900px){.wkgrid{grid-template-columns:repeat(3,1fr)}}
+.wk{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 3px 12px rgba(30,55,80,.10);display:flex;flex-direction:column}
+.wk .wkt{padding:12px 12px 10px;color:#fff;text-align:center}
+.wk .wkt .w{font-size:28px;font-weight:900;line-height:1}
+.wk .wkt .w small{font-size:14px;margin-left:2px}
+.wk .wkt .st{display:inline-block;margin-top:6px;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}
+.wk.lv-ok .wkt{background:#2f9e6a} .wk.lv-mid .wkt{background:#e9b616;color:#3b2a00} .wk.lv-mid .wkt .st{background:rgba(255,255,255,.45)} .wk.lv-low .wkt{background:#f07b1f} .wk.lv-full .wkt{background:#d64535}
+.wk .min{text-align:center;padding:10px 6px 6px}
+.wk .min .l{font-size:11px;color:var(--sub);font-weight:800}
+.wk .min .v{font-size:40px;font-weight:900;line-height:1.05}
+.wk .min .v small{font-size:15px;margin-left:2px}
+.wk .rows{padding:4px 10px 12px;display:flex;flex-direction:column;gap:5px}
+.wk .row{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;padding:4px 2px;border-bottom:1px dashed var(--line)}
+.wk .row:last-child{border-bottom:0}
+.wk .row.past{opacity:.35}
+.wk .wkp{border-radius:99px;padding:2px 9px;font-size:13px;color:#fff;min-width:48px;text-align:center}
+.wkp.lv-ok{background:#2f9e6a} .wkp.lv-mid{background:#e9b616;color:#3b2a00} .wkp.lv-low{background:#f07b1f} .wkp.lv-full{background:#d64535}
+.akinote{display:flex;gap:8px;font-size:13px;color:var(--sub);line-height:1.7;padding:4px 8px}
+
 .ym{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:14px;padding:6px 16px;font-weight:900;line-height:1.1}
 .ym b{font-size:36px} .ym small{font-size:18px}
 .calhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px;font-weight:800;color:var(--sub)}
@@ -722,13 +752,15 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
     $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
 function renderAki(m){ const D=days(); const st=wdStats(); const tk=todayKey();
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
-   return `<div class="wdc" style="padding:12px"><div class="w">${w}曜</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div>${wdBig(s)}<div class="dchips">${s.ds.map(d=>{ const a=CAP-d.n; return `<span class="dchip lv-${lvl(a)[0]} ${dKey(D,d)<tk?'past':''}">${d.d}日 ${a>0?'あき'+a:'満員'}</span>`; }).join('')}</div></div>`; }).join('');
+   const rows=s.ds.map(d=>{ const a=CAP-d.n, l=lvl(a)[0]; return `<div class="row ${dKey(D,d)<tk?'past':''}"><span>${d.d}日</span><span class="wkp lv-${l}">${a>0?'あき '+a:'満員'}</span></div>`; }).join('');
+   return `<div class="wk lv-${L[0]}"><div class="wkt"><div class="w">${w}<small>曜</small></div><div class="st">${L[1]} ${L[2]}</div></div>
+     <div class="min"><div class="l">いちばん少ない日</div><div class="v lvl-${L[0]}">${s.mn>0?s.mn+'<small>人あき</small>':'満員'}</div></div><div class="rows">${rows}</div></div>`; }).join('');
   const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
   const cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead)+D.days.map(d=>cdCell(D,d)).join('');
-  m.innerHTML=`<div class="bar">${ymTag(D)}<h2 style="font-size:24px">の空き状況</h2><span class="count">定員${CAP}名・${esc(D.src||'')}</span><div class="sp"></div><label class="btn ghost" style="display:flex;align-items:center">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
-   <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 4px">📅 日ごとの のこり人数</h3>${cdLegend()}<div class="cal akical">${cal}</div></div>
-   <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 8px">曜日ごと（いちばん少ない日の のこり人数）</h3><div class="wdgrid">${cards}</div></div>
-   <div class="note-banner">💡 <span>空き状況はドライブの最新の月間予定表から<b>自動で更新</b>されます（毎日7〜19時に1時間ごと）。急ぐときは上の「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>`;
+  m.innerHTML=`<div class="akihero">${ymTag(D)}<div><h2>の空き状況</h2><div class="sub">定員${CAP}名・${esc(D.src||'')}</div></div><label class="up">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
+   <div class="akipanel"><h3>📅 日ごとの のこり人数</h3>${cdLegend()}<div class="cal akical">${cal}</div></div>
+   <div class="akipanel"><h3>🗓 曜日ごと <small>その曜日でいちばん空きが少ない日に合わせています</small></h3><div class="wkgrid">${cards}</div></div>
+   <div class="akinote">💡 <span>ドライブの最新の月間予定表から<b>自動で更新</b>されます（毎日7〜19時に1時間ごと）。急ぐときは「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。</span></div>`;
   $('#xl').onchange=e=>loadXl(e.target.files[0]); }
 function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
   m.innerHTML=`<div class="bar"><h2>送迎範囲（施設：北上市和賀町藤根）</h2></div><div class="panel">${opts('_area',(()=>{const o=[];let l='';for(const g of AREAS){const s=g.city+'　'+g.sec;if(s!==l){o.push({sep:s});l=s;}g.list.forEach(x=>o.push({v:x,st:g.st}));}return o;})(),a)}
