@@ -664,7 +664,7 @@ function summaryRowsR(q){ const w=q.who; const d=q.d; const D=days();
    ['そのほか',[...d.fam,...d.comp,d.tone,d.fee,...d.svc,...d.doc].filter(Boolean).join('・')],
    ['対応',q.act],['結果',{A:'A 対応済み',B:'B 施設長に確認して返事',C:'C 返事・連絡待ち',D:'D できないとお伝えした'}[q.res.st]||''],
    ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
-function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); window._oc=null; window._uk=''; window._uw=''; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); window._back=null; window._oc=null; window._uk=''; window._uw=''; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
 
 /* ---------- render ---------- */
 function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.t===tab);
@@ -675,20 +675,23 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.clas
   if(tab==='list') return renderList(m);
   if(tab==='aki') return renderAki(m);
   if(tab==='area') return renderArea(m); }
+// 一覧から開いた受付を閉じて、一覧の同じ場所（絞り込み・スクロール位置）に戻る
+function backToList(){ const y=window._back?window._back.y:0; window._back=null; cur=null; step=0; tab='list'; render(); requestAnimationFrame(()=>scrollTo(0,y)); }
 function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="font-size:48px">📞</div><h2 style="color:var(--ink)">電話や相談が来たら、どちらかを押してください</h2><p>上から順にタップしていくだけで、受付メモが自動でできあがります。</p>
   <div class="startgrid"><button class="startbtn" onclick="startNew()"><span>🌱</span><b>新規の問い合わせ</b><small>体験・見学・空き状況など<br>まだ利用していない方</small></button><button class="startbtn r" onclick="startR()"><span>👵</span><b>利用者の相談</b><small>利用日の追加・お休み・送迎・体調など<br>いま利用している方</small></button></div></div>`; return; }
   const q=cur; const ST=q.kind==='r'?STEPS_R:STEPS; const LAST=ST.length-1; if(step>LAST) step=LAST; const S0=ST[step];
   const rail=ST.map((s,i)=>`<button class="rstep ${i===step?'on':''} ${done(q,i)?'done':''}" style="--sc:${s.c}" data-step="${i}"><span class="n">${done(q,i)?'✓':i+1}</span><span><b>${s.t}</b><small>${s.s}</small></span></button>`).join('');
   const body=(q.kind==='r'?[rWho,rWhat,rDet,rAfter]:[stepWho,stepWhat,stepPerson,stepDate,stepAfter])[step](q);
   m.innerHTML=`<div class="wiz"><div class="rail">${rail}</div>
-   <div class="stage" style="--sc:${S0.c}"><div class="kindtag ${q.kind==='r'?'r':''}">${q.kind==='r'?'👵 利用者の相談':'🌱 新規の問い合わせ'}</div><h3><span class="stp">STEP ${step+1}</span>${S0.t}</h3><div class="goal">${S0.s}</div>${body}
-    <div class="navbtns">${step>0?'<button class="btn ghost" id="prev">← 戻る</button>':''}${step<LAST?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
+   <div class="stage" style="--sc:${S0.c}">${window._back?'<div style="margin-bottom:10px"><button class="btn ghost" id="toList2" style="min-height:44px">← 一覧に戻る</button></div>':''}<div class="kindtag ${q.kind==='r'?'r':''}">${q.kind==='r'?'👵 利用者の相談':'🌱 新規の問い合わせ'}</div><h3><span class="stp">STEP ${step+1}</span>${S0.t}</h3><div class="goal">${S0.s}</div>${body}
+    <div class="navbtns">${window._back?'<button class="btn ghost" id="toList" style="flex:0 0 auto">📋 一覧に戻る</button>':''}${step>0?'<button class="btn ghost" id="prev">← 前へ</button>':''}${step<LAST?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
    <div class="memo">${memoPanel(q)}</div></div>`;
   bindOpts(m,q);
   m.querySelectorAll('.rstep').forEach(b=>b.onclick=()=>{ step=+b.dataset.step; render(); scrollTo(0,0); });
   if($('#prev')) $('#prev').onclick=()=>{ step--; render(); scrollTo(0,0); };
   if($('#next')) $('#next').onclick=()=>{ step++; render(); scrollTo(0,0); };
-  if($('#fin')) $('#fin').onclick=()=>{ autosave(); cur=null; step=0; tab='list'; toast('受付を保存しました'); render(); };
+  if($('#fin')) $('#fin').onclick=()=>{ autosave(); toast('受付を保存しました'); backToList(); };
+  ['#toList','#toList2'].forEach(id=>{ if($(id)) $(id).onclick=()=>{ autosave(); backToList(); }; });
   m.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ const a=q.want.wd,i=a.indexOf(b.dataset.wd); i<0?a.push(b.dataset.wd):a.splice(i,1); autosave(); render(); });
   m.querySelectorAll('.cd[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k,a=q.want.dates,i=a.indexOf(k); i<0?a.push(k):a.splice(i,1); a.sort(); autosave(); render(); });
   m.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ const a=q.res.done,i=a.indexOf(b.dataset.td); i<0?a.push(b.dataset.td):a.splice(i,1); autosave(); render(); });
@@ -719,7 +722,7 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
   $('#copyBtn').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); };
   $('#prtBtn').onclick=()=>printQ(q); }
 function done(q,i){ if(q.kind==='r') return !![q.u&&q.who.type,q.what.length,q.what.length&&q.d,q.res.st][i]; return [q.who.type,q.what.length,q.p.area&&q.p.lv,q.want.dates.length||q.want.wd.length,q.res.st][i]?true:false; }
-function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); window._back=null; window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
 function isDone(q){ return !!q.fin||(!!q.res.st&&todos(q).every(x=>q.res.done.includes(x))); }
 function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'all'); const df=S._df||'all';
   const okA=q=>af==='all'||(q.kind!=='r'&&(af==='mi'?!q.adopt:q.adopt===af));
@@ -741,7 +744,7 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
      <div class="s">${fmtD(q.at)}　${esc(fr)}　受付：${esc(q.by||'-')}</div>
      <div class="chips">${q.what.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${q.fin?'':left.map(x=>`<span class="chip red">□ ${esc(x)}</span>`).join('')}</div></div>
      <span class="stag ${q.res.st||'N'}">${(R?{A:'A 対応済み',B:'B 施設長確認',C:'C 返事待ち',D:'D お断り'}:{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'})[q.res.st]||'途中'}</span></button>${R?'':`<div class="adcol"><button class="adbtn y ${q.adopt==='採用'?'on':''}" data-ad="採用" data-aid="${q.id}">✅<small>採用</small></button><button class="adbtn n ${q.adopt==='不採用'?'on':''}" data-ad="不採用" data-aid="${q.id}">✖<small>不採用</small></button></div>`}<button class="adbtn y ${isDone(q)?'on':''}" data-fin="${q.id}" style="flex:0 0 84px;flex-direction:column;gap:2px;font-size:20px">✔<small>${isDone(q)?'対応済み':'対応済みに'}</small></button><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
-  m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?(cur.kind==='r'?3:4):0; window._oc=null; tab='new'; render(); scrollTo(0,0); });
+  m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ window._back={y:scrollY}; cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?(cur.kind==='r'?3:4):0; window._oc=null; tab='new'; render(); scrollTo(0,0); });
   bindF();
   m.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.aid); const v=b.dataset.ad;
     if(q.adopt===v){ q.adopt=''; q.adoptAt=''; toast('未決定に戻しました'); } else { q.adopt=v; const d=new Date(); q.adoptAt=`${d.getMonth()+1}/${d.getDate()}`; toast(v==='採用'?'採用にしました':'不採用にしました'); }
@@ -864,7 +867,7 @@ function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>${q.kind==='r'?'�
   sheet(`<h3>🖨 印刷用の受付メモ</h3><div class="note-banner" style="margin:8px 0">⚠️ <span>いま開いているのは<b>確認用のリンク</b>なので、iPadの印刷が使えません。本番として公開すると、このボタンからそのまま印刷できるようになります。それまでは「コピー」してメールやメモに貼るか、この画面をスクリーンショットしてください。</span></div><div class="panel pgv" style="box-shadow:none;border:1px solid var(--line)">${$('#print').innerHTML}</div><div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button><button class="btn primary" id="pcopy">📋 コピー</button></div>`);
   $('#pcopy').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); }; }
 
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; window._keep=new Set(); render(); });
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ if(b.dataset.t==='list'&&tab==='new'&&window._back&&cur){ autosave(); backToList(); return; } tab=b.dataset.t; window._keep=new Set(); render(); });
 $('#newBtn').onclick=startNew; $('#rBtn').onclick=startR; $('#byBtn').onclick=()=>pickBy(); $('#gearBtn').onclick=settings;
 render();
 </script>
