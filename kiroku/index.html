@@ -299,6 +299,8 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 @keyframes micp{0%,100%{box-shadow:0 0 0 0 rgba(217,59,59,.5)}50%{box-shadow:0 0 0 8px rgba(217,59,59,0)}}
 .ktb{color:#0b5d3b!important;background:#e3f6ec!important;border-color:#8fd3ae!important}
 .paperb{display:inline-block;font-size:12px;font-weight:800;color:#7a4b00;background:#fff1cc;border:1px solid #e8c46a;border-radius:999px;padding:1px 8px;vertical-align:middle}
+.recchip{display:inline-flex;align-items:center;gap:6px;background:#fff3e0;color:#8a4b00;border:1px solid #ffcc80;border-radius:999px;padding:6px 6px 6px 14px;font-size:17px;font-weight:800}
+.recchip button{border:0;background:#ffe0b2;color:#8a4b00;border-radius:999px;width:28px;height:28px;font-size:14px;cursor:pointer}
 .paperb.washb{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
 .paperb.noalcb{background:#ffebee;color:#b71c1c;border-color:#ef9a9a}
 .ucard .flagl{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
@@ -1219,20 +1221,45 @@ function viewList(){
 }
 function applyLFilt(){ const q=nkey(lq); let n=0; document.querySelectorAll('#lgrid .ucard').forEach(c=>{ const ok=(!lSex||c.dataset.sx===lSex)&&(!q||c.dataset.nm.includes(q)); c.style.display=ok?'':'none'; if(ok) n++; }); const e=document.getElementById('lnone'); if(e) e.style.display=n?'none':''; }
 // 今日の献立・レクを、その場で直す（カレンダーのその日の分が変わる）
+function recParts(t){ return String(t||'').split(/[、,，\/／\n]+/).flatMap(seg=>{ const p=seg.split('・').map(x=>x.trim()); return p.some(x=>x.length<=3)?[seg.trim()]:p; }).filter(Boolean); }
+function setTodayRec(v){ setCal('rec',dayStr(),v); if(v) addRecTpl([v]);
+  // その日のレク記録で、内容がまだ前のレクのままのものを新しい内容にそろえる
+  S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=v; }); }
 function editToday(type){
   const nm=type==='rec'?'レク':'献立', v=calOf(type);
   needStaff(()=>{
-    sh.innerHTML=`<h3>${type==='rec'?'🎲':'🍚'} 今日の${nm}を直す</h3><div class="who">${dateJP()}</div>
+    if(type==='rec'){ editTodayRec(); return; }
+    sh.innerHTML=`<h3>🍚 今日の${nm}を直す</h3><div class="who">${dateJP()}</div>
       <div class="field"><textarea id="tlv" rows="3" style="width:100%;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)">${esc(v)}</textarea>
-      <div class="hint">${type==='rec'?'今日のレクの記録（まだ内容を直していないもの）もこの内容にそろえます。':'空にすると、今日の献立を消します。'}</div></div>
+      <div class="hint">空にすると、今日の献立を消します。</div></div>
       <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
     ov.classList.add('show'); const ta=document.getElementById('tlv'); ta.focus();
     document.getElementById('cancel').onclick=closeSheet;
     document.getElementById('ok').onclick=()=>{ const nv=ta.value.trim().replace(/\s*\n\s*/g,'・');
-      setCal(type,dayStr(),nv);
-      if(type==='rec'){ if(nv) addRecTpl([nv]); S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=nv; }); }
-      save(); closeSheet(); render(); toast(nv?`今日の${nm}を直しました`:`今日の${nm}を消しました`); };
+      setCal(type,dayStr(),nv); save(); closeSheet(); render(); toast(nv?`今日の${nm}を直しました`:`今日の${nm}を消しました`); };
   });
+}
+/* 今日のレク：2つ以上でも、1つずつ足したり消したりできる */
+function editTodayRec(){
+  let items=recParts(calOf('rec'));
+  const draw=()=>{
+    sh.innerHTML=`<h3>🎲 今日のレク</h3><div class="who">${dateJP()}</div>
+      <div class="field"><label>今日やったレク（${items.length}つ）</label><div class="minis" id="recNow">${items.length?items.map((v,i)=>`<span class="recchip">${esc(v)}<button type="button" data-i="${i}" aria-label="消す">✕</button></span>`).join(''):'<span class="hint">まだ入っていません</span>'}</div></div>
+      <div class="field"><label>レクを入れる（2つ目・3つ目も、ここに入れて「＋ 足す」）</label><div style="display:flex;gap:8px"><input id="recIn" placeholder="例：風船バレー" style="flex:1;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"><button type="button" class="btn primary" id="recAdd">＋ 足す</button></div></div>
+      <div class="field"><label>よくやるレク（押すと足せます）</label><div class="minis">${recItems().filter(v=>!items.includes(v)).slice(0,24).map(v=>`<button type="button" class="mini" data-q="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
+      <div class="hint">今日のレクの記録（まだ内容を直していないもの）も、この内容にそろえます。</div>
+      <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
+    const add=v=>{ v=String(v||'').trim(); if(!v) return; recParts(v).forEach(x=>{ if(!items.includes(x)) items.push(x); }); draw(); };
+    sh.querySelectorAll('#recNow button').forEach(b=>b.onclick=()=>{ items.splice(+b.dataset.i,1); draw(); });
+    sh.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>add(b.dataset.q));
+    const inp=document.getElementById('recIn');
+    document.getElementById('recAdd').onclick=()=>add(inp.value);
+    inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing&&!composing){ e.preventDefault(); add(inp.value); } };
+    document.getElementById('cancel').onclick=closeSheet;
+    document.getElementById('ok').onclick=()=>{ if(inp.value.trim()) recParts(inp.value).forEach(x=>{ if(!items.includes(x)) items.push(x); });
+      const nv=items.join('、'); setTodayRec(nv); save(); closeSheet(); render(); toast(nv?`今日のレク：${nv}`:'今日のレクを消しました'); };
+  };
+  draw(); ov.classList.add('show');
 }
 function todayLine(){
   const mn=calOf('menu'), rc=calOf('rec');
@@ -1286,7 +1313,7 @@ function viewBulk(){
   let h=banner()+`<div class="bar"><div class="seg">${segs.map(([k,n])=>`<button data-act="bk" data-kind="${k}" class="${bulkKind===k?'on':''}">${KINDS[k].i} ${n}</button>`).join('')}</div>
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
-  if(bulkKind==='rec') h+=`<div class="daybox"><b>🎲 今日のレク</b><input id="recToday" list="recList" value="${esc(calOf('rec'))}" placeholder="例：カラオケ、風船バレー"><datalist id="recList">${recItems().map(v=>`<option value="${esc(v)}">`).join('')}</datalist><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
+  if(bulkKind==='rec') h+=`<div class="daybox"><button type="button" class="tledit" data-act="tlEdit" data-type="rec">🎲 <b>今日のレク</b> ${calOf('rec')?esc(calOf('rec')):'<span class="hint">未入力</span>'} <span class="pen">✏️ 押すと入れられます（2つ以上もOK）</span></button><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
   if(bulkKind==='water'){ const py=drinkYen(bulkDrink);
     h+=`<div class="wpick"><div class="wgrp free"><div class="wcap">🍵 無料の飲み物</div><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini wfree ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>
       <div class="wgrp paid"><div class="wcap">💴 有料の飲み物 <small>（諸費用に入ります・1回押すと1杯）</small></div><div class="minis">${DRINKS.map(([v,y])=>`<button class="mini wpaid ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${esc(v)}">${esc(v)} <small>${y}円</small></button>`).join('')}</div></div>
@@ -1539,10 +1566,6 @@ function bindMain(){
   document.querySelectorAll('#main input[data-brt]').forEach(inp=>{
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setRec(inp.closest('tr').dataset.uid,{},inp.value); render(); }); };
   });
-  const rt=document.getElementById('recToday');
-  if(rt) rt.onchange=()=>{ const v=rt.value.trim(); setCal('rec',dayStr(),v); if(v) addRecTpl([v]);
-    // その日のレク記録で、内容がまだ前のレクのままのものを新しい内容にそろえる
-    S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=v; }); save(); render(); toast(v?`今日のレク：${v}`:'今日のレクを消しました'); };
   const lqi=document.getElementById('lq'); if(lqi){ imeSafe(lqi,()=>{ lq=lqi.value; applyLFilt(); },150); applyLFilt(); }
   const uqi=document.getElementById('uq'); if(uqi) imeSafe(uqi,()=>{ uq=uqi.value; document.getElementById('ulist').innerHTML=userRows(); document.querySelectorAll('#ulist [data-act]').forEach(r=>r.onclick=()=>openUserEdit(r.dataset.id)); },150);
   const up=document.getElementById('uPdf'); if(up) up.onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) importUsersFile(f); };
