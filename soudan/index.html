@@ -395,11 +395,18 @@ function bindOpts(root,q,after){ root.querySelectorAll('.opts[data-n]').forEach(
 function autosave(){ if(!cur) return; const i=S.q.findIndex(x=>x.id===cur.id); if(i<0) S.q.unshift(cur); else S.q[i]=cur; save(); }
 
 /* ---------- wizard steps ---------- */
+function myOffs(){ return (S.myOff||[]).filter(n=>!OFFICES.some(o=>o.name===n)); }
+function offList(){ const ol=[];let lg='';for(const o of OFFICES){ if(o.c.slice(0,2)!==window._oc) continue; if(o.g!==lg){ol.push({sep:o.g});lg=o.g;} ol.push({v:o.name,s:o.c+'　'+(o.tel||'電話番号は未登録')+(o.fax?'　FAX '+o.fax:''),fav:o.fav}); }
+  const my=myOffs(); if(my.length){ ol.push({sep:'このiPadで入れた事業所'}); my.forEach(n=>ol.push({v:n,s:'自分で入力'})); } return ol; }
+function cmList(w){ const o=OFFICES.find(x=>x.name===w.office); const base=o?o.cms:[]; const my=((S.myCm||{})[w.office]||[]).filter(n=>!base.includes(n)); return [...base,...my]; }
+function cmField(w){ if(!w.office) return ''; const l=cmList(w); const known=!w.cm||l.includes(w.cm);
+  return `<div class="field" id="cmF"><label>担当ケアマネ（${esc(w.office)}）</label>${l.length?opts('who.cm',l,w.cm):''}<input class="nm" id="cmname" style="margin-top:8px" value="${esc(known?'':w.cm)}" placeholder="✏️ 一覧にないケアマネはここにお名前を入力"></div>`; }
+function offInput(w){ const known=!w.office||OFFICES.some(o=>o.name===w.office)||myOffs().includes(w.office);
+  return `<input class="nm" id="offname" style="margin-top:8px" value="${esc(known?'':w.office)}" placeholder="✏️ 一覧にない事業所はここに入力">`; }
 function stepWho(q){ const w=q.who; let h=`<div class="field"><label>どこから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ケアマネ',l:'📋 ケアマネ・包括'},{v:'ご家族',l:'👪 ご家族'},{v:'他機関',l:'🏥 他機関'},{v:'ご本人',l:'🙋 ご本人'}],w.type,false,'big')}</div>`;
   if(w.type==='ケアマネ'){ const sel=OFFICES.find(x=>x.name===w.office); if(!window._oc) window._oc=sel?sel.c.slice(0,2):'北上';
-    const ol=[];let lg='';for(const o of OFFICES){ if(o.c.slice(0,2)!==window._oc) continue; if(o.g!==lg){ol.push({sep:o.g});lg=o.g;} ol.push({v:o.name,s:o.c+'　'+(o.tel||'電話番号は未登録')+(o.fax?'　FAX '+o.fax:''),fav:o.fav}); }
-    const o=OFFICES.find(x=>x.name===w.office); if(o&&o.cms.length) h+=`<div class="field"><label>担当ケアマネ（${esc(o.name)}）</label>${opts('who.cm',[...o.cms,'その他の方'],w.cm)}</div>`;
-    h+=`<div class="field"><label>事業所（あいうえお順・<span style="color:#b8860b">★金の枠＝いつもの事業所</span>）</label><div class="ctabs">${['北上','花巻'].map(c=>`<button class="ctab ${window._oc===c?'on':''}" data-oc="${c}">${c}市<small>${OFFICES.filter(o=>o.c.startsWith(c)).length}件</small></button>`).join('')}</div>${opts('who.office',ol,w.office,false,'wide')}</div>`; }
+    const ol=offList(); h+=cmField(w);
+    h+=`<div class="field"><label>事業所（あいうえお順・<span style="color:#b8860b">★金の枠＝いつもの事業所</span>）</label><div class="ctabs">${['北上','花巻'].map(c=>`<button class="ctab ${window._oc===c?'on':''}" data-oc="${c}">${c}市<small>${OFFICES.filter(o=>o.c.startsWith(c)).length}件</small></button>`).join('')}</div>${opts('who.office',ol,w.office,false,'wide')}${offInput(w)}</div>`; }
   if(w.type==='ご家族') h+=`<div class="field"><label>続柄</label>${opts('who.rel',['息子','娘','妻','夫','嫁','孫','兄弟姉妹','その他'],w.rel)}</div>`;
   if(w.type==='他機関') h+=`<div class="field"><label>どこから？</label>${opts('who.org',['地域包括支援センター','病院・医療相談室','市役所','障がい相談支援','その他'],w.org)}</div>`;
   return h+`<div class="say">「お電話ありがとうございます。デイサービスシャインです。恐れ入りますが、事業所名とお名前をうかがってもよろしいでしょうか。」</div>`; }
@@ -504,9 +511,8 @@ function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
   h+=`<div class="field" id="rwhoType"><label>だれから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ご本人',l:'🙋 ご本人'},{v:'ご家族',l:'👪 ご家族'},{v:'ケアマネ',l:'📋 ケアマネ'},{v:'医療機関',l:'🏥 病院・医療'},{v:'職員',l:'🧑‍🤝‍🧑 職員から'},{v:'その他',l:'その他'}],w.type,false,'big')}</div>`;
   if(w.type==='ご家族') h+=`<div class="field"><label>続柄</label>${opts('who.rel',['息子','娘','妻','夫','嫁','孫','兄弟姉妹','その他'],w.rel)}</div>`;
   if(w.type==='ケアマネ'){ const sel=OFFICES.find(x=>x.name===w.office); if(!window._oc) window._oc=sel?sel.c.slice(0,2):'北上';
-    const ol=[];let lg='';for(const o of OFFICES){ if(o.c.slice(0,2)!==window._oc) continue; if(o.g!==lg){ol.push({sep:o.g});lg=o.g;} ol.push({v:o.name,s:o.c+'　'+(o.tel||'電話番号は未登録')+(o.fax?'　FAX '+o.fax:''),fav:o.fav}); }
-    if(sel&&sel.cms.length) h+=`<div class="field"><label>担当ケアマネ（${esc(sel.name)}）</label>${opts('who.cm',[...sel.cms,'その他の方'],w.cm)}</div>`;
-    h+=`<div class="field"><label>事業所（<span style="color:#b8860b">★金の枠＝いつもの事業所</span>）</label><div class="ctabs">${['北上','花巻'].map(c=>`<button class="ctab ${window._oc===c?'on':''}" data-oc="${c}">${c}市</button>`).join('')}</div>${opts('who.office',ol,w.office,false,'wide')}</div>`; }
+    const ol=offList(); h+=cmField(w);
+    h+=`<div class="field"><label>事業所（<span style="color:#b8860b">★金の枠＝いつもの事業所</span>）</label><div class="ctabs">${['北上','花巻'].map(c=>`<button class="ctab ${window._oc===c?'on':''}" data-oc="${c}">${c}市</button>`).join('')}</div>${opts('who.office',ol,w.office,false,'wide')}${offInput(w)}</div>`; }
   if(w.type==='医療機関') h+=`<div class="field"><label>どこから？</label>${opts('who.org',['かかりつけ医','病院の相談室','訪問看護','薬局','その他'],w.org)}</div>`;
   if(w.type==='職員') h+=`<div class="field"><label>だれから？</label>${opts('who.org',['送迎の職員','介護スタッフ','看護スタッフ','施設長'],w.org)}</div>`;
   return h; }
@@ -631,13 +637,17 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
     const go=()=>setTimeout(()=>{ step++; render(); scrollTo({top:0,behavior:'smooth'}); },350);
     if(q.kind==='r'){ if(step===0){ if(ad.n==='u'){ const f=$('#rwhoType'); f&&f.scrollIntoView({behavior:'smooth',block:'start'}); }
         else if(ad.n==='who.type'&&['ご本人','その他'].includes(ad.v)) go();
-        else if(ad.n==='who.office'){ if(o&&o.cms.length){ const f=m.querySelector('[data-n="who.cm"]'); f&&f.closest('.field').scrollIntoView({behavior:'smooth',block:'center'}); } else go(); }
+        else if(ad.n==='who.office'){ const f=$('#cmF'); f&&f.scrollIntoView({behavior:'smooth',block:'center'}); }
         else if(['who.cm','who.rel','who.org'].includes(ad.n)) go(); }
       else if(step===2){ const g=m.querySelector(`[data-n="${ad.n}"]`); const nx=g&&g.closest('.field')?.nextElementSibling; if(nx) nx.scrollIntoView({behavior:'smooth',block:'center'}); } }
     else if(step===0){ if(ad.n==='who.type'&&ad.v==='ご本人') go();
-      else if(ad.n==='who.office'){ if(o&&o.cms.length){ const f=m.querySelector('[data-n="who.cm"]'); f&&f.closest('.field').scrollIntoView({behavior:'smooth',block:'center'}); } else go(); }
+      else if(ad.n==='who.office'){ const f=$('#cmF'); f&&f.scrollIntoView({behavior:'smooth',block:'center'}); }
       else if(['who.cm','who.rel','who.org'].includes(ad.n)) go(); }
     else if(step===2||step===4){ const g=m.querySelector(`[data-n="${ad.n}"]`); const nx=g&&g.closest('.field')?.nextElementSibling; if(nx&&nx.classList.contains('field')) nx.scrollIntoView({behavior:'smooth',block:'center'}); } }
+  const cn=$('#cmname'); if(cn) cn.onchange=()=>{ const v=cn.value.trim(); if(!v) return; const w=q.who; w.cm=v;
+    if(w.office&&!cmList(w).includes(v)){ S.myCm=S.myCm||{}; (S.myCm[w.office]=S.myCm[w.office]||[]).push(v); } autosave(); render(); toast('「'+v+'」さんを次から選べるようにしました'); };
+  const on=$('#offname'); if(on) on.onchange=()=>{ const v=on.value.trim(); if(!v) return; const w=q.who; w.office=v; w.cm='';
+    if(!OFFICES.some(o=>o.name===v)&&!(S.myOff||[]).includes(v)){ S.myOff=[...(S.myOff||[]),v]; } autosave(); render(); const f=$('#cmF'); f&&f.scrollIntoView({behavior:'smooth',block:'center'}); };
   const un=$('#uname'); if(un) un.onchange=()=>{ const v=un.value.trim(); if(v) q.u=v; autosave(); render(); };
   m.querySelectorAll('[data-uk]').forEach(b=>b.onclick=()=>{ window._uk=b.dataset.uk; render(); });
   m.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{ const w=b.dataset.uw, a=Array.isArray(window._uw)?window._uw:[]; window._uw=!w?[]:(a.includes(w)?a.filter(x=>x!==w):[...a,w]); render(); });
@@ -793,7 +803,7 @@ render();
 <script>
 /* ===== 受付の共有（介護記録アプリと同じスプレッドシートの「介護記録_設定」に1件1行で保存） =====
    つなぎ先はURLの #k= の鍵で開く（ENC_SYNC は本番の公開時に入れる）。鍵がない開き方では今まで通りこのiPadだけに保存。 */
-const ENC_SYNC={"salt": "iZUFq45NB4SwDKpvudG8Wg==", "iv": "ReYJBmmkUZctKTLB", "ct": "2EuAQtLr3KcaiJ5Ewtxal24kRaqQ8OgPJrgw4t3BzR3NCkrKS+JrVpuS4Tq7VaBJWYswtoA4Y9Q1BB9I+2AF+FMg55NeZLdn5Q3hU93kAYgPRXsrc8HV5v3Xy4KZGccFuEu0f7hnSZ4IrRRGCpbJRH+1XQCS7EfsaCactOL0Gfc8/3xNC30ZhMEh/Hn89PkyYLbF3NljazFeW9eYl4SqV6KbA+d/1+E0iLb6hPNeQqo=", "iter": 200000};
+const ENC_SYNC={"salt": "VkvLWL9mNripj2KrnNnZaQ==", "iv": "OX2b3hqixUY2jD8X", "ct": "fpxXQC4ms6zNht0W1lliP/XnHLmXUl4FyIiJVACrx9V0MkBV2IPPu2lziI8pP8eXL2ENzZxoYLbmfr/+lXWkpP47wZX1nxN7KCoGXunAsUcloaRbmeP7NM1KEY+4q8pOwaj2rSbJ7n3Pmxp+On/00GNxruHqUjBStDJsk5U2b3w19ztFwhHtG1s8sGw/ITEwjOT9B88Qbjh46ol6aBLf+Vx0z1O9puZpygUmq/OKLR0=", "iter": 200000};
 let SYNC=null, syBusy=false, syErr='', syAt='', syTm=null, syFirst=false;
 const SYK='soudan|';
 function syH(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return String(h); }
