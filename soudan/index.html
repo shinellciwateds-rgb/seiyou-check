@@ -191,6 +191,26 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .cd.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 2px var(--accent) inset}
 .cd.on::after{content:"✓";position:absolute;top:2px;right:6px;color:var(--accent);font-weight:900}
 .cd.today{outline:2px dashed var(--amber);outline-offset:1px}
+.cd .big{text-align:center;line-height:1;margin-top:2px;font-weight:900}
+.cd .big b{font-size:30px;display:block}
+.cd .big small{font-size:12px;font-weight:800}
+.cd.lv-ok{background:var(--ok-bg);border-color:#bfe2cf} .cd.lv-ok .big{color:var(--ok)}
+.cd.lv-mid{background:var(--accent-bg);border-color:#bcd6ea} .cd.lv-mid .big{color:var(--accent)}
+.cd.lv-low{background:var(--amber-bg);border-color:var(--amber)} .cd.lv-low .big{color:var(--amber)}
+.cd.lv-full{background:var(--red-bg);border-color:var(--red)} .cd.lv-full .big{color:var(--red)} .cd.lv-full .big b{font-size:20px;padding:5px 0}
+.cd.on{background:var(--accent-bg)}
+.cd.closed .big{color:var(--sub)} .cd.closed .big b{font-size:16px;padding:7px 0}
+.cdlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:800;margin:4px 0 10px}
+.cdlegend span{display:inline-flex;align-items:center;gap:5px}
+.cdlegend i{width:18px;height:18px;border-radius:5px;display:inline-block;border:2px solid}
+.wdc .big{font-size:24px;font-weight:900;line-height:1.1}
+.wdc .big small{font-size:12px}
+.dchips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}
+.dchip{border-radius:8px;padding:3px 6px;font-size:13px;font-weight:800;border:1.5px solid}
+.dchip.lv-ok{background:var(--ok-bg);color:var(--ok);border-color:#bfe2cf} .dchip.lv-mid{background:var(--accent-bg);color:var(--accent);border-color:#bcd6ea}
+.dchip.lv-low{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)} .dchip.lv-full{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.dchip.past{opacity:.4}
+.akical .cd{min-height:84px}
 
 /* list */
 .qlist{display:flex;flex-direction:column;gap:10px}
@@ -335,6 +355,14 @@ function lvl(a){ return a>=4?['ok','◎','空きあり']:a>=2?['mid','○','少�
 function wdStats(){ const D=days(); const r={};
   for(const w of ['月','火','水','木','金','土']){ const ds=D.days.filter(d=>d.w===w&&d.n!=null&&!d.sp); if(!ds.length) continue;
     const ak=ds.map(d=>CAP-d.n); r[w]={mn:Math.min(...ak),mx:Math.max(...ak),ds}; } return r; }
+// 日ごとのマス：残り人数を大きく、色で一目でわかるように
+function cdBig(a){ return a>0?`<div class="big"><b>${a}</b><small>人あき</small></div>`:`<div class="big"><b>満員</b><small>0人</small></div>`; }
+function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
+  if(d.n==null||d.sp) return `<div class="cd closed"><div class="d">${d.d}</div><div class="big"><b>${d.sp?'年末':'休み'}</b></div></div>`;
+  const a=CAP-d.n, L=lvl(a), tag=o.click?'button':'div';
+  return `<${tag} class="cd lv-${L[0]} ${past?'past':''} ${o.on?'on':''} ${k===tk?'today':''}" ${o.click?`data-k="${k}" ${past?'disabled':''}`:''} style="${o.dim?'opacity:.45':''}" title="${d.n}/${CAP}人"><div class="d">${d.d}</div>${cdBig(a)}</${tag}>`; }
+function cdLegend(){ return `<div class="cdlegend"><span><i style="background:var(--ok-bg);border-color:#bfe2cf"></i>4人以上あき</span><span><i style="background:var(--accent-bg);border-color:#bcd6ea"></i>2〜3人</span><span><i style="background:var(--amber-bg);border-color:var(--amber)"></i>あと1人</span><span><i style="background:var(--red-bg);border-color:var(--red)"></i>満員</span></div>`; }
+function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人〜</small>`:'満員<small>の日あり</small>'}</div>`; }
 function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
 function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
 
@@ -429,13 +457,11 @@ function stepPerson(q){ const p=q.p; const areaOpts=[]; let lastSec='';
   <div class="field"><label>他の事業所も検討中？</label>${opts('other',['検討中','併用希望','なし','不明'],q.other)}</div>`; }
 function stepDate(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
-    return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div><div class="a lvl-${L[0]}">${L[1]} 空き${s.mn===s.mx?s.mn:s.mn+'-'+s.mx}</div></button>`; }).join('');
+    return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div>${wdBig(s)}</button>`; }).join('');
   const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
   let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
   for(const d of D.days){ const k=dKey(D,d); const past=k<tk; const want=q.want.wd.length&&!q.want.wd.includes(d.w);
-    if(d.n==null||d.sp){ cal+=`<div class="cd closed"><div class="d">${d.d}</div><div class="a" style="color:var(--sub)">${d.sp?'年末':'休み'}</div></div>`; continue; }
-    const a=CAP-d.n, L=lvl(a);
-    cal+=`<button class="cd ${past?'past':''} ${q.want.dates.includes(k)?'on':''} ${k===tk?'today':''}" data-k="${k}" style="${want&&!q.want.dates.includes(k)?'opacity:.45':''}" ${past?'disabled':''}><div class="d">${d.d}</div><div class="a lvl-${L[0]}">${L[1]} 空き${a}</div><div class="n">${d.n}/${CAP}</div></button>`; }
+    cal+=cdCell(D,d,{click:1,on:q.want.dates.includes(k),dim:want&&!q.want.dates.includes(k)}); }
   return `<div class="field"><label>希望の曜日（空きは予定表から自動）</label><div class="wdgrid">${wd}</div></div>
   <div class="field"><label>週に何回利用したい？</label>${opts('want.freq',['週1回','週2回','週3回','週4回','週5回','週6回','未定'],q.want.freq||'')}</div>
   <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
@@ -495,13 +521,11 @@ function uInfo(n){ return (S.users||[]).find(u=>u.n===n); }
 function uUse(u){ if(!u) return ''; const w=['月','火','水','木','金','土'].filter(x=>u.wd.includes(x)); return w.length?`${w.join('・')}（週${w.length}回）`:''; }
 function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
-    return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div><div class="a lvl-${L[0]}">${L[1]} 空き${s.mn===s.mx?s.mn:s.mn+'-'+s.mx}</div></button>`; }).join('');
+    return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div>${wdBig(s)}</button>`; }).join('');
   const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
   let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
   for(const d of D.days){ const k=dKey(D,d); const past=k<tk;
-    if(d.n==null||d.sp){ cal+=`<div class="cd closed"><div class="d">${d.d}</div><div class="a" style="color:var(--sub)">${d.sp?'年末':'休み'}</div></div>`; continue; }
-    const a=CAP-d.n, L=lvl(a);
-    cal+=`<button class="cd ${past?'past':''} ${q.want.dates.includes(k)?'on':''} ${k===tk?'today':''}" data-k="${k}" ${past?'disabled':''}><div class="d">${d.d}</div><div class="a lvl-${L[0]}">${L[1]} 空き${a}</div><div class="n">${d.n}/${CAP}</div></button>`; }
+    cal+=cdCell(D,d,{click:1,on:q.want.dates.includes(k)}); }
   return {wd:`<div class="wdgrid">${wd}</div>`,cal:`<div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${D.y}年${D.m}月・${esc(D.src||'')}</div>`}; }
 function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📥 ${lab}<input type="file" class="xlr" accept=".xlsm,.xlsx" hidden></label>`; }
 function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
@@ -692,12 +716,15 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.kind==='r'?(q.u||'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
     $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
-function renderAki(m){ const D=days(); const st=wdStats();
+function renderAki(m){ const D=days(); const st=wdStats(); const tk=todayKey();
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
-   return `<div class="wdc" style="padding:12px"><div class="w">${w}</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div><div style="font-size:26px;font-weight:900" class="lvl-${L[0]}">空き ${s.mn===s.mx?s.mn:s.mn+'〜'+s.mx}名</div><div class="hint">${s.ds.map(d=>d.d+'日 '+(CAP-d.n)).join(' / ')}</div></div>`; }).join('');
+   return `<div class="wdc" style="padding:12px"><div class="w">${w}曜</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div>${wdBig(s)}<div class="dchips">${s.ds.map(d=>{ const a=CAP-d.n; return `<span class="dchip lv-${lvl(a)[0]} ${dKey(D,d)<tk?'past':''}">${d.d}日 ${a>0?'あき'+a:'満員'}</span>`; }).join('')}</div></div>`; }).join('');
+  const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
+  const cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead)+D.days.map(d=>cdCell(D,d)).join('');
   m.innerHTML=`<div class="bar"><h2>${D.y}年${D.m}月の空き状況</h2><span class="count">定員${CAP}名・${esc(D.src||'')}</span><div class="sp"></div><label class="btn ghost" style="display:flex;align-items:center">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
-   <div class="note-banner">💡 <span>空き状況はドライブの最新の月間予定表から<b>自動で更新</b>されます（毎日7〜19時に1時間ごと）。急ぐときは上の「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>
-   <div class="wdgrid">${cards}</div>`;
+   <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 4px">📅 日ごとの のこり人数</h3>${cdLegend()}<div class="cal akical">${cal}</div></div>
+   <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 8px">曜日ごと（いちばん少ない日の のこり人数）</h3><div class="wdgrid">${cards}</div></div>
+   <div class="note-banner">💡 <span>空き状況はドライブの最新の月間予定表から<b>自動で更新</b>されます（毎日7〜19時に1時間ごと）。急ぐときは上の「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>`;
   $('#xl').onchange=e=>loadXl(e.target.files[0]); }
 function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
   m.innerHTML=`<div class="bar"><h2>送迎範囲（施設：北上市和賀町藤根）</h2></div><div class="panel">${opts('_area',(()=>{const o=[];let l='';for(const g of AREAS){const s=g.city+'　'+g.sec;if(s!==l){o.push({sep:s});l=s;}g.list.forEach(x=>o.push({v:x,st:g.st}));}return o;})(),a)}
