@@ -3102,7 +3102,7 @@ function draftFor(uid){
   const am=[okBody?((bath||meal)?'体温・血圧ともに安定しており':'体温・血圧ともに安定していました'):'', bath, meal].filter(Boolean);
   if(am.length){ let t=am.join('、'); if(bath&&!meal) t+='ました'; DAY.push(t+'。'); }
   // 機能訓練・体操・レク：何をして、どんな意味があるかを、内容から考えて書く（項目を並べるだけにしない）
-  const ACT=[]; { const ft=famTrain(entriesOf(uid).filter(e=>e.kind==='train')), fr=famRec(entriesOf(uid).filter(e=>e.kind==='rec').pop()&&entriesOf(uid).filter(e=>e.kind==='rec').pop().data,IMP.some(t=>/お熱|血圧|あまり進まれ/.test(t)),!!ft.t);
+  const ACT=[]; { const ft=famTrain(entriesOf(uid).filter(e=>e.kind==='train')), fr=famRec(entriesOf(uid).filter(e=>e.kind==='rec').pop()&&entriesOf(uid).filter(e=>e.kind==='rec').pop().data,IMP.some(t=>/お熱|血圧|あまり進まれ/.test(t)),ft.t||'');
     if(ft.t) ACT.push(ft.t); if(ft.p) ACT.push(ft.p); if(fr.t) ACT.push(fr.t); if(!ft.p&&fr.p) ACT.push(fr.p); }
   // 処置・口腔ケア（何をどこにしたか、状態はどうか）
   const fc=famCare(entriesOf(uid)); const CARE=fc.t?[fc.t]:[]; if(fc.red) CARE.push('ご自宅でも時々体の向きを変えたり、保湿をしていただきますと、赤みの予防につながるかと存じます。');
@@ -3162,7 +3162,7 @@ function famTrain(trs){
 function famRec(r,sick,after){
   if(!r||!r.join) return {t:'',p:''};
   const items=recParts(r.what), Q=items.length?items.map(w=>`「${w}」`).join('と'):'', name=Q?`レクリエーションの${Q}`:'レクリエーション';
-  const pre=after?'午後の':'', rq=Q?`では${Q}に`:'に';
+  const pre=after?(/午後/.test(after)?'その後の':'午後の'):'', rq=Q?`では${Q}に`:'に';
   if(r.join==='不参加') return {t:sick?'体調を考え、レクリエーションはお休みとしました。':`${pre}レクリエーションは、本日はお休みされ、席でゆっくり過ごされました。`,p:''};
   if(r.join==='見学') return {t:`${pre}レクリエーション${Q?`の${Q}`:''}は、席から見学されていました。`,p:''};
   if(r.join==='一部参加') return {t:`${pre}レクリエーション${rq}途中まで参加され、後半は席でゆっくり休まれました。`,p:''};
