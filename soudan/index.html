@@ -803,7 +803,7 @@ render();
 <script>
 /* ===== 受付の共有（介護記録アプリと同じスプレッドシートの「介護記録_設定」に1件1行で保存） =====
    つなぎ先はURLの #k= の鍵で開く（ENC_SYNC は本番の公開時に入れる）。鍵がない開き方では今まで通りこのiPadだけに保存。 */
-const ENC_SYNC={"salt": "VkvLWL9mNripj2KrnNnZaQ==", "iv": "OX2b3hqixUY2jD8X", "ct": "fpxXQC4ms6zNht0W1lliP/XnHLmXUl4FyIiJVACrx9V0MkBV2IPPu2lziI8pP8eXL2ENzZxoYLbmfr/+lXWkpP47wZX1nxN7KCoGXunAsUcloaRbmeP7NM1KEY+4q8pOwaj2rSbJ7n3Pmxp+On/00GNxruHqUjBStDJsk5U2b3w19ztFwhHtG1s8sGw/ITEwjOT9B88Qbjh46ol6aBLf+Vx0z1O9puZpygUmq/OKLR0=", "iter": 200000};
+const ENC_SYNC={"salt": "X9XFI328A2vroP1jcBUb3Q==", "iv": "IBSPzHj1SciWRKJB", "ct": "WsCPYK0aBzNEituavXXI3bw1wvG+sKXNGM8SP2qqBBSwrB/SAoYozo34AtrdWAvPcAuufZlWEcvJ33BeSPmiF7+LoEnrSnih3c2/NyTuc4KUD63eAnT9mVAPMki9W5XY+hDz89fB7H8ja3a4zJTCaw7UNh8yNEKKkDGRY87QoMn9ZtG5+ObqdLRQGwGGezKFTLuKjlegOZ2sUryVDZm1Cm3mduhxYLxCw1sV9Ar+bIU=", "iter": 200000};
 let SYNC=null, syBusy=false, syErr='', syAt='', syTm=null, syFirst=false;
 const SYK='soudan|';
 function syH(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return String(h); }
@@ -822,9 +822,10 @@ function syOps(){
   for(const id in sy) if(!ids[id]&&sy[id]!=='del') ops.push({t:'c',k:SYK+id,v:{id,del:1,at:new Date().toISOString()},_id:id,_del:1});
   if(S.days&&S.days.at){ const h=syH(JSON.stringify(S.days)); if(S._syd!==h) ops.push({t:'c',k:'soudanDays',v:S.days,_dy:1,_h:h}); }
   const us=S.users||[]; if(us.length){ const h=syH(JSON.stringify(us)); if(S._syu!==h) ops.push({t:'c',k:'soudanUsers',v:us,_u:1,_h:h}); }
+  const cx={cm:S.myCm||{},off:S.myOff||[]}; if(Object.keys(cx.cm).length||cx.off.length){ const h=syH(JSON.stringify(cx)); if(S._syc!==h) ops.push({t:'c',k:'soudanCm',v:cx,_c:1,_h:h}); }
   return ops;
 }
-function syPending(){ if(!SYNC) return 0; return syOps().filter(o=>!o._u&&!o._dy).length; }
+function syPending(){ if(!SYNC) return 0; return syOps().filter(o=>!o._u&&!o._dy&&!o._c).length; }
 function syShow(){ const t=document.getElementById('syTag'); if(!t) return;
   if(!SYNC){ t.className='sy loc'; t.textContent='📱 このiPadだけに保存'; return; }
   const n=syPending();
@@ -839,7 +840,7 @@ async function syPush(){ if(!SYNC) return; if(syBusy){ syQ(); return; }
   try{
     const r=await syApi('POST',{action:'kSync',who:(S.by||'問い合わせ受付')+'（問い合わせ受付）',ops:ops.map(o=>({t:o.t,k:o.k,v:o.v}))});
     if(!r||!r.ok) throw new Error((r&&r.message)||'送れませんでした');
-    S._sy=S._sy||{}; ops.forEach(o=>{ if(o._dy) S._syd=o._h; else if(o._u) S._syu=o._h; else if(o._del) S._sy[o._id]='del'; else S._sy[o._id]=o._h; });
+    S._sy=S._sy||{}; ops.forEach(o=>{ if(o._dy) S._syd=o._h; else if(o._c) S._syc=o._h; else if(o._u) S._syu=o._h; else if(o._del) S._sy[o._id]='del'; else S._sy[o._id]=o._h; });
     syErr=''; const d=new Date(); syAt=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
     try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){}
   }catch(e){ syErr=String(e.message||e); }
@@ -860,6 +861,10 @@ async function syPull(){ if(!SYNC||syBusy) return;
     const rd=conf.soudanDays; if(rd&&rd.at&&(!S.days||(S.days.at||0)<rd.at)){ S.days=rd; S._syd=syH(JSON.stringify(rd)); ch=true; }
     const ru=conf.soudanUsers; if(Array.isArray(ru)&&ru.length){ const lh=syH(JSON.stringify(S.users||[]));
       if(!(S.users||[]).length||S._syu===lh){ const rh=syH(JSON.stringify(ru)); if(rh!==lh){ S.users=ru; ch=true; } S._syu=rh; } }
+    const rc=conf.soudanCm; if(rc&&typeof rc==='object'){ S.myCm=S.myCm||{}; S.myOff=S.myOff||[]; const rh=syH(JSON.stringify({cm:S.myCm,off:S.myOff}));
+      for(const o in (rc.cm||{})) for(const n of (rc.cm[o]||[])){ const a=S.myCm[o]=S.myCm[o]||[]; if(!a.includes(n)){ a.push(n); ch=true; } }
+      for(const n of (rc.off||[])) if(!S.myOff.includes(n)){ S.myOff.push(n); ch=true; }
+      if(syH(JSON.stringify({cm:S.myCm,off:S.myOff}))===syH(JSON.stringify({cm:rc.cm||{},off:rc.off||[]}))) S._syc=syH(JSON.stringify({cm:S.myCm,off:S.myOff})); }   // 一覧にないケアマネ・事業所（全員で共有）
     out.sort((a,b)=>b.at<a.at?-1:1); S.q=out; syErr='';
     try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){}
     if(ch&&!document.getElementById('ov').classList.contains('show')&&(tab!=='new'||!cur)) render();
