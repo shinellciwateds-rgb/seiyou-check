@@ -177,7 +177,7 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .wdc .w{font-size:24px}
 .wdc .a{font-size:13px;white-space:nowrap}
 .wdc.on{border-color:var(--accent);background:var(--accent-bg)}
-.lvl-ok{color:#2f9e6a} .lvl-mid{color:#b8860b} .lvl-low{color:#e06a10} .lvl-full{color:#d64535}
+.lvl-ok{color:#3e8e6e} .lvl-mid{color:#b0821f} .lvl-low{color:#c45a20} .lvl-full{color:#b8323a}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal .h{text-align:center;font-size:13px;font-weight:800;color:var(--sub)}
 .cal .h.sun{color:var(--red)} .cal .h.sat{color:var(--accent)}
@@ -194,55 +194,56 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .cd .big{text-align:center;line-height:1;margin-top:2px;font-weight:900}
 .cd .big b{font-size:30px;display:block}
 .cd .big small{font-size:12px;font-weight:800}
-.cd.lv-ok,.cd.lv-mid,.cd.lv-low,.cd.lv-full{border-color:transparent}
-.cd.lv-ok{background:#2f9e6a} .cd.lv-mid{background:#e9b616} .cd.lv-low{background:#f07b1f} .cd.lv-full{background:#d64535}
-.cd.lv-ok .big,.cd.lv-low .big,.cd.lv-full .big,.cd.lv-ok .d,.cd.lv-low .d,.cd.lv-full .d{color:#fff}
-.cd.lv-mid .big,.cd.lv-mid .d{color:#3b2a00}
-.cd.lv-full .big b{font-size:20px;padding:5px 0}
-.cd.on{box-shadow:0 0 0 4px var(--ink) inset;border-color:var(--ink)} .cd.on::after{color:#fff;font-size:18px} .cd.lv-mid.on::after{color:#3b2a00}
-.cd.closed{background:var(--gray-bg)} .cd.closed .big{color:var(--sub)} .cd.closed .big b{font-size:16px;padding:7px 0}
-.cdlegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;font-weight:800;margin:4px 0 10px}
+.cd.lv-ok,.cd.lv-mid,.cd.lv-low,.cd.lv-full{background:var(--card);border:1px solid var(--line);border-bottom-width:5px}
+.cd.lv-ok{border-bottom-color:#3e8e6e} .cd.lv-mid{border-bottom-color:#c9962b} .cd.lv-low{border-bottom-color:#d46a2e} .cd.lv-full{border-bottom-color:#b8323a;background:#f8e3e4}
+.cd.lv-ok .big{color:#3e8e6e} .cd.lv-mid .big{color:#b0821f} .cd.lv-low{background:#fbeadf} .cd.lv-low .big{color:#c45a20} .cd.lv-full .big{color:#b8323a}
+.cd .d{color:var(--sub);font-weight:700;font-size:13px}
+.cd .big small{color:var(--sub);font-weight:700;letter-spacing:.05em}
+.cd.lv-full .big b{font-size:19px;padding:6px 0;letter-spacing:.1em}
+.cd.on{box-shadow:0 0 0 3px #1f2d3d inset;border-color:#1f2d3d} .cd.on::after{color:#1f2d3d}
+.cd.closed{background:transparent;border:1px dashed var(--line)} .cd.closed .big{color:var(--sub);opacity:.7} .cd.closed .big b{font-size:14px;font-weight:700;padding:8px 0;letter-spacing:.1em}
+.cdlegend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;color:var(--sub);margin:0 0 12px}
 .cdlegend span{display:inline-flex;align-items:center;gap:6px}
-.cdlegend i{width:22px;height:22px;border-radius:6px;display:inline-block}
+.cdlegend i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .wdc .big{font-size:24px;font-weight:900;line-height:1.1}
 .wdc .big small{font-size:12px}
-.dchips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}
-.dchip{border-radius:8px;padding:4px 7px;font-size:13px;font-weight:800;color:#fff}
-.dchip.lv-ok{background:#2f9e6a} .dchip.lv-mid{background:#e9b616;color:#3b2a00} .dchip.lv-low{background:#f07b1f} .dchip.lv-full{background:#d64535}
-.dchip.past{opacity:.35}
-.akihero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#2f6f9f 0%,#3a9fa0 100%);color:#fff;border-radius:22px;padding:18px 20px;margin:4px 0 14px;box-shadow:0 8px 24px rgba(47,111,159,.25)}
-.akihero .ym{background:rgba(255,255,255,.18);backdrop-filter:blur(4px);border:1.5px solid rgba(255,255,255,.35)}
-.akihero h2{margin:0;font-size:24px;color:#fff}
-.akihero .sub{font-size:13px;opacity:.9;font-weight:700;margin-top:2px}
-.akihero .up{margin-left:auto;background:#fff;color:#2f6f9f;border-radius:14px;padding:10px 16px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.akipanel{background:var(--card);border-radius:22px;box-shadow:0 4px 20px rgba(30,55,80,.08);padding:18px;margin-bottom:14px}
-.akipanel h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
-.akipanel h3 small{font-size:13px;color:var(--sub);font-weight:700}
+.akihero{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;background:#1f2d3d;color:#fff;border-radius:16px;padding:20px 24px;margin:4px 0 16px}
+.akihero .ymx{line-height:1}
+.akihero .ymx .y{font-size:13px;letter-spacing:.25em;opacity:.7;font-weight:700}
+.akihero .ymx .m{font-size:44px;font-weight:800;letter-spacing:.02em}
+.akihero .ymx .m small{font-size:20px;margin-left:2px;font-weight:700}
+.akihero .t{padding-bottom:6px}
+.akihero h2{margin:0;font-size:18px;color:#fff;font-weight:700;letter-spacing:.1em}
+.akihero .sub{font-size:12px;opacity:.65;margin-top:4px;letter-spacing:.03em}
+.akihero .up{margin-left:auto;align-self:center;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;letter-spacing:.05em}
+.akipanel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;margin-bottom:16px}
+.akipanel .hd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.akipanel h3{margin:0;font-size:16px;letter-spacing:.12em;font-weight:800}
+.akipanel .hd small{font-size:12px;color:var(--sub)}
+.akipanel .cdlegend{margin:0}
 .akical{gap:8px}
-.akical .cd{min-height:88px;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
-.akical .cd.blank,.akical .cd.closed{box-shadow:none}
+.akical .cd{min-height:86px;border-radius:10px}
+.akical .h{font-size:12px;letter-spacing:.15em}
 .wkgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 @media (max-width:900px){.wkgrid{grid-template-columns:repeat(3,1fr)}}
-.wk{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 3px 12px rgba(30,55,80,.10);display:flex;flex-direction:column}
-.wk .wkt{padding:12px 12px 10px;color:#fff;text-align:center}
-.wk .wkt .w{font-size:28px;font-weight:900;line-height:1}
-.wk .wkt .w small{font-size:14px;margin-left:2px}
-.wk .wkt .st{display:inline-block;margin-top:6px;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}
-.wk.lv-ok .wkt{background:#2f9e6a} .wk.lv-mid .wkt{background:#e9b616;color:#3b2a00} .wk.lv-mid .wkt .st{background:rgba(255,255,255,.45)} .wk.lv-low .wkt{background:#f07b1f} .wk.lv-full .wkt{background:#d64535}
-.wk .min{text-align:center;padding:10px 6px 6px}
-.wk .min .l{font-size:11px;color:var(--sub);font-weight:800}
-.wk .min .v{font-size:40px;font-weight:900;line-height:1.05}
-.wk .min .v small{font-size:15px;margin-left:2px}
-.wk .rows{padding:4px 10px 12px;display:flex;flex-direction:column;gap:5px}
-.wk .row{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;padding:4px 2px;border-bottom:1px dashed var(--line)}
-.wk .row:last-child{border-bottom:0}
+.wk{border:1px solid var(--line);border-top:4px solid;border-radius:10px;padding:12px 12px 8px;background:var(--card)}
+.wk.lv-ok{border-top-color:#3e8e6e} .wk.lv-mid{border-top-color:#c9962b} .wk.lv-low{border-top-color:#d46a2e} .wk.lv-full{border-top-color:#b8323a}
+.wk .wh{display:flex;align-items:baseline;justify-content:space-between}
+.wk .wh .w{font-size:20px;font-weight:800}
+.wk .wh .st{font-size:11px;font-weight:700;letter-spacing:.05em}
+.wk .min{margin:8px 0 6px}
+.wk .min .l{font-size:10px;color:var(--sub);letter-spacing:.15em}
+.wk .min .v{font-size:34px;font-weight:800;line-height:1.1}
+.wk .min .v small{font-size:13px;margin-left:3px;font-weight:700;color:var(--sub)}
+.wk .row{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.wk .row .dd{color:var(--ink);font-weight:700}
+.wk .row .aa{font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.wk .row .aa i{width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor}
 .wk .row.past{opacity:.35}
-.wk .wkp{border-radius:99px;padding:2px 9px;font-size:13px;color:#fff;min-width:48px;text-align:center}
-.wkp.lv-ok{background:#2f9e6a} .wkp.lv-mid{background:#e9b616;color:#3b2a00} .wkp.lv-low{background:#f07b1f} .wkp.lv-full{background:#d64535}
 .akinote{display:flex;gap:8px;font-size:13px;color:var(--sub);line-height:1.7;padding:4px 8px}
 
-.ym{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:14px;padding:6px 16px;font-weight:900;line-height:1.1}
-.ym b{font-size:36px} .ym small{font-size:18px}
+.ym{display:inline-flex;align-items:baseline;gap:6px;color:var(--ink);font-weight:800;line-height:1.1;border-left:4px solid #1f2d3d;padding:2px 0 2px 10px}
+.ym b{font-size:32px} .ym small{font-size:15px;color:var(--sub)}
 .calhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px;font-weight:800;color:var(--sub)}
 
 /* list */
@@ -395,7 +396,7 @@ function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
   const a=CAP-d.n, L=lvl(a), tag=o.click?'button':'div';
   return `<${tag} class="cd lv-${L[0]} ${past?'past':''} ${o.on?'on':''} ${k===tk?'today':''}" ${o.click?`data-k="${k}" ${past?'disabled':''}`:''} style="${o.dim?'opacity:.45':''}" title="${d.n}/${CAP}人"><div class="d">${d.d}</div>${cdBig(a)}</${tag}>`; }
 function ymTag(D){ return `<span class="ym"><small>${D.y}年</small><b>${D.m}月</b></span>`; }
-function cdLegend(){ return `<div class="cdlegend"><span><i style="background:#2f9e6a"></i>4人以上あき</span><span><i style="background:#e9b616"></i>2〜3人</span><span><i style="background:#f07b1f"></i>あと1人</span><span><i style="background:#d64535"></i>満員</span></div>`; }
+function cdLegend(){ return `<div class="cdlegend"><span><i style="background:#3e8e6e"></i>4人以上</span><span><i style="background:#c9962b"></i>2〜3人</span><span><i style="background:#d46a2e"></i>あと1人</span><span><i style="background:#b8323a"></i>満員</span></div>`; }
 function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人〜</small>`:'満員<small>の日あり</small>'}</div>`; }
 function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
 function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
@@ -751,16 +752,17 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
     $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
 function renderAki(m){ const D=days(); const st=wdStats(); const tk=todayKey();
+  const ST={ok:'空きあり',mid:'少し空き',low:'残りわずか',full:'満員の日あり'};
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
-   const rows=s.ds.map(d=>{ const a=CAP-d.n, l=lvl(a)[0]; return `<div class="row ${dKey(D,d)<tk?'past':''}"><span>${d.d}日</span><span class="wkp lv-${l}">${a>0?'あき '+a:'満員'}</span></div>`; }).join('');
-   return `<div class="wk lv-${L[0]}"><div class="wkt"><div class="w">${w}<small>曜</small></div><div class="st">${L[1]} ${L[2]}</div></div>
-     <div class="min"><div class="l">いちばん少ない日</div><div class="v lvl-${L[0]}">${s.mn>0?s.mn+'<small>人あき</small>':'満員'}</div></div><div class="rows">${rows}</div></div>`; }).join('');
+   const rows=s.ds.map(d=>{ const a=CAP-d.n, l=lvl(a)[0]; return `<div class="row ${dKey(D,d)<tk?'past':''}"><span class="dd">${d.d}日</span><span class="aa lvl-${l}"><i></i>${a>0?'あき '+a:'満員'}</span></div>`; }).join('');
+   return `<div class="wk lv-${L[0]}"><div class="wh"><span class="w">${w}曜</span><span class="st lvl-${L[0]}">${ST[L[0]]}</span></div>
+     <div class="min"><div class="l">最少の日</div><div class="v lvl-${L[0]}">${s.mn>0?s.mn+'<small>人あき</small>':'満員'}</div></div>${rows}</div>`; }).join('');
   const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
   const cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead)+D.days.map(d=>cdCell(D,d)).join('');
-  m.innerHTML=`<div class="akihero">${ymTag(D)}<div><h2>の空き状況</h2><div class="sub">定員${CAP}名・${esc(D.src||'')}</div></div><label class="up">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
-   <div class="akipanel"><h3>📅 日ごとの のこり人数</h3>${cdLegend()}<div class="cal akical">${cal}</div></div>
-   <div class="akipanel"><h3>🗓 曜日ごと <small>その曜日でいちばん空きが少ない日に合わせています</small></h3><div class="wkgrid">${cards}</div></div>
-   <div class="akinote">💡 <span>ドライブの最新の月間予定表から<b>自動で更新</b>されます（毎日7〜19時に1時間ごと）。急ぐときは「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。</span></div>`;
+  m.innerHTML=`<div class="akihero"><div class="ymx"><div class="y">${D.y}</div><div class="m">${D.m}<small>月</small></div></div><div class="t"><h2>空き状況</h2><div class="sub">定員${CAP}名 ／ ${esc(D.src||'')}</div></div><label class="up">予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
+   <div class="akipanel"><div class="hd"><h3>日ごとの のこり人数</h3>${cdLegend()}</div><div class="cal akical">${cal}</div></div>
+   <div class="akipanel"><div class="hd"><h3>曜日ごと</h3><small>その曜日でいちばん空きが少ない日に合わせています</small></div><div class="wkgrid">${cards}</div></div>
+   <div class="akinote"><span>ドライブの最新の月間予定表から自動で更新されます（毎日7〜19時に1時間ごと）。急ぐときは「予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。</span></div>`;
   $('#xl').onchange=e=>loadXl(e.target.files[0]); }
 function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
   m.innerHTML=`<div class="bar"><h2>送迎範囲（施設：北上市和賀町藤根）</h2></div><div class="panel">${opts('_area',(()=>{const o=[];let l='';for(const g of AREAS){const s=g.city+'　'+g.sec;if(s!==l){o.push({sep:s});l=s;}g.list.forEach(x=>o.push({v:x,st:g.st}));}return o;})(),a)}
