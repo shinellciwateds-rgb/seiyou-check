@@ -991,11 +991,13 @@ function fillAuto(){
     const es=entriesOf(uid,d); if(es.some(e=>e.data&&e.data.af)) return;
     const now=Date.now();
     autoPlan(uid,d).forEach(p=>{ if(es.some(e=>sameSlot(e,p))) return;
-      S.entries.push({id:uid+'A'+d.replace(/-/g,'')+p.key,d,uid,time:p.time,kind:p.kind,data:{...p.data,af:now},by:'',ts:now}); n++; });
+      const ne={id:uid+'A'+d.replace(/-/g,'')+p.key,d,uid,time:p.time,kind:p.kind,data:{...p.data,af:now},by:'',ts:now}; autoMemo(ne); S.entries.push(ne); n++; });
   });
   // 機能訓練アプリから個別機能訓練の記録が届いた人は、自動の「10:30 個別機能訓練」（未確認のもの）を外す（二重記録を防ぐ）
   const kn=new Set(S.entries.filter(e=>e.d===d&&e.from==='機能訓練アプリ').map(e=>e.uid));
   if(kn.size) S.entries=S.entries.filter(e=>!(e.d===d&&kn.has(e.uid)&&e.kind==='train'&&untouched(e)&&/kt$/.test(e.id)));
+  // 押しただけの記録（文がまだ無いもの）にも、内容から文を入れる
+  S.entries.forEach(e=>{ if(e.d===d&&(e.kind==='rec'||e.kind==='train')&&!e.data.memo){ autoMemo(e); if(e.data.memo) n++; } });
   if(n||S.entries.length!==n0) save();
 }
 // まだ入っていない項目（赤い「未入力」枠）
@@ -1222,9 +1224,66 @@ function viewList(){
 function applyLFilt(){ const q=nkey(lq); let n=0; document.querySelectorAll('#lgrid .ucard').forEach(c=>{ const ok=(!lSex||c.dataset.sx===lSex)&&(!q||c.dataset.nm.includes(q)); c.style.display=ok?'':'none'; if(ok) n++; }); const e=document.getElementById('lnone'); if(e) e.style.display=n?'none':''; }
 // 今日の献立・レクを、その場で直す（カレンダーのその日の分が変わる）
 function recParts(t){ return String(t||'').split(/[、,，\/／\n]+/).flatMap(seg=>{ const p=seg.split('・').map(x=>x.trim()); return p.some(x=>x.length<=3)?[seg.trim()]:p; }).filter(Boolean); }
+
+/* ===== レク・機能訓練の記録文（参加・一部参加・見学・不参加などを押すだけでも、内容から具体的な文を入れる）=====
+   職員が書き直した文はそのまま（data.am＝ここで作った文。memo が am と同じか空のときだけ作り直す） */
+const REC_ACT=[
+  [/カラオケ|歌|合唱|音楽/,['では、歌詞カードを手に持ち、馴染みのある曲を他利用者と一緒に歌われる。曲の合間には手拍子をされ、最後まで参加される。','では、歌詞カードを見ながら昔の歌謡曲を口ずさまれる。他利用者の歌に合わせて手拍子をされる。'],'歌詞カードを見ながら歌われ'],
+  [/風船|バレー/,['では、椅子に座った姿勢で、飛んできた風船を両手で打ち返される。チームの得点に合わせて声を出し、最後まで参加される。','では、座位のまま腕を大きく伸ばして風船を打ち返される。職員の声掛けに合わせてラリーを続けられる。'],'座位で風船を打ち返され'],
+  [/ボーリング|ボウリング/,['では、ピンを狙ってボールを転がされ、倒れた本数を職員と一緒に数えられる。順番を待つ間は他利用者に声援を送られる。','では、座位でボールを両手で持ち、ピンを狙って転がされる。倒れたピンの数を確認し、2投目にも挑戦される。'],'ボールを転がしてピンを狙われ'],
+  [/輪投げ|玉入れ|的当て|ゲートボール|ボッチャ|ボール/,['では、狙いを定めて投げられ、入った数を職員と一緒に数えられる。順番を待つ間は他利用者の投球を見て拍手をされる。','では、座位で腕を大きく振って投げられる。職員の声掛けに合わせて投げる強さを調整し、最後まで取り組まれる。'],'狙いを定めて投げられ'],
+  [/ビンゴ/,['では、読み上げられた数字をカードから探して印をつけられる。リーチになると職員に知らせ、最後まで参加される。','では、職員が読み上げる数字を聞き取り、カードの数字を指でたどって確認される。'],'カードの数字を探して印をつけられ'],
+  [/クイズ|なぞなぞ/,['では、職員が出す問題に手を挙げて答えられる。分からない問題は他利用者と相談しながら回答される。','では、問題をよく聞いて答えを考え、職員に回答される。正解の発表を他利用者と一緒に聞かれる。'],'問題に答えられ'],
+  [/しりとり/,['では、順番が回ってくると言葉を考えて答えられる。他利用者の答えにも反応される。','では、前の人の言葉を聞いて次の言葉を考えて答えられる。'],'言葉を考えて答えられ'],
+  [/脳トレ|計算|漢字|パズル/,['では、プリントの計算や言葉の問題に取り組まれ、職員と答え合わせをされる。','では、問題用紙を見ながら鉛筆で答えを書き込まれる。分からない所は職員と一緒に確認される。'],'プリントの問題に取り組まれ'],
+  [/トランプ|カルタ|花札|双六|すごろく/,['では、手札や札を見ながら他利用者と順番に進められる。ルールを職員と確認しながら最後まで取り組まれる。','では、他利用者と卓を囲み、順番を待ちながらゲームを進められる。'],'他利用者と順番にゲームを進められ'],
+  [/オセロ|将棋|囲碁|碁/,['では、職員と対局され、盤面を見ながら次の一手を考えて打たれる。','では、他利用者と対局され、相手の手を見ながら考えて駒を進められる。'],'盤面を見ながら対局され'],
+  [/麻雀/,['では、他利用者と卓を囲み、牌を並べながら役を考えて打たれる。','では、職員の手伝いを受けながら牌を並べ、順番に打たれる。'],'牌を並べながら打たれ'],
+  [/塗り絵/,['では、色鉛筆で色を選びながら下絵に丁寧に色を塗られる。完成した作品を職員と一緒に確認される。','では、見本を見ながら色を選び、はみ出さないように塗られる。'],'色を選んで塗られ'],
+  [/ちぎり絵|貼り絵|コラージュ/,['では、色紙を手でちぎり、台紙に貼って作品を仕上げられる。','では、色紙の色を選びながら台紙に貼り、職員と一緒に仕上がりを確認される。'],'色紙をちぎって貼られ'],
+  [/書道|習字|写経/,['では、筆を持ってお手本を見ながら文字を書かれる。書き上げた作品を職員と一緒に確認される。','では、お手本を見ながら一画ずつ丁寧に筆を運ばれる。'],'お手本を見ながら筆で書かれ'],
+  [/折り紙/,['では、職員の説明を見ながら折り紙を折られる。分からないところは職員と一緒に確認しながら仕上げられる。','では、手順を一つずつ確認しながら折り進められる。'],'折り紙を折られ'],
+  [/飾り|手工芸|工作|作品|製作|制作|クラフト/,['では、材料を切ったり貼ったりしながら、作品づくりに取り組まれる。','では、職員の説明を聞きながら、材料を選んで作品を仕上げられる。'],'材料を貼って作品づくりをされ'],
+  [/おやつ作り|調理|料理|クッキング/,['では、材料を混ぜる・丸めるなどの作業を担当され、職員や他利用者と協力して仕上げられる。','では、職員の見守りのもと、材料をこねる作業を行われる。出来上がったものを他利用者と一緒に確認される。'],'材料を混ぜる作業を担当され'],
+  [/園芸|花|野菜/,['では、職員と一緒に土を入れ、苗を植える作業を行われる。','では、水やりや花がら摘みを職員と一緒に行われる。'],'職員と植物の手入れをされ'],
+  [/散歩|外出|買い物|ドライブ/,['では、職員の付き添いのもと外出される。周りの景色を見ながら職員と会話をされる。','では、職員の付き添いのもと外に出られ、季節の景色を見ながら歩かれる。'],'職員の付き添いで外出され'],
+  [/映画|鑑賞|DVD|ビデオ/,['では、画面を見ながら最後まで鑑賞される。鑑賞後は職員と内容について話される。','では、席で最後まで鑑賞され、印象に残った場面を職員に話される。'],'席で鑑賞され'],
+  [/体操|ストレッチ|リズム/,['では、職員の動きを見ながら、椅子に座った姿勢で腕や足を動かされる。無理のない範囲で最後まで取り組まれる。','では、音楽に合わせて手足を動かされる。職員の掛け声に合わせて最後まで行われる。'],'座位で手足を動かされ'],
+  [/タワー|積み|バトル|リレー|チーム|新聞/,['では、他利用者とチームになり、職員の説明を聞きながら作業に取り組まれる。完成した結果をチームの皆さんと一緒に確認される。','では、他利用者と協力しながら作業を進められる。職員の声掛けに応じて自分の役割に取り組まれる。'],'他利用者と協力して作業に取り組まれ'],
+  [/誕生日|行事|会|祭|パーティ/,['では、職員の進行に合わせて参加され、他利用者と一緒に会の内容を見て拍手をされる。','では、席で会に参加され、職員や他利用者と会話をされる。'],'会に参加され']];
+const REC_ANY=['では、職員の説明を聞きながら、他利用者と一緒に最後まで取り組まれる。','では、職員の声掛けに合わせて取り組まれ、他利用者と順番に参加される。'];
+function memoPick(arr,seed){ let h=0; for(const ch of String(seed)) h=(h*31+ch.codePointAt(0))>>>0; return arr[h%arr.length]; }
+function recActOf(w){ return REC_ACT.find(r=>r[0].test(w))||[null,REC_ANY,'職員の説明を聞きながら取り組まれ']; }
+function recMemoText(what,join,seed){
+  const items=recParts(what); if(!items.length) items.push('');
+  const Q=w=>w?`「${w}」`:'レクリエーション', first=Q(items[0]), all=items.map(Q).join('と');
+  if(join==='不参加') return memoPick([`${all}への参加を声掛けするが、ご本人の希望により不参加。その間は席で休息される。`,`${all}への参加を声掛けするが、ご本人の希望により不参加。その間は席でテレビを観て過ごされる。`],seed);
+  if(join==='見学') return memoPick([`${all}は、席から見学される。他利用者の取り組みを見ながら、職員の声掛けに返答される。`,`${all}は見学とされる。席で他利用者の様子を見ながら、拍手をされる。`],seed);
+  if(join==='一部参加'){ const a=recActOf(items[0]); return `${first}に途中まで参加され、${a[2]}る。途中から休憩をとり、以降は席で他利用者の様子を見学される。`; }
+  return items.map((w,i)=>{ const a=recActOf(w), t=memoPick(a[1],seed+i); return (w?(i===0?'レクリエーションの':'続く')+Q(w):'レクリエーション')+t; }).join('');
+}
+const TRAIN_ACT={'集団体操':'集団体操では、職員の動きに合わせて、椅子に座った姿勢で首・肩・腕・足の運動を行われる。','個別機能訓練':'個別機能訓練計画に沿って、職員の指導のもと訓練を行われる。','歩行訓練':'歩行訓練では、職員の見守りのもと歩行練習を行われる。','平行棒歩行':'平行棒につかまり、職員の見守りのもと歩行練習を行われる。','階段昇降':'階段昇降の練習では、手すりにつかまり一段ずつ昇り降りされる。','立ち上がり訓練':'立ち上がり訓練では、椅子からの立ち座りを繰り返し行われる。','起居動作訓練':'起き上がり・寝返りなどの動作を、職員の説明を聞きながら練習される。','下肢筋力訓練':'下肢筋力訓練では、座位で足の曲げ伸ばしや足上げを行われる。','上肢訓練':'上肢訓練では、腕の上げ下ろしや肩回しを行われる。','手指訓練':'手指訓練では、指の曲げ伸ばしや物をつまむ練習を行われる。','バランス訓練':'バランス訓練では、職員の見守りのもと立位での重心移動を練習される。','ストレッチ':'ストレッチでは、職員の説明に合わせて全身をゆっくり伸ばされる。','関節可動域訓練':'関節可動域訓練では、職員と一緒に関節をゆっくり動かされる。','マシン':'マシンを使い、職員が設定した負荷で運動を行われる。','自転車こぎ':'自転車こぎの機械で、無理のない速さでペダルをこがれる。','口腔体操':'口腔体操では、口の開け閉めや舌の運動、発声を行われる。','嚥下体操':'嚥下体操では、首や肩の運動と発声・舌の運動を行われる。','脳トレ':'脳トレでは、計算や言葉の問題に取り組まれる。','マッサージ':'マッサージを受けられ、肩や足の張りを職員と確認される。'};
+function trainMemoText(what,how2){
+  const parts=trainParts(what), hw=new Set(trainParts(how2)); if(!parts.length) return '';
+  const nm=parts.map(p=>p).join('・');
+  if(hw.has('拒否')) return `${nm}の声掛けをするが、ご本人の希望により本日は実施せず。体調に変わりがないか様子を見る。`;
+  if(hw.has('見学')) return `${nm}は見学とされる。席で他利用者の様子を見ながら、職員の声掛けに返答される。`;
+  let t=parts.map(p=>TRAIN_ACT[p]||`${p}を行われる。`).join('');
+  if(hw.has('一部実施')) t+='途中まで実施し、以降は休憩とする。';
+  else if(hw.has('休憩しながら')) t+='途中で休憩を挟みながら、無理のない範囲で行われる。';
+  else if(hw.has('声掛けで実施')) t+='職員の声掛けにより取り組まれる。';
+  else if(hw.has('意欲的')) t+='職員の説明を聞きながら、自ら進んで回数をこなされる。';
+  return t;
+}
+function memoAuto(kind,data,seed){ return kind==='rec'?recMemoText(data.what,data.join||'参加',seed):kind==='train'?trainMemoText(data.what,data.how2):''; }
+// 記録文を入れる（空か、前にここで作った文のままのときだけ）
+function autoMemo(e){ if(!e||!e.data||(e.kind!=='rec'&&e.kind!=='train')) return;
+  if(e.from==='機能訓練アプリ') return;
+  if(e.data.memo&&e.data.memo!==e.data.am) return;
+  const m=memoAuto(e.kind,e.data,e.uid+e.d); if(m){ e.data.memo=m; e.data.am=m; } }
 function setTodayRec(v){ setCal('rec',dayStr(),v); if(v) addRecTpl([v]);
   // その日のレク記録で、内容がまだ前のレクのままのものを新しい内容にそろえる
-  S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto) e.data.what=v; }); }
+  S.entries.forEach(e=>{ if(e.d===dayStr()&&e.kind==='rec'&&e.data.auto){ e.data.what=v; autoMemo(e); } }); }
 function editToday(type){
   const nm=type==='rec'?'レク':'献立', v=calOf(type);
   needStaff(()=>{
@@ -1645,7 +1704,7 @@ function setRec(uid,patch,time){
   if(!e){ e={id:uid+'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,uid,time:time||REC_TIMES[0],kind:'rec',data:{what:today,join:'参加',auto:1},by:S.me,ts:Date.now()}; S.entries.push(e); }
   else if(time) e.time=time;
   if(e.data.auto&&today) e.data.what=today;
-  Object.assign(e.data,patch); e.by=S.me; e.ts=Date.now(); save();
+  Object.assign(e.data,patch); autoMemo(e); e.by=S.me; e.ts=Date.now(); save();
   toast(`${dn(userById(uid).n)} 様 レク ${e.time}${e.data.what?' '+e.data.what:''}（${e.data.join}）`); return e;
 }
 function bulkTap(el,a){
@@ -1969,6 +2028,7 @@ function openSheet(uid,kind,entry,preTime,multi){
     const time=document.getElementById('etime').value||nowHM();
     if(entry&&entry.data.af) data.af=entry.data.af;   // 自動で入った記録（直した後も「自動の印」だけ残す）
     if(entry&&entry.data.auto&&kind==='rec') data.auto=entry.data.auto;
+    if((kind==='rec'||kind==='train')&&!(entry&&entry.from==='機能訓練アプリ')){ const prevAm=entry&&entry.data.am; if(!data.memo||data.memo===prevAm){ const m=memoAuto(kind,data,uid+dayStr()); if(m){ data.memo=m; data.am=m; } } else if(prevAm) data.am=prevAm; }
     if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
     else if(multi){ const t0=Date.now(); multi.forEach(id=>S.entries.push({id:id+kind+t0.toString(36),d:dayStr(),uid:id,time,kind,data:JSON.parse(JSON.stringify(data)),by:by||S.me,ts:t0})); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
@@ -2427,7 +2487,7 @@ function openCal(type,ym){
     const mn=calDraft&&calDraft.menu||{}; Object.keys(mn).forEach(d=>setCal('menu',`${ym}-${String(d).padStart(2,'0')}`,mn[d]));
     const added=isRec?addRecTpl(Object.values(v)):0;
     // 一括入力で入れたレク記録（内容を手で直していないもの）は、その日の新しいレクにそろえる
-    if(isRec) S.entries.forEach(e=>{ if(e.kind==='rec'&&e.data.auto&&e.d.startsWith(ym)){ const t=calOf('rec',e.d); if(t) e.data.what=t; } });
+    if(isRec) S.entries.forEach(e=>{ if(e.kind==='rec'&&e.data.auto&&e.d.startsWith(ym)){ const t=calOf('rec',e.d); if(t){ e.data.what=t; autoMemo(e); } } });
     calDraft=null; save(); closeSheet(); render(); toast(`${m}月の${isRec?'レク予定':'献立'}を保存しました${Object.keys(mn).length?`・給食の日のメニュー${Object.keys(mn).length}日分を献立に入れました`:''}${added?`（レクのテンプレートに${added}件追加）`:''}`);
   };
 }
