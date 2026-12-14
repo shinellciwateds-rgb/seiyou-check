@@ -1250,6 +1250,7 @@ const REC_ACT=[
   [/散歩|外出|買い物|ドライブ/,['では、職員の付き添いのもと外出される。周りの景色を見ながら職員と会話をされる。','では、職員の付き添いのもと外に出られ、季節の景色を見ながら歩かれる。'],'職員の付き添いで外出され'],
   [/映画|鑑賞|DVD|ビデオ/,['では、画面を見ながら最後まで鑑賞される。鑑賞後は職員と内容について話される。','では、席で最後まで鑑賞され、印象に残った場面を職員に話される。'],'席で鑑賞され'],
   [/体操|ストレッチ|リズム/,['では、職員の動きを見ながら、椅子に座った姿勢で腕や足を動かされる。無理のない範囲で最後まで取り組まれる。','では、音楽に合わせて手足を動かされる。職員の掛け声に合わせて最後まで行われる。'],'座位で手足を動かされ'],
+  [/自転車|ペダル|足の裏|足踏み|足こぎ/,['では、ペアの方と向かい合って足の裏を合わせ、自転車をこぐように足を交互に動かされる。相手の方と息を合わせながら最後まで続けられる。','では、椅子に座ったまま、足の裏を合わせたペアの方とリズムをそろえて足を交互に動かされる。'],'ペアの方と足を交互に動かされ'],
   [/タワー|積み|バトル|リレー|チーム|新聞/,['では、他利用者とチームになり、職員の説明を聞きながら作業に取り組まれる。完成した結果をチームの皆さんと一緒に確認される。','では、他利用者と協力しながら作業を進められる。職員の声掛けに応じて自分の役割に取り組まれる。'],'他利用者と協力して作業に取り組まれ'],
   [/誕生日|行事|会|祭|パーティ/,['では、職員の進行に合わせて参加され、他利用者と一緒に会の内容を見て拍手をされる。','では、席で会に参加され、職員や他利用者と会話をされる。'],'会に参加され']];
 const REC_ANY=['では、職員の説明を聞きながら、他利用者と一緒に最後まで取り組まれる。','では、職員の声掛けに合わせて取り組まれ、他利用者と順番に参加される。'];
@@ -3058,7 +3059,7 @@ function tokuOf(uid){
   es.forEach(e=>{ const x=e.data||{}, tm=e.time&&(+e.time.slice(0,2))+'時'+(+e.time.slice(3,5)?(+e.time.slice(3,5))+'分':'');
     if(e.kind==='note') add(x.text,'',tm);
     else if(e.kind==='med') add([x.how,x.memo].filter(Boolean).join(' '),'服薬',tm);
-    else if(e.kind==='care') add([x.what,x.part,x.memo].filter(Boolean).join(' '),'',tm);
+    else if(e.kind==='care') {}   // 処置は famCare で書く
     else if(e.kind!=='toilet') add(x.memo,e.kind==='bath'?'入浴':'',tm); });
   return {lines:out, watch, keys};
 }
@@ -3095,16 +3096,11 @@ function draftFor(uid){
   // 体調と食事（いつも通りの内容は、事実だけを1文に。「楽しく」「お元気で」のような抽象的な言葉は使わない）
   const am=[okBody?(meal?'体温・血圧ともに安定しており':'体温・血圧ともに安定していました'):'', bath, meal].filter(Boolean);
   if(am.length){ let t=am.join('、'); if(bath&&!meal) t+='ました'; DAY.push(t+'。'); }
-  // 機能訓練・体操・レク（何に参加したか、どう取り組んだかを具体的に）
-  const trs=entriesOf(uid).filter(e=>e.kind==='train'), parts=[...new Set(trs.flatMap(e=>trainParts(e.data.what)))];
-  const hows=new Set(trs.flatMap(e=>trainParts(e.data.how2)));
-  const sub=parts.filter(v=>v!=='個別機能訓練'&&v!=='集団体操'), tr=[];
-  if(parts.includes('個別機能訓練')) tr.push('個別機能訓練'+(sub.length?`（${sub.join('・')}）`:'')); else if(sub.length) tr.push(sub.join('・'));
-  if(parts.includes('集団体操')) tr.push('集団体操');
-  const act=tr.length?[tr.join('と')]:[]; if(x.rec&&x.rec.join!=='不参加') act.push(x.rec.what?`レクリエーションの「${x.rec.what}」`:'レクリエーション');
-  if(act.length){ const see=x.rec&&x.rec.join==='見学'&&!parts.length;
-    const how=hows.has('拒否')?'ました。機能訓練は、本日はご本人の希望で見合わせました':hows.has('意欲的')?'、意欲的に取り組まれました':hows.has('休憩しながら')?'、休憩をはさみながら取り組まれました':hows.has('声掛けで実施')?'、職員の声掛けで取り組まれました':hows.has('一部実施')?'、無理のない範囲で一部を行いました':'ました';
-    DAY.push(`${act.join('、')}${see?'を見学されました':'に参加され'+how}。`); }
+  // 機能訓練・体操・レク：何をして、どんな意味があるかを、内容から考えて書く（項目を並べるだけにしない）
+  const ACT=[]; { const ft=famTrain(entriesOf(uid).filter(e=>e.kind==='train')), fr=famRec(entriesOf(uid).filter(e=>e.kind==='rec').pop()&&entriesOf(uid).filter(e=>e.kind==='rec').pop().data);
+    if(ft.t) ACT.push(ft.t); if(fr.t) ACT.push(fr.t); if(!ft.p&&fr.p) ACT.push(fr.p); }
+  // 処置・口腔ケア（何をどこにしたか、状態はどうか）
+  const fc=famCare(entriesOf(uid)); const CARE=fc.t?[fc.t]:[]; if(fc.red) adv.add('red');
   if(x.snack){ const a=+x.snack.amt; DAY.push(`おやつ${x.snack.what?`は${x.snack.what}を`:'は'}${a>=10?'全部':a>=8?'ほとんど':a>=5?'半分ほど':a>0?'少しだけ':''}召し上がりました。`); }
   // 職員が書いた様子（その方らしいことを1つだけ・1文）
   const nt=x.notes.map(n=>softJP(n)).filter(Boolean)[0]; if(nt) DAY.push(nt.split(/(?<=。)/)[0]);
@@ -3123,9 +3119,61 @@ function draftFor(uid){
   use.forEach(k=>TK.push(ADV[k]));
   if(!use.length&&(watch||tk.watch)) TK.push(pick('ご自宅でも様子を見ていただけますと助かります。','お家でも少し気にかけていただければと思います。'));
   const para=a=>a.filter((t,i)=>t&&a.indexOf(t)===i).join('');
-  const out=[para(DAY),para(IMP.concat(TK))].filter(Boolean);
+  const out=[para(DAY),para(ACT),para(CARE),para(IMP.concat(TK))].filter(Boolean);
   if(!out.length) out.push('本日も体調はお変わりなく、穏やかにお過ごしになりました。');
   return bookFrame(out.join('\n'));
+}
+
+/* ===== 連絡帳（ご家族向け）：レク・機能訓練・処置は、内容から「何をして、どんな意味があるか」が伝わる文にする ===== */
+const FAM_PURP=[
+  [/カラオケ|歌|合唱|音楽/,'声を出して歌うことは、飲み込む力や呼吸の力を保つことにもつながります。'],
+  [/風船|バレー|ボール|輪投げ|玉入れ|的当て|ボーリング|ボウリング|ボッチャ|ゲートボール/,'腕を大きく伸ばしたり振ったりする動きが、肩まわりのよい運動になっています。'],
+  [/自転車|ペダル|足の裏|足踏み|足こぎ/,'足を交互に動かす運動は、歩く力を保つことにもつながります。'],
+  [/クイズ|なぞなぞ|しりとり|脳トレ|計算|漢字|パズル|ビンゴ/,'考えたり思い出したりすることが、頭のよい刺激になっています。'],
+  [/トランプ|カルタ|花札|双六|すごろく|オセロ|将棋|囲碁|碁|麻雀/,'先を考えながら遊ぶことが、頭のよい刺激になっています。'],
+  [/塗り絵|ちぎり絵|貼り絵|コラージュ|書道|習字|折り紙|飾り|手工芸|工作|作品|製作|制作/,'細かい作業で指先を使うことは、手の動きを保つことにもつながります。'],
+  [/おやつ作り|調理|料理|クッキング/,'手順を考えながら手を動かすことが、頭と指先のよい刺激になっています。'],
+  [/体操|ストレッチ|リズム/,'体をゆっくり動かすことで、関節のかたさや筋力の低下を防ぎます。']];
+const TRAIN_FAM={'歩行訓練':'歩く練習','平行棒歩行':'平行棒につかまって歩く練習','階段昇降':'手すりを使った階段の上り下りの練習','立ち上がり訓練':'椅子からの立ち上がりの練習','起居動作訓練':'起き上がりや寝返りの練習','下肢筋力訓練':'足の筋力をつける運動','上肢訓練':'腕や肩を動かす運動','手指訓練':'指先を動かす運動','バランス訓練':'立った姿勢でバランスをとる練習','ストレッチ':'体をゆっくり伸ばすストレッチ','関節可動域訓練':'関節をやわらかく保つ運動','マシン':'マシンを使った運動','自転車こぎ':'自転車こぎの運動','口腔体操':'口や舌を動かす体操','嚥下体操':'飲み込む力を保つ体操','脳トレ':'計算や言葉の問題を解く頭の体操','マッサージ':'マッサージ'};
+const TRAIN_PURP=[[/歩行|平行棒|階段|バランス|立ち上がり|起居/,'ご自宅で歩いたり立ち上がったりする動作を保つための大切な練習です。'],[/下肢|自転車/,'歩く力や立ち上がる力を保つことにつながります。'],[/上肢|手指|関節/,'着替えやお食事など、手を使う動作を保つための運動です。'],[/口腔|嚥下/,'お食事を安全に飲み込む力を保つための体操です。'],[/脳トレ/,'頭を使うことが、日々の暮らしの張りにもつながります。']];
+const CARE_FAM={'軟膏塗布':['軟膏を塗り','ni'],'保湿剤塗布':['保湿剤を塗り','ni'],'湿布貼付':['湿布を貼り','ni'],'点眼':['目薬をさし',''],'点耳':['耳のお薬を入れ',''],'点鼻':['鼻のお薬を使い',''],'ガーゼ交換':['ガーゼを交換し','no'],'絆創膏貼付':['絆創膏を貼り','ni'],'包帯交換':['包帯を巻き直し','no'],'創傷処置':['傷の手当てをし','no'],'褥瘡処置':['床ずれの手当てをし','no'],'皮膚観察':['お肌の状態を確認し','no'],'爪切り':['爪を切り','no'],'巻き爪ケア':['巻き爪のお手入れをし','no'],'血糖測定':['血糖値を測り',''],'インスリン':['インスリンの注射を行い',''],'吸引':['たんの吸引を行い',''],'吸入':['吸入を行い',''],'酸素管理':['酸素の量を確認し',''],'浣腸':['浣腸を行い',''],'摘便':['お通じの処置を行い',''],'ストーマ管理':['ストーマのお手入れをし',''],'カテーテル管理':['カテーテルの状態を確認し',''],'経管栄養':['経管栄養を行い',''],'弾性ストッキング':['弾性ストッキングを履いていただき',''],'バイタル再検':['体温・血圧を測り直し','']};
+const CARE_ST=[[/前回より改善|良くなって|改善/,'前回より良くなってきています。'],[/前回と変わりなし|変わりなし/,'前回と比べて大きな変化はありません。'],[/異常なし/,'気になるところはありませんでした。'],[/発赤|赤み/,'少し赤みがありました。'],[/腫れ/,'少し腫れがありました。'],[/滲出液|しみ出/,'傷から少しだけしみ出しがありました。'],[/経過観察/,'引き続き、こちらでも様子を見ていきます。']];
+function famTrain(trs){
+  if(!trs.length) return {t:'',p:''};
+  const parts=[...new Set(trs.flatMap(e=>trainParts(e.data.what)))], hows=new Set(trs.flatMap(e=>trainParts(e.data.how2)));
+  if(hows.has('拒否')) return {t:'機能訓練は、本日はご本人のご希望でお休みしました。',p:''};
+  const sub=parts.filter(v=>v!=='個別機能訓練'&&v!=='集団体操'), ind=parts.includes('個別機能訓練')||sub.length, out=[];
+  const how=hows.has('見学')?'本日は見学をされました。':hows.has('一部実施')?'体調に合わせて、無理のない範囲で行いました。':hows.has('休憩しながら')?'途中で休憩を入れながら、ご自分のペースで続けられました。':hows.has('意欲的')?'ご自分から回数を数えながら、最後までしっかり取り組まれていました。':hows.has('声掛けで実施')?'スタッフと声を掛け合いながら取り組まれました。':'';
+  const pp=TRAIN_PURP.find(r=>sub.some(v=>r[0].test(v)));
+  if(ind){ out.push(sub.length?`個別機能訓練では、${sub.map(v=>TRAIN_FAM[v]||v).join('や')}に取り組まれました。`:'個別機能訓練では、お一人おひとりの計画に沿った運動に取り組まれました。'); if(how) out.push(how); if(pp) out.push(pp[1]); }
+  if(parts.includes('集団体操')){ out.push('集団体操では、音楽に合わせて首や肩、腕、足をゆっくり動かされました。'); if(how&&!ind) out.push(how); }
+  return {t:out.join(''),p:pp?pp[1]:''};
+}
+function famRec(r){
+  if(!r||!r.join) return {t:'',p:''};
+  const items=recParts(r.what), Q=items.length?items.map(w=>`「${w}」`).join('と'):'', name=Q?`レクリエーションの${Q}`:'レクリエーション';
+  if(r.join==='不参加') return {t:'レクリエーションは本日はお休みされ、その間は席でゆっくり過ごされました。',p:''};
+  if(r.join==='見学') return {t:`${name}は、席から見学され、ほかの利用者様の様子をご覧になっていました。`,p:''};
+  const staff=r.memo&&r.memo!==r.am?softJP(r.memo):'';   // スタッフが書いた様子があれば、それを使う（その方らしさが伝わる）
+  const a=recActOf(items[0]||'');
+  let t;
+  if(r.join==='一部参加') t=`${name}には途中まで参加され、${a[2]}ました。後半は席で休みながら、ほかの方の様子をご覧になっていました。`;
+  else if(staff) t=`${name}に参加されました。${staff}`;
+  else t=softJP((items[0]?`${name}では`:'レクリエーションでは')+memoPick(a[1],r.what||'x').replace(/^では/,'')+(items[1]?`続く「${items[1]}」${memoPick(recActOf(items[1])[1],'y')}`:''));
+  const pp=FAM_PURP.find(x=>items.some(w=>x[0].test(w))); return {t,p:pp?pp[1]:''};
+}
+function famCare(es){
+  const out=[]; let red=false;
+  es.filter(e=>e.kind==='care').forEach(e=>{ const x=e.data||{}, ws=trainParts(x.what).filter(v=>v!=='その他'), part=String(x.part||'').trim(), memo=String(x.memo||'');
+    let pu=false; const st=ws.map(w=>{ const c=CARE_FAM[w]; if(!c) return w+'を行い'; const pre=part&&!pu&&c[1]?(pu=true,part+(c[1]==='ni'?'に':'の')):''; return pre+c[0]; });
+    if(st.length){ const who=/看護師/.test(memo)?'看護師が':''; out.push(`${who}${st.join('、')}ました。`.replace(/^(.)/,'$1')); }
+    else if(memo){ const m=softJP(memo.replace(/看護師へ報告済み|ご家族へ連絡帳で報告/g,'')); if(m) out.push(m); }
+    CARE_ST.forEach(([re,t])=>{ if(re.test(memo)&&!out.includes(t)) out.push(t); });
+    if(/発赤|赤み/.test(memo)) red=true; });
+  // 口腔ケアは、気になることがあった時だけ
+  es.filter(e=>e.kind==='oral').forEach(e=>{ const c=String((e.data||{}).check||'')+' '+String((e.data||{}).memo||'');
+    if(/出血/.test(c)) out.push('歯みがきの際、歯ぐきから少し出血がありました。'); else if(/口内炎/.test(c)) out.push('お口の中に口内炎がありました。'); else if(/義歯の(不具合|痛み)/.test(c)) out.push('入れ歯が合わず、気にされている様子がありました。'); else if(/ぐらつき/.test(c)) out.push('歯に少しぐらつきがありました。'); });
+  return {t:out.filter((v,i)=>out.indexOf(v)===i).join(''), red};
 }
 let bookSel=new Set();
 function viewRenrakuList(){
