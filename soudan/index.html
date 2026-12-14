@@ -177,7 +177,7 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .wdc .w{font-size:24px}
 .wdc .a{font-size:13px;white-space:nowrap}
 .wdc.on{border-color:var(--accent);background:var(--accent-bg)}
-.lvl-ok{color:var(--ok)} .lvl-mid{color:var(--accent)} .lvl-low{color:var(--amber)} .lvl-full{color:var(--red)}
+.lvl-ok{color:#2f9e6a} .lvl-mid{color:#b8860b} .lvl-low{color:#e06a10} .lvl-full{color:#d64535}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal .h{text-align:center;font-size:13px;font-weight:800;color:var(--sub)}
 .cal .h.sun{color:var(--red)} .cal .h.sat{color:var(--accent)}
@@ -194,22 +194,22 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .cd .big{text-align:center;line-height:1;margin-top:2px;font-weight:900}
 .cd .big b{font-size:30px;display:block}
 .cd .big small{font-size:12px;font-weight:800}
-.cd.lv-ok{background:var(--ok-bg);border-color:#bfe2cf} .cd.lv-ok .big{color:var(--ok)}
-.cd.lv-mid{background:var(--accent-bg);border-color:#bcd6ea} .cd.lv-mid .big{color:var(--accent)}
-.cd.lv-low{background:var(--amber-bg);border-color:var(--amber)} .cd.lv-low .big{color:var(--amber)}
-.cd.lv-full{background:var(--red-bg);border-color:var(--red)} .cd.lv-full .big{color:var(--red)} .cd.lv-full .big b{font-size:20px;padding:5px 0}
-.cd.on{background:var(--accent-bg)}
-.cd.closed .big{color:var(--sub)} .cd.closed .big b{font-size:16px;padding:7px 0}
-.cdlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:800;margin:4px 0 10px}
-.cdlegend span{display:inline-flex;align-items:center;gap:5px}
-.cdlegend i{width:18px;height:18px;border-radius:5px;display:inline-block;border:2px solid}
+.cd.lv-ok,.cd.lv-mid,.cd.lv-low,.cd.lv-full{border-color:transparent}
+.cd.lv-ok{background:#2f9e6a} .cd.lv-mid{background:#e9b616} .cd.lv-low{background:#f07b1f} .cd.lv-full{background:#d64535}
+.cd.lv-ok .big,.cd.lv-low .big,.cd.lv-full .big,.cd.lv-ok .d,.cd.lv-low .d,.cd.lv-full .d{color:#fff}
+.cd.lv-mid .big,.cd.lv-mid .d{color:#3b2a00}
+.cd.lv-full .big b{font-size:20px;padding:5px 0}
+.cd.on{box-shadow:0 0 0 4px var(--ink) inset;border-color:var(--ink)} .cd.on::after{color:#fff;font-size:18px} .cd.lv-mid.on::after{color:#3b2a00}
+.cd.closed{background:var(--gray-bg)} .cd.closed .big{color:var(--sub)} .cd.closed .big b{font-size:16px;padding:7px 0}
+.cdlegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;font-weight:800;margin:4px 0 10px}
+.cdlegend span{display:inline-flex;align-items:center;gap:6px}
+.cdlegend i{width:22px;height:22px;border-radius:6px;display:inline-block}
 .wdc .big{font-size:24px;font-weight:900;line-height:1.1}
 .wdc .big small{font-size:12px}
 .dchips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}
-.dchip{border-radius:8px;padding:3px 6px;font-size:13px;font-weight:800;border:1.5px solid}
-.dchip.lv-ok{background:var(--ok-bg);color:var(--ok);border-color:#bfe2cf} .dchip.lv-mid{background:var(--accent-bg);color:var(--accent);border-color:#bcd6ea}
-.dchip.lv-low{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)} .dchip.lv-full{background:var(--red-bg);color:var(--red);border-color:var(--red)}
-.dchip.past{opacity:.4}
+.dchip{border-radius:8px;padding:4px 7px;font-size:13px;font-weight:800;color:#fff}
+.dchip.lv-ok{background:#2f9e6a} .dchip.lv-mid{background:#e9b616;color:#3b2a00} .dchip.lv-low{background:#f07b1f} .dchip.lv-full{background:#d64535}
+.dchip.past{opacity:.35}
 .akical .cd{min-height:84px}
 .ym{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:14px;padding:6px 16px;font-weight:900;line-height:1.1}
 .ym b{font-size:36px} .ym small{font-size:18px}
@@ -365,7 +365,7 @@ function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
   const a=CAP-d.n, L=lvl(a), tag=o.click?'button':'div';
   return `<${tag} class="cd lv-${L[0]} ${past?'past':''} ${o.on?'on':''} ${k===tk?'today':''}" ${o.click?`data-k="${k}" ${past?'disabled':''}`:''} style="${o.dim?'opacity:.45':''}" title="${d.n}/${CAP}人"><div class="d">${d.d}</div>${cdBig(a)}</${tag}>`; }
 function ymTag(D){ return `<span class="ym"><small>${D.y}年</small><b>${D.m}月</b></span>`; }
-function cdLegend(){ return `<div class="cdlegend"><span><i style="background:var(--ok-bg);border-color:#bfe2cf"></i>4人以上あき</span><span><i style="background:var(--accent-bg);border-color:#bcd6ea"></i>2〜3人</span><span><i style="background:var(--amber-bg);border-color:var(--amber)"></i>あと1人</span><span><i style="background:var(--red-bg);border-color:var(--red)"></i>満員</span></div>`; }
+function cdLegend(){ return `<div class="cdlegend"><span><i style="background:#2f9e6a"></i>4人以上あき</span><span><i style="background:#e9b616"></i>2〜3人</span><span><i style="background:#f07b1f"></i>あと1人</span><span><i style="background:#d64535"></i>満員</span></div>`; }
 function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人〜</small>`:'満員<small>の日あり</small>'}</div>`; }
 function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
 function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
