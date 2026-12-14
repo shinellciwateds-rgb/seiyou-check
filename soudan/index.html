@@ -211,6 +211,9 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .dchip.lv-low{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)} .dchip.lv-full{background:var(--red-bg);color:var(--red);border-color:var(--red)}
 .dchip.past{opacity:.4}
 .akical .cd{min-height:84px}
+.ym{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:14px;padding:6px 16px;font-weight:900;line-height:1.1}
+.ym b{font-size:36px} .ym small{font-size:18px}
+.calhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px;font-weight:800;color:var(--sub)}
 
 /* list */
 .qlist{display:flex;flex-direction:column;gap:10px}
@@ -361,6 +364,7 @@ function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
   if(d.n==null||d.sp) return `<div class="cd closed"><div class="d">${d.d}</div><div class="big"><b>${d.sp?'年末':'休み'}</b></div></div>`;
   const a=CAP-d.n, L=lvl(a), tag=o.click?'button':'div';
   return `<${tag} class="cd lv-${L[0]} ${past?'past':''} ${o.on?'on':''} ${k===tk?'today':''}" ${o.click?`data-k="${k}" ${past?'disabled':''}`:''} style="${o.dim?'opacity:.45':''}" title="${d.n}/${CAP}人"><div class="d">${d.d}</div>${cdBig(a)}</${tag}>`; }
+function ymTag(D){ return `<span class="ym"><small>${D.y}年</small><b>${D.m}月</b></span>`; }
 function cdLegend(){ return `<div class="cdlegend"><span><i style="background:var(--ok-bg);border-color:#bfe2cf"></i>4人以上あき</span><span><i style="background:var(--accent-bg);border-color:#bcd6ea"></i>2〜3人</span><span><i style="background:var(--amber-bg);border-color:var(--amber)"></i>あと1人</span><span><i style="background:var(--red-bg);border-color:var(--red)"></i>満員</span></div>`; }
 function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人〜</small>`:'満員<small>の日あり</small>'}</div>`; }
 function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
@@ -465,7 +469,7 @@ function stepDate(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   return `<div class="field"><label>希望の曜日（空きは予定表から自動）</label><div class="wdgrid">${wd}</div></div>
   <div class="field"><label>週に何回利用したい？</label>${opts('want.freq',['週1回','週2回','週3回','週4回','週5回','週6回','未定'],q.want.freq||'')}</div>
   <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
-  <div class="field"><label>${D.y}年${D.m}月の候補日（タップで選ぶ・いくつでも）</label><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div></div>
+  <div class="field"><label>候補日（タップで選ぶ・いくつでも）</label><div class="calhead">${ymTag(D)}</div><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div></div>
   <div class="field"><label>当日のスタッフ状況</label>${opts('asked',['人員OK（送迎・入浴）','行事と重ならない','定員に空きあり'],q.asked,true)}</div>
   <div class="say">「◯日でしたらお受けできます。」　難しい日は「◯日はいっぱいですが、◯曜日でしたらいかがでしょうか。」</div>`; }
 function stepAfter(q){ const t=todos(q);
@@ -526,7 +530,7 @@ function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
   for(const d of D.days){ const k=dKey(D,d); const past=k<tk;
     cal+=cdCell(D,d,{click:1,on:q.want.dates.includes(k)}); }
-  return {wd:`<div class="wdgrid">${wd}</div>`,cal:`<div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${D.y}年${D.m}月・${esc(D.src||'')}</div>`}; }
+  return {wd:`<div class="wdgrid">${wd}</div>`,cal:`<div class="calhead">${ymTag(D)}</div><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div>`}; }
 function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📥 ${lab}<input type="file" class="xlr" accept=".xlsm,.xlsx" hidden></label>`; }
 function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
   if(us.length){ h+=`<div class="field"><label>利用者（あいうえお順）<span class="req">必須</span></label>${userPicker(q)}<div style="margin-top:8px">${rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
@@ -721,7 +725,7 @@ function renderAki(m){ const D=days(); const st=wdStats(); const tk=todayKey();
    return `<div class="wdc" style="padding:12px"><div class="w">${w}曜</div><div class="a lvl-${L[0]}" style="font-size:15px">${L[1]} ${L[2]}</div>${wdBig(s)}<div class="dchips">${s.ds.map(d=>{ const a=CAP-d.n; return `<span class="dchip lv-${lvl(a)[0]} ${dKey(D,d)<tk?'past':''}">${d.d}日 ${a>0?'あき'+a:'満員'}</span>`; }).join('')}</div></div>`; }).join('');
   const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
   const cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead)+D.days.map(d=>cdCell(D,d)).join('');
-  m.innerHTML=`<div class="bar"><h2>${D.y}年${D.m}月の空き状況</h2><span class="count">定員${CAP}名・${esc(D.src||'')}</span><div class="sp"></div><label class="btn ghost" style="display:flex;align-items:center">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
+  m.innerHTML=`<div class="bar">${ymTag(D)}<h2 style="font-size:24px">の空き状況</h2><span class="count">定員${CAP}名・${esc(D.src||'')}</span><div class="sp"></div><label class="btn ghost" style="display:flex;align-items:center">📥 予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
    <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 4px">📅 日ごとの のこり人数</h3>${cdLegend()}<div class="cal akical">${cal}</div></div>
    <div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 8px">曜日ごと（いちばん少ない日の のこり人数）</h3><div class="wdgrid">${cards}</div></div>
    <div class="note-banner">💡 <span>空き状況はドライブの最新の月間予定表から<b>自動で更新</b>されます（毎日7〜19時に1時間ごと）。急ぐときは上の「📥 予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。曜日の評価はその月で<b>いちばん空きが少ない日</b>に合わせています。</span></div>`;
