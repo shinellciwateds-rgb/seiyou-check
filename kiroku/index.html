@@ -1974,7 +1974,14 @@ function openSheet(uid,kind,entry,preTime,multi){
   sh.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>openMyTpl(b.dataset.reg,sh.querySelector(`[data-f="${b.dataset.target}"]`),()=>{
     sh.querySelectorAll(`.phr.mine[data-mykind="${b.dataset.reg}"]`).forEach(p=>p.outerHTML=myChips(b.dataset.reg,p.dataset.target)); bindPhr(); }));
   sh.querySelectorAll('#partChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=part]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
-  sh.querySelectorAll('#recChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=what]'); const v=i.value.trim(); i.value=v&&!v.split('・').includes(b.dataset.v)?v+'・'+b.dataset.v:b.dataset.v; });
+  sh.querySelectorAll('#recChips button').forEach(b=>b.onclick=()=>{ const i=sh.querySelector('[data-f=what]'); const v=i.value.trim(); i.value=v&&!recParts(v).includes(b.dataset.v)?v+'、'+b.dataset.v:b.dataset.v; });
+  // レク・機能訓練：選んだ内容から記録文をメモ欄に入れる（その場で見えるので、必要なら手直しできる。手直しした文は上書きしない）
+  if((kind==='rec'||kind==='train')&&!(entry&&entry.from==='機能訓練アプリ')){ const ta=sh.querySelector('[data-f=memo]');
+    if(ta){ sh.dataset.am=entry&&entry.data.am||'';
+      const cur=()=>{ const on=n=>[...sh.querySelectorAll(`[data-name=${n}] .opt.on`)].map(b=>b.dataset.v).join('・'); const wi=sh.querySelector('[data-f=what]');
+        return kind==='rec'?{what:wi?wi.value:'',join:on('join')||'参加'}:{what:on('what'),how2:on('how2')}; };
+      const upd=()=>{ const v=ta.value.trim(); if(v&&v!==sh.dataset.am) return; const m=memoAuto(kind,cur(),uid+dayStr()); if(m&&m!==ta.value){ ta.value=m; sh.dataset.am=m; } };
+      sh.querySelectorAll('.opts,#recChips').forEach(g=>g.addEventListener('click',()=>setTimeout(upd,0))); const wi=sh.querySelector('[data-f=what]'); if(wi) wi.addEventListener('input',()=>setTimeout(upd,0)); upd(); } }
   sh.querySelectorAll('.tplbtn:not(.reg)').forEach(b=>b.onclick=()=>openTpl(b.dataset.kind,sh.querySelector(`[data-f="${b.dataset.target}"]`)));
   micStop(); sh.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>micToggle(sh.querySelector(`[data-f="${b.dataset.mic}"]`),b));
   const vcheck=(all)=>{ const x={}; sh.querySelectorAll('.vgrid input[data-f]').forEach(i=>x[i.dataset.f]=i.value.trim());
@@ -2028,7 +2035,7 @@ function openSheet(uid,kind,entry,preTime,multi){
     const time=document.getElementById('etime').value||nowHM();
     if(entry&&entry.data.af) data.af=entry.data.af;   // 自動で入った記録（直した後も「自動の印」だけ残す）
     if(entry&&entry.data.auto&&kind==='rec') data.auto=entry.data.auto;
-    if((kind==='rec'||kind==='train')&&!(entry&&entry.from==='機能訓練アプリ')){ const prevAm=entry&&entry.data.am; if(!data.memo||data.memo===prevAm){ const m=memoAuto(kind,data,uid+dayStr()); if(m){ data.memo=m; data.am=m; } } else if(prevAm) data.am=prevAm; }
+    if((kind==='rec'||kind==='train')&&!(entry&&entry.from==='機能訓練アプリ')){ const prevAm=sh.dataset.am||(entry&&entry.data.am); if(!data.memo||data.memo===prevAm){ const m=memoAuto(kind,data,uid+dayStr()); if(m){ data.memo=m; data.am=m; } } else if(prevAm) data.am=prevAm; }
     if(entry){ Object.assign(entry,{time,data,by:by||entry.by,ts:Date.now()}); }
     else if(multi){ const t0=Date.now(); multi.forEach(id=>S.entries.push({id:id+kind+t0.toString(36),d:dayStr(),uid:id,time,kind,data:JSON.parse(JSON.stringify(data)),by:by||S.me,ts:t0})); }
     else S.entries.push({id:uid+kind+Date.now().toString(36),d:dayStr(),uid,time,kind,data,by:by||S.me,ts:Date.now()});
