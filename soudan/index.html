@@ -391,11 +391,15 @@ function newQ(){ return {id:Date.now().toString(36),at:new Date().toISOString(),
 function lvl(a){ return a>=4?['ok','◎','空きあり']:a>=2?['mid','○','少し空き']:a>=1?['low','△','残りわずか']:['full','×','満員']; }
 // 毎年 12/29〜1/3 は年末年始のお休み
 function nyOff(D,d){ return (D.m===12&&d.d>=29)||(D.m===1&&d.d<=3); }
+// 曜日ごとの登録人数：送迎管理の「曜日別利用者数計算シート」の「登録予定人数」（wk.json で自動更新）
+let WK={"wk":{"月":18,"火":18,"水":19,"木":18,"金":19,"土":20},"at":1797316100000};
+try{ const c=JSON.parse(localStorage.getItem('soudan-wk')||'null'); if(c&&c.wk&&(c.at||0)>WK.at) WK=c; }catch(e){}
 function wdStats(){ const D=days(); const r={};
   for(const w of ['月','火','水','木','金','土']){ const ds=D.days.filter(d=>d.w===w&&d.n!=null&&!d.sp&&!nyOff(D,d)); if(!ds.length) continue;
     // 「最少の日」は今日以降の日だけで出す（過ぎた日は日ごとの表でもうすくなっているので、合わせる）
     const tk=todayKey(), fut=ds.filter(d=>dKey(D,d)>=tk), use=fut.length?fut:ds;
-    const ak=use.map(d=>CAP-d.n); r[w]={mn:Math.min(...ak),mx:Math.max(...ak),ds}; } return r; }
+    const ak=use.map(d=>CAP-d.n); r[w]={mn:Math.min(...ak),mx:Math.max(...ak),ds};
+    if(WK&&WK.wk&&WK.wk[w]!=null){ r[w].reg=WK.wk[w]; r[w].mn=r[w].mx=CAP-WK.wk[w]; } } return r; }
 // 日ごとのマス：残り人数を大きく、色で一目でわかるように
 function cdBig(a){ return a>0?`<div class="big"><b>${a}</b><small>人あき</small></div>`:`<div class="big"><b>満員</b><small>0人</small></div>`; }
 function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
@@ -404,7 +408,7 @@ function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
   return `<${tag} class="cd lv-${L[0]} ${past?'past':''} ${o.on?'on':''} ${k===tk?'today':''}" ${o.click?`data-k="${k}" ${past?'disabled':''}`:''} style="${o.dim?'opacity:.45':''}" title="${d.n}/${CAP}人"><div class="d">${d.d}</div>${cdBig(a)}</${tag}>`; }
 function ymTag(D){ return `<span class="ym"><small>${D.y}年</small><b>${D.m}月</b></span>`; }
 function cdLegend(){ return `<div class="cdlegend"><span><i style="background:#4f9a78"></i>4人以上</span><span><i style="background:#e2b64a"></i>2〜3人</span><span><i style="background:#dc7a45"></i>あと1人</span><span><i style="background:#b8404a"></i>満員</span></div>`; }
-function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人〜</small>`:'満員<small>の日あり</small>'}</div>`; }
+function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人</small>`:'満員'}</div>`; }
 function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
 function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
 
@@ -628,7 +632,7 @@ function rAfter(q){ const t=todos(q);
   <div class="field"><label>備考（自由記入・なくてもOK）</label><textarea class="free" id="memo" placeholder="例：次の受診は12/20、娘さんの携帯に連絡 など">${esc(q.memo)}</textarea></div>`; }
 function flagsR(q){ const f=[]; const D=days(); const d=q.d;
   for(const k of q.want.dates){ const x=D.days.find(y=>dKey(D,y)===k); if(x&&nyOff(D,x)) f.push(['red',`📅 ${x.d}日は年末年始のお休み（12/29〜1/3）`]); else if(x&&x.n!=null&&CAP-x.n<=0) f.push(['red',`📅 ${x.d}日は満員。別の日を提案`]); }
-  const st=wdStats(); for(const w of q.want.wd){ if(st[w]&&st[w].mn<=0) f.push(['amber',`📅 ${w}曜は満員の日があります。日にちを確認`]); }
+  const st=wdStats(); for(const w of q.want.wd){ if(st[w]&&st[w].mn<=0) f.push(['amber',`📅 ${w}曜は満員です。日にちを確認`]); }
   if(q.what.includes('苦情・要望')) f.push(['red','🙇 苦情・要望：施設長に必ず報告'+(d.tone==='強いお怒り'?'（すぐに）':'')]);
   if(q.what.includes('利用をやめたい')) f.push(['amber','⏹ 利用終了：理由を丁寧に伺い、施設長とケアマネに連絡']);
   if(d.body.some(x=>['熱がある','転んだ','入院した','ふらつき'].includes(x))||q.what.includes('転倒・けが')) f.push(['red','🩺 看護スタッフと施設長に共有']);
@@ -762,16 +766,16 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
     $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
 function renderAki(m){ const D=days(); const st=wdStats(); const tk=todayKey();
-  const ST={ok:'空きあり',mid:'少し空き',low:'残りわずか',full:'満員の日あり'};
+  const ST={ok:'空きあり',mid:'少し空き',low:'残りわずか',full:'満員'};
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
    const rows=s.ds.map(d=>{ const a=CAP-d.n, l=lvl(a)[0]; return `<div class="row ${dKey(D,d)<tk?'past':''}"><span class="dd">${d.d}日</span><span class="aa lvl-${l}"><i></i>${a>0?'あき '+a:'満員'}</span></div>`; }).join('');
    return `<div class="wk lv-${L[0]}"><div class="wh"><span class="w">${w}曜</span><span class="st lvl-${L[0]}">${ST[L[0]]}</span></div>
-     <div class="min"><div class="l">最少の日</div><div class="v lvl-${L[0]}">${s.mn>0?s.mn+'<small>人あき</small>':'満員'}</div></div><div class="rows2">${rows}</div></div>`; }).join('');
+     <div class="min"><div class="l">${s.reg!=null?`登録 ${s.reg}人 ／ のこり`:'最少の日'}</div><div class="v lvl-${L[0]}">${s.mn>0?s.mn+'<small>人あき</small>':'満員'}</div></div><div class="rows2">${rows}</div></div>`; }).join('');
   const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
   const cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead)+D.days.map(d=>cdCell(D,d)).join('');
   m.innerHTML=`<div class="akihero"><div class="ymx"><div class="y">${D.y}</div><div class="m">${D.m}<small>月</small></div></div><div class="t"><h2>空き状況</h2><div class="sub">定員${CAP}名 ／ ${esc(D.src||'')}</div></div><label class="up">予定表を読み込む<input type="file" id="xl" accept=".xlsm,.xlsx" hidden></label></div>
    <div class="akipanel"><div class="hd"><h3>日ごとの のこり人数</h3>${cdLegend()}</div><div class="cal akical">${cal}</div></div>
-   <div class="akipanel"><div class="hd"><h3>曜日ごと</h3><small>今日以降で、その曜日のいちばん空きが少ない日に合わせています</small></div><div class="wkgrid">${cards}</div></div>
+   <div class="akipanel"><div class="hd"><h3>曜日ごと</h3><small>${WK&&WK.wk?'送迎管理の「曜日別利用者数計算シート」の登録予定人数から（下は日ごとの予定）':'今日以降で、その曜日のいちばん空きが少ない日に合わせています'}</small></div><div class="wkgrid">${cards}</div></div>
    <div class="akinote"><span>ドライブの最新の月間予定表から自動で更新されます（毎日7〜19時に1時間ごと）。急ぐときは「予定表を読み込む」で送迎管理のExcelか月間予定表を入れてください。</span></div>`;
   $('#xl').onchange=e=>loadXl(e.target.files[0]); }
 function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
@@ -782,6 +786,8 @@ function renderArea(m){ const a=S._area||''; const g=areaInfo(a);
 /* ---------- xlsm 読み込み ---------- */
 function loadXl(f){ if(!f) return; const go=()=>{ const r=new FileReader(); r.onload=()=>{ try{
    const wb=XLSX.read(r.result,{type:'array',cellDates:true});
+   if(wb.Sheets['曜日別利用者数計算シート']){ const Y=XLSX.utils.sheet_to_json(wb.Sheets['曜日別利用者数計算シート'],{header:1,defval:''}); const h=Y.find(r=>String(r[0]).trim()==='曜日'), g=Y.find(r=>String(r[0]).trim()==='登録予定人数');
+     if(h&&g){ const wk={}; h.forEach((w,i)=>{ if('月火水木金土'.includes(w)&&w&&g[i]!=='') wk[w]=+g[i]; }); if(Object.keys(wk).length){ WK={wk,at:Date.now()}; try{ localStorage.setItem('soudan-wk',JSON.stringify(WK)); }catch(e){} } } }
    if(wb.Sheets['送迎明細']&&wb.Sheets['送迎ルート']){ loadSogei(wb); return; }
    const ws=wb.Sheets['予定']; const A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
    const head=A[0].join(' '); const mm=head.match(/(\d+)\s*年\s*(\d+)\s*月分/); const y=2018+(+mm[1]), mo=+mm[2];
@@ -967,6 +973,9 @@ document.getElementById('syTag').onclick=()=>{
   syPush().then(syPull); toast('最新の受付を読み込みました');
 };
 syStart();
+// 曜日ごとの登録人数（wk.json、送迎管理の曜日別利用者数計算シートから自動更新）を読む
+(function(){ if(location.protocol!=='https:') return; fetch('wk.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.wk||(j.at||0)<=(WK.at||0)) return; WK=j; try{ localStorage.setItem('soudan-wk',JSON.stringify(j)); }catch(e){} if(tab==='aki'||!cur) render(); }).catch(()=>{}); })();
 // 送迎管理の予定から自動で作る空き状況（days.json、毎時チェックして更新）を読む
 (function(){ if(location.protocol!=='https:') return; fetch('days.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.days||!j.at) return; const c=days(); if((c.at||0)>=j.at) return; S.days=j; save(); if(tab==='aki'||!cur) render(); }).catch(()=>{}); })();
