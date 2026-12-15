@@ -3128,21 +3128,24 @@ function draftFor(uid){
   let meal='';
   if(x.meal){ const wm=eatWord(x.meal.main), ws=eatWord(x.meal.side), low=Math.max(+x.meal.main||0,+x.meal.side||0)<5;
     if(low||(!wm&&!ws)){ const mo=IMP.length?'昼食も':'昼食は'; IMP.push(wm&&ws&&wm===ws?`${mo}あまり進まれず、ご飯・おかずともに${wm.replace('残さず','').replace('少しだけ','少量のみ')}でした。`:`${mo}あまり進まれず、${wm?`ご飯は${wm.replace('残さず','')}`:''}${wm&&ws?'、':''}${ws?`おかずは${ws.replace('残さず','')}`:''}${wm||ws?'でした':'少しだけでした'}。`.replace('、でした','でした')); adv.add('eat'); watch=true; }
-    else { const W=v=>v.replace('残さず',''), w=wm&&ws&&wm!==ws?`ご飯を${W(wm)}、おかずを${W(ws)}`:wm&&ws?`ご飯・おかずともに${W(wm)}`:wm?`ご飯を${W(wm)}`:`おかずを${W(ws)}`; meal=`昼食は${w}召し上がりました`; } }
+    else { /* いつも通り食べられた日は書かない。いつもより明らかに少ない時だけ書く */
+      const cur=Math.max(+x.meal.main||0,+x.meal.side||0), past=S.entries.filter(e=>e.uid===uid&&e.kind==='meal'&&e.d<d).map(e=>Math.max(+e.data.main||0,+e.data.side||0)).filter(v=>v>0), avg=past.length>=3?past.reduce((a,b)=>a+b,0)/past.length:0;
+      if(avg&&cur<=avg-3&&cur<8){ const W=v=>v.replace('残さず',''), w=wm&&ws&&wm!==ws?`ご飯は${W(wm)}、おかずは${W(ws)}`:wm&&ws?`ご飯・おかずともに${W(wm)}`:wm?`ご飯は${W(wm)}`:`おかずは${W(ws)}`;
+        IMP.push(`${IMP.length?'昼食も':'昼食は'}いつもより少なめで、${w}でした。`); adv.add('eat'); watch=true; } } }
   // 水分が少ない日は、ご家族にもお伝えする（一日いらした方で 500ml 未満）
   { const u=userById(uid), wn=entriesOf(uid).filter(e=>e.kind==='water').length; if(wn>=3&&x.ml>0&&x.ml<500&&u&&!isHalf(u)){ IMP.push(`お飲み物があまり進まず、こちらでは約${x.ml}mlでした。`); adv.add('eat'); watch=true; } }
   // 体調と食事（いつも通りの内容は、事実だけを1文に。「楽しく」「お元気で」のような抽象的な言葉は使わない）
   // おやつは昼食と同じ文にまとめる（「召し上がりました」を続けない）
-  let snackDone=false;
-  if(meal&&x.snack&&+x.snack.amt>=5){ const a=+x.snack.amt; meal+=`、おやつ${x.snack.what?`の${x.snack.what}`:''}も${a>=10?'全部':a>=8?'ほとんど':'半分ほど'}召し上がりました`; meal=meal.replace('召し上がりました、おやつ','、おやつ'); snackDone=true; }
-  const am=[okBody?((bath||meal)?'体温・血圧ともに安定しており':'体温・血圧ともに安定していました'):'', bath, meal].filter(Boolean);
+  // 体温・血圧が普通の日、昼食・おやつをいつも通り食べられた日は書かない（分かりきったことは書かない）
+  const snackDone=!(x.snack&&String(x.snack.amt)!==''&&+x.snack.amt<5);
+  const am=[bath].filter(Boolean);
   if(am.length){ let t=am.join('、'); if(bath&&!meal) t+='ました'; DAY.push(t+'。'); }
   // 機能訓練・体操・レク：何をして、どんな意味があるかを、内容から考えて書く（項目を並べるだけにしない）
   const ACT=[]; { const ft=famTrain(entriesOf(uid).filter(e=>e.kind==='train')), fr=famRec(entriesOf(uid).filter(e=>e.kind==='rec').pop()&&entriesOf(uid).filter(e=>e.kind==='rec').pop().data,IMP.some(t=>/お熱|血圧|あまり進まれ/.test(t)),ft.t||'');
     if(ft.t) ACT.push(ft.t); if(ft.p) ACT.push(ft.p); if(fr.t) ACT.push(fr.t); if(!ft.p&&fr.p) ACT.push(fr.p); }
   // 処置・口腔ケア（何をどこにしたか、状態はどうか）
   const fc=famCare(entriesOf(uid)); const CARE=fc.t?[fc.t]:[]; if(fc.red) CARE.push('ご自宅でも時々体の向きを変えたり、保湿をしていただきますと、赤みの予防につながるかと存じます。');
-  if(x.snack&&!snackDone){ const a=+x.snack.amt; DAY.push(`おやつ${x.snack.what?`は${x.snack.what}を`:'は'}${a>=10?'全部':a>=8?'ほとんど':a>=5?'半分ほど':a>0?'少しだけ':''}召し上がりました。`); }
+  if(x.snack&&!snackDone){ const a=+x.snack.amt; DAY.push(a>0?`おやつ${x.snack.what?`の${x.snack.what}`:''}は少しだけ召し上がりました。`:`おやつ${x.snack.what?`の${x.snack.what}`:''}は、本日は召し上がりませんでした。`); }
   // 職員が書いた様子（その方らしいことを1つだけ・1文）
   const nt=x.notes.map(n=>softJP(n)).filter(Boolean)[0]; if(nt){ const f=nt.split(/(?<=。)/)[0]; DAY.push(DAY.length&&!/^(また|その後|午後|午前)/.test(f)?'また、'+f:f); }
   // 特変（大事なこと）は全部書く
