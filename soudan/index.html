@@ -389,13 +389,15 @@ function newQ(){ return {id:Date.now().toString(36),at:new Date().toISOString(),
 
 /* ---------- 空き状況 ---------- */
 function lvl(a){ return a>=4?['ok','◎','空きあり']:a>=2?['mid','○','少し空き']:a>=1?['low','△','残りわずか']:['full','×','満員']; }
+// 毎年 12/29〜1/3 は年末年始のお休み
+function nyOff(D,d){ return (D.m===12&&d.d>=29)||(D.m===1&&d.d<=3); }
 function wdStats(){ const D=days(); const r={};
-  for(const w of ['月','火','水','木','金','土']){ const ds=D.days.filter(d=>d.w===w&&d.n!=null&&!d.sp); if(!ds.length) continue;
+  for(const w of ['月','火','水','木','金','土']){ const ds=D.days.filter(d=>d.w===w&&d.n!=null&&!d.sp&&!nyOff(D,d)); if(!ds.length) continue;
     const ak=ds.map(d=>CAP-d.n); r[w]={mn:Math.min(...ak),mx:Math.max(...ak),ds}; } return r; }
 // 日ごとのマス：残り人数を大きく、色で一目でわかるように
 function cdBig(a){ return a>0?`<div class="big"><b>${a}</b><small>人あき</small></div>`:`<div class="big"><b>満員</b><small>0人</small></div>`; }
 function cdCell(D,d,o){ o=o||{}; const k=dKey(D,d), tk=todayKey(), past=k<tk;
-  if(d.n==null||d.sp) return `<div class="cd closed"><div class="d">${d.d}</div><div class="big"><b>${d.sp?'年末':'休み'}</b></div></div>`;
+  if(d.n==null||d.sp||nyOff(D,d)) return `<div class="cd closed" ${nyOff(D,d)?'title="年末年始のお休み"':''}><div class="d">${d.d}</div><div class="big"><b>休み</b></div></div>`;
   const a=CAP-d.n, L=lvl(a), tag=o.click?'button':'div';
   return `<${tag} class="cd lv-${L[0]} ${past?'past':''} ${o.on?'on':''} ${k===tk?'today':''}" ${o.click?`data-k="${k}" ${past?'disabled':''}`:''} style="${o.dim?'opacity:.45':''}" title="${d.n}/${CAP}人"><div class="d">${d.d}</div>${cdBig(a)}</${tag}>`; }
 function ymTag(D){ return `<span class="ym"><small>${D.y}年</small><b>${D.m}月</b></span>`; }
@@ -410,7 +412,7 @@ function flags(q){ if(q.kind==='r') return flagsR(q); const f=[]; const ai=areaI
   if(ai&&ai.st==='ask') f.push(['amber','🚐 送迎は要相談の地域。その場で断らず「確認してお返事します」']);
   if(q.p.med.length||q.p.dis.includes('座位保持が難しい')) f.push(['red','🩺 医療的ケアなど：基本情報を受け取ってから可否を判断（施設長に確認）']);
   if(q.p.dis.some(x=>/統合失調症|レビー|精神/.test(x))) f.push(['amber','🧠 現在の状況を詳しく伺う（症状・服薬・落ち着いているか）']);
-  const D=days(); for(const k of q.want.dates){ const d=D.days.find(x=>dKey(D,x)===k); if(d&&d.n!=null&&CAP-d.n<=0) f.push(['red',`📅 ${d.d}日は満員。別の日を提案`]); }
+  const D=days(); for(const k of q.want.dates){ const d=D.days.find(x=>dKey(D,x)===k); if(d&&nyOff(D,d)) f.push(['red',`📅 ${d.d}日は年末年始のお休み（12/29〜1/3）`]); else if(d&&d.n!=null&&CAP-d.n<=0) f.push(['red',`📅 ${d.d}日は満員。別の日を提案`]); }
   if(q.other==='検討中'||q.other==='併用希望') f.push(['amber','🤝 他の事業所も'+q.other]);
   if(q.p.dis.includes('情報が少ない')) f.push(['amber','⚠️ 個人情報のため先に情報をくれない事業所もあります。こちらから確認']);
   return f; }
@@ -623,7 +625,7 @@ function rAfter(q){ const t=todos(q);
   <div class="field"><label>やること（相談の内容から自動で作成・終わったらタップ）</label><div class="todo">${t.map(x=>`<button data-td="${esc(x)}" class="${q.res.done.includes(x)?'on':''}"><span class="bx">${q.res.done.includes(x)?'✓':''}</span><span class="tx">${esc(x)}</span></button>`).join('')}</div></div>
   <div class="field"><label>備考（自由記入・なくてもOK）</label><textarea class="free" id="memo" placeholder="例：次の受診は12/20、娘さんの携帯に連絡 など">${esc(q.memo)}</textarea></div>`; }
 function flagsR(q){ const f=[]; const D=days(); const d=q.d;
-  for(const k of q.want.dates){ const x=D.days.find(y=>dKey(D,y)===k); if(x&&x.n!=null&&CAP-x.n<=0) f.push(['red',`📅 ${x.d}日は満員。別の日を提案`]); }
+  for(const k of q.want.dates){ const x=D.days.find(y=>dKey(D,y)===k); if(x&&nyOff(D,x)) f.push(['red',`📅 ${x.d}日は年末年始のお休み（12/29〜1/3）`]); else if(x&&x.n!=null&&CAP-x.n<=0) f.push(['red',`📅 ${x.d}日は満員。別の日を提案`]); }
   const st=wdStats(); for(const w of q.want.wd){ if(st[w]&&st[w].mn<=0) f.push(['amber',`📅 ${w}曜は満員の日があります。日にちを確認`]); }
   if(q.what.includes('苦情・要望')) f.push(['red','🙇 苦情・要望：施設長に必ず報告'+(d.tone==='強いお怒り'?'（すぐに）':'')]);
   if(q.what.includes('利用をやめたい')) f.push(['amber','⏹ 利用終了：理由を丁寧に伺い、施設長とケアマネに連絡']);
