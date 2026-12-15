@@ -304,6 +304,7 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .recchip button{border:0;background:#ffe0b2;color:#8a4b00;border-radius:999px;width:28px;height:28px;font-size:14px;cursor:pointer}
 .paperb.washb{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
 .paperb.noalcb{background:#ffebee;color:#b71c1c;border-color:#ef9a9a}
+.paperb.photob{background:#2e7d32;color:#fff;border-color:#1b5e20;font-weight:800}
 .ucard .flagl{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
 .ucard .flagl .paperb{font-size:13px;padding:2px 10px}
 .opt.paid.ng{opacity:.45;text-decoration:line-through}
@@ -611,7 +612,8 @@ const FREE_DRINKS = ['お茶','冷たいお茶','ほうじ茶','麦茶','水','�
 const isNonAlc = v => /ノンアル/.test(v||'');
 const noAlcHit = (ids,v) => isNonAlc(v)?ids.map(userById).filter(u=>u&&u.noalc):[];
 function noAlcAlert(us){ errAlert(us.map(u=>`${dn(u.n)} 様は ノンアル禁 です。ノンアルコール飲料は出せません`)); }
-const flagB = u => (u.wash?' <span class="paperb washb">🧺毎回洗濯</span>':'')+(u.noalc?' <span class="paperb noalcb">🚫ノンアル禁</span>':'');
+const PHOTO_B='<span class="paperb photob">📸 肖像権OK</span>';
+const flagB = u => (u.photo?' '+PHOTO_B:'')+(u.wash?' <span class="paperb washb">🧺毎回洗濯</span>':'')+(u.noalc?' <span class="paperb noalcb">🚫ノンアル禁</span>':'');
 const drinkYen = n => { const d=DRINKS.find(x=>x[0]===n); return d?d[1]:0; };
 function feesOf(uid,d=dayStr()){ const f=[]; entriesOf(uid,d).forEach(e=>{
   if(e.kind==='water'&&+e.data.yen>0){ const c=Math.max(1,parseInt(e.data.cups)||1), y=+e.data.yen/c; for(let i=0;i<c;i++) f.push({n:e.data.what,yen:y}); }
@@ -1212,7 +1214,7 @@ function viewList(){
   ids.forEach(id=>{
     const u=userById(id); const es=entriesOf(id); const last=es[es.length-1]; const sx=u.sex==='男'?'m':u.sex==='女'?'f':'';
     h+=`<button class="ucard ${sx?'sx-'+sx:''}" data-act="open" data-id="${id}" data-nm="${esc(nkey(dn(u.n)+u.n))}" data-sx="${esc(u.sex||'')}">
-      <div class="nm">${sx?`<span class="sxb ${sx}">${sx==='m'?'♂ 男':'♀ 女'}</span>`:''}${esc(dn(u.n))}<small>${esc(u.lv||'')}</small></div>${u.wash||u.noalc?`<div class="flagl">${flagB(u)}</div>`:''}
+      <div class="nm">${sx?`<span class="sxb ${sx}">${sx==='m'?'♂ 男':'♀ 女'}</span>`:''}${esc(dn(u.n))}<small>${esc(u.lv||'')}</small></div>${u.photo||u.wash||u.noalc?`<div class="flagl">${flagB(u)}</div>`:''}
       ${vitalAlert(id)}
       ${u.warn?`<div class="hint">⚠ ${esc(u.warn)}</div>`:''}
       ${paidOnly?`<div class="fee">💴 ${esc(feeText(id).split('　合計')[0])}${feeText(id).includes('、')?`　<span style="white-space:nowrap">合計 ${feesOf(id).reduce((a,x)=>a+x.yen,0)}円</span>`:''}</div>`:`<div class="chips">${statusChips(id)}</div>`}
@@ -2321,7 +2323,7 @@ function openUserEdit(id){
     <div class="field"><label>機能訓練加算</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uKt" ${u&&u.kt?'checked':''} style="width:26px;height:26px"> 💪 個別機能訓練加算あり（毎日10:30の機能訓練を予定に入れる）</label></div>
     <div class="field"><label>サービス提供時間（提供票の時間）</label><input class="timein" type="time" id="uTs" value="${esc(bandOf(u).s)}"> 〜 <input class="timein" type="time" id="uTe" value="${esc(bandOf(u).e)}"><div class="hint">お迎え（20分前）・お送りの時刻と、午前だけの方の判定に使います。</div></div>
     <div class="field"><label>連絡帳</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uP" ${u&&u.paper?'checked':''} ${u?'disabled':''} style="width:26px;height:26px"> 📄 紙の連絡帳の方（紙に印刷する）</label>${u?'<button type="button" class="btn ghost" id="uPun" style="margin-top:6px;padding:6px 12px;font-size:14px">🔒 変更する</button>':''}<div class="hint">チェックした方だけ紙に印刷されます。ドライブ（ご家族ページ）への保存は全員です。${u?'まちがって変わらないよう鍵をかけています。':''}</div></div>
-    <div class="field"><label>印</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uWa" ${u&&u.wash?'checked':''} style="width:26px;height:26px"> 🧺 毎回洗濯の方</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer;margin-top:6px"><input type="checkbox" id="uNa" ${u&&u.noalc?'checked':''} style="width:26px;height:26px"> 🚫 ノンアル禁（ノンアルコール飲料を出せない）</label></div>
+    <div class="field"><label>印</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer"><input type="checkbox" id="uPh" ${u&&u.photo?'checked':''} style="width:26px;height:26px"> 📸 肖像権OK（写真の使用に同意あり）</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer;margin-top:6px"><input type="checkbox" id="uWa" ${u&&u.wash?'checked':''} style="width:26px;height:26px"> 🧺 毎回洗濯の方</label><label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer;margin-top:6px"><input type="checkbox" id="uNa" ${u&&u.noalc?'checked':''} style="width:26px;height:26px"> 🚫 ノンアル禁（ノンアルコール飲料を出せない）</label></div>
     <div class="field"><label>注意事項</label><textarea id="uW" style="min-height:70px">${esc(u?u.warn||'':'')}</textarea></div>
     <div class="acts">${u?(u.end?'<button class="btn ghost" id="del">利用を再開する</button>':'<button class="btn danger" id="del">利用終了にする</button>'):''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存</button></div>`;
   ov.classList.add('show');
@@ -2340,9 +2342,9 @@ function openUserEdit(id){
     const n=document.getElementById('uN').value.trim().replace(/[ 　]+/g,' '); if(!n){ toast('名前を入れてください'); return; }
     const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim(), birth=document.getElementById('uB').value||'', tel=zen2han(document.getElementById('uT').value).replace(/[^\d\-]/g,''), paper=document.getElementById('uP').checked, sxOn=sh.querySelector('#uSx button.on'), sex=sxOn?sxOn.dataset.v:'', kt=document.getElementById('uKt').checked, ts0=document.getElementById('uTs').value, te0=document.getElementById('uTe').value, tb=ts0&&te0&&ts0<te0?ts0+'-'+te0:(u&&u.tb||'');
     const dup=S.users.find(x=>x!==u&&nkey(x.n)===nkey(n)); if(dup){ toast('同じ名前の方がもう名簿にいます'); return; }
-    const wash=document.getElementById('uWa').checked, noalc=document.getElementById('uNa').checked;
-    if(u){ Object.assign(u,{n,lv,warn,birth,tel,paper,sex,kt,tb}); if(wash) u.wash=true; else delete u.wash; if(noalc) u.noalc=true; else delete u.noalc; done('保存しました'); }
-    else { S.users.push(Object.assign({id:nameId(n),n,lv,warn,birth,tel,paper,sex,kt,tb},wash?{wash:true}:{},noalc?{noalc:true}:{})); done(`${dn(n)} 様を名簿に追加しました`); }
+    const photo=document.getElementById('uPh').checked, wash=document.getElementById('uWa').checked, noalc=document.getElementById('uNa').checked;
+    if(u){ Object.assign(u,{n,lv,warn,birth,tel,paper,sex,kt,tb}); if(wash) u.wash=true; else delete u.wash; if(noalc) u.noalc=true; else delete u.noalc; if(photo) u.photo=true; else delete u.photo; done('保存しました'); }
+    else { S.users.push(Object.assign({id:nameId(n),n,lv,warn,birth,tel,paper,sex,kt,tb},wash?{wash:true}:{},noalc?{noalc:true}:{},photo?{photo:true}:{})); done(`${dn(n)} 様を名簿に追加しました`); }
   };
 }
 
@@ -3200,7 +3202,7 @@ function viewRenrakuList(){
   h+=`<div class="bar" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="bookSelAll">${all?'☐ 全解除':'☑ 全選択'}</button><button class="btn ghost" data-act="bookSelDone">完成の人を全選択</button><button class="btn ghost" data-act="bookSelOpen">未完成の人を全選択</button><button class="btn ghost" data-act="bookSelUnsent">まだ送っていない人を全選択</button><span class="count">${k}名選択中</span><div class="sp" style="flex:1"></div>
     <button class="btn" data-act="bookMarkDone" ${ko?'':'disabled'}>✓ 完成にする（${ko}名）</button><button class="btn ghost" data-act="bookMarkUndo" ${kd?'':'disabled'}>↩ 作成中に戻す（${kd}名）</button><button class="btn primary" data-act="prBookSel" ${k?'':'disabled'}>🖨 選んだ人を印刷・PDF（${k}名）</button></div>`;
   h+='<div class="rgrid">'+ids.map(id=>{const u=userById(id); const r=getR(id); const ph=r&&r.photos&&r.photos[0]; const on=bookSel.has(id);
-    return `<div class="rwrap${on?' on':''}"><button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}${u.paper?' <span class="paperb">📄紙</span>':''}</div>${renrakuStatus(id)}${sentBadge(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button class="rchk" data-act="bookSel" data-id="${id}" aria-label="選択">${on?'✓':''}</button></div>`}).join('')+'</div>';
+    return `<div class="rwrap${on?' on':''}"><button class="rcard" data-act="ropen" data-id="${id}"><div class="th">${ph?`<img ${phAttr(ph)} alt="">`:'📒'}</div><div><div class="nm">${esc(dn(u.n))}${u.paper?' <span class="paperb">📄紙</span>':''}${u.photo?' '+PHOTO_B:''}</div>${renrakuStatus(id)}${sentBadge(id)} ${r&&r.photos&&r.photos.length?`<span class="hint">📷${r.photos.length}</span>`:''}</div></button><button class="rchk" data-act="bookSel" data-id="${id}" aria-label="選択">${on?'✓':''}</button></div>`}).join('')+'</div>';
   return h;
 }
 function viewRenrakuEdit(uid){
@@ -3214,7 +3216,7 @@ function viewRenrakuEdit(uid){
       <div class="rbtns"><button class="btn ghost" id="rdraft">✨ 記録から作り直す</button><button type="button" class="tplbtn" id="rtpl" style="margin-top:0">📋 テンプレートから選ぶ</button><button type="button" class="micbtn" id="rmic">🎤 音声入力</button><button type="button" class="tplbtn reg" id="rreg" style="margin-top:0">⭐ 自分の定型文を登録</button></div>
       <div class="myhint">⭐ 毎回書く文は「自分の定型文を登録」で登録すると、「📋 テンプレートから選ぶ」の一番上（⭐ 自分の定型文）から1回で入れられます。</div></div>
     <div class="field"><label>写真</label>
-      <label class="addph">📷 写真を撮る・選ぶ<input type="file" accept="image/*" multiple id="rph"></label>
+      ${(userById(uid)||{}).photo?`<div style="margin:4px 0 6px">${PHOTO_B}</div>`:''}<label class="addph">📷 写真を撮る・選ぶ<input type="file" accept="image/*" multiple id="rph"></label>
       <div class="photos" id="rphotos"></div></div>
     <div class="field"><label>ご家族からのコメント（連絡帳の一番下に出ます。空欄なら書き込み用の線が出ます）</label><textarea id="rfam" style="min-height:70px">${esc(r.family||'')}</textarea></div>
     <div class="field"><label>次回のご利用日</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="rnext" class="tsearch" style="max-width:220px"><button type="button" class="btn ghost" id="rnextauto">予定表の日に戻す</button></div><div class="hint" id="rnexthint" style="margin-top:4px"></div></div>
