@@ -280,6 +280,12 @@ textarea:focus,.timein:focus{outline:none;border-color:var(--accent)}
 .sheet .acts{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:-18px;background:var(--card);padding:10px 0 4px}
 .sheet .acts .btn{flex:1;min-height:56px;font-size:18px}
 .sheet .acts .btn.danger{flex:0 0 auto}
+.sheet .acts.savebar{flex-direction:column;gap:8px;box-shadow:0 -6px 12px -8px rgba(0,0,0,.15)}
+.savecap{font-size:15px;color:var(--ink)}.savecap .hint{margin-left:6px;font-size:13px}
+.savenms{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.savenm{min-height:54px;border:none;border-radius:14px;background:var(--c);color:#fff;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.savenm:active{transform:scale(.97)}
+.saverow{display:flex;gap:10px}.saverow .btn{flex:1;min-height:48px;font-size:17px}.saverow .btn.danger{flex:0 0 auto}
 .pcal{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;max-width:460px}
 .pcal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.pcal-h .btn{min-width:44px;height:40px;padding:0}
 .pcal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
@@ -1803,7 +1809,7 @@ function phr(kind,target){const p=PHRASES[kind]||[]; return `<div class="rbtns" 
   <div class="myhint">⭐ 毎回書く文は「自分の定型文を登録」で登録すると、次から下の⭐ボタン1回で入ります。</div>`+myChips(kind,target)+(p.length?`<div class="phr" data-target="${target}">`+p.map(t=>`<button type="button">${esc(t)}</button>`).join('')+'</div>':'')}
 
 function openSheet(uid,kind,entry,preTime,multi){
-  needStaff(()=>{
+  (S.staff&&S.staff.length?(cb=>cb()):needStaff)(()=>{   // 保存は「記録した人の名前」を押すので、先に記録者を選ばなくてよい
   const u=userById(uid); const x=entry?{...entry.data}:{};
   multi=multi&&multi.length>1&&!entry?multi:null;   // 一括入力：選んだ人全員に同じ内容で入れる
   const dk=`${dayStr()}|${multi?'まとめて':uid}|${kind}|${entry?entry.id:'new'}`;
@@ -1960,10 +1966,11 @@ function openSheet(uid,kind,entry,preTime,multi){
   }
   sh.innerHTML=`<h3><span class="tag k-${kind}" style="font-size:16px">${KINDS[kind].i} ${KINDS[kind].n}</span>${entry?'の修正':''}</h3>
     <div class="who"${multi?' style="font-weight:800;color:var(--accent)"':''}>${multi?`選んだ ${multi.length}名：${multi.map(id=>esc(dn(userById(id).n))+' 様').join('、')}`:esc(dn(u.n))+' 様'}</div>
-    <div class="field" style="margin-top:6px"><label>記録者（タップで変えられます）</label><div class="stfpick" id="byPick">${[...new Set(S.staff.concat(entry&&entry.by&&!S.staff.includes(entry.by)?[entry.by]:[]))].map(n=>`<button type="button" class="${n===(entry?entry.by:S.me)?'on':''}" data-by="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field"><label>時刻</label><input class="timein" type="time" id="etime" value="${entry?entry.time:(preTime||nowHM())}">${kind==='snack'?`<button type="button" class="btn ghost" style="margin-left:8px;padding:8px 16px" onclick="document.getElementById('etime').value='15:00'">15:00</button>`:''}</div>
     ${body}
-    <div class="acts">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok">保存<span class="byname"></span></button></div><input type="hidden" id="draftKey" value="${esc(dk)}">`;
+    <div class="acts savebar">${S.staff.length?`<div class="savecap">💾 保存：<b>記録した人の名前</b>を押してください${entry&&entry.by?`<span class="hint">（前の記録者：${esc(entry.by)}）</span>`:''}</div>
+      <div class="savenms">${S.staff.map(n=>`<button type="button" class="savenm" data-by="${esc(n)}" style="--c:${staffColor(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+      <div class="saverow">${entry?'<button class="btn danger" id="del">削除</button>':''}<button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="ok"${S.staff.length?' style="display:none"':''}>保存</button></div></div><input type="hidden" id="draftKey" value="${esc(dk)}">`;
   ov.classList.add('show');
   sh.dataset.draft0=JSON.stringify(draftSnap().f);
   if(draftLoad(dk)){ const nb=document.createElement('div'); nb.className='note-banner'; nb.style.margin='6px 0';
@@ -2025,11 +2032,9 @@ function openSheet(uid,kind,entry,preTime,multi){
     setTimeout(()=>{const f=sh.querySelector('[data-f=t]'); if(f&&!entry) f.focus();},150);
   }
   let by=entry?entry.by:S.me;
-  const byLab=()=>{ const l=sh.querySelector('#ok .byname'); if(l) l.textContent=(by||S.me)?`記録者：${by||S.me}`:''; }; byLab();
-  sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); byLab(); });
   document.getElementById('cancel').onclick=()=>{ draftKeep(); const had=!!draftAll()[dk]; closeSheet(); if(had){ render(); toast('書きかけを残しました（保存はされていません）'); } };
   if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当にいらない記録ですか？もう一度押すと削除';return;} { const m=entry.id.match(AUTO_RE); if(m) setSkip(entry.uid,m[2],true,entry.d); } if(entry.kind==='meal') setLunchWater(entry,''); if(entry.kind==='snack') setSnackWater(entry,''); draftDel(dk); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
-  document.getElementById('ok').onclick=()=>{
+  const doSave=()=>{
     const data={};
     sh.querySelectorAll('.opts').forEach(g=>{ if(g.classList.contains('multi')){ data[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(o=>o.dataset.v).join('・'); return; } const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
     sh.querySelectorAll('[data-f]').forEach(i=>data[i.dataset.f]=i.value.trim());
@@ -2068,6 +2073,9 @@ function openSheet(uid,kind,entry,preTime,multi){
     draftDel(dk); save(); closeSheet(); render(); toast(multi?`${multi.length}名に保存しました`:'保存しました');
     if(kind==='weight'){ const pv=weightBefore(uid,dayStr().slice(0,7)); if(isWAlarm(data.kg,pv)) weightAlarm(dn(userById(uid).n),data.kg,pv); }
   };
+  document.getElementById('ok').onclick=doSave;
+  // 名前を押す＝その人の名前で保存（前の人の名前が残らない）
+  sh.querySelectorAll('.savenm').forEach(b=>b.onclick=()=>{ by=b.dataset.by; S.me=by; meTouch(); doSave(); });
   });
 }
 
