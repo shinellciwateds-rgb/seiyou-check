@@ -168,6 +168,10 @@ main{padding-top:16px}
 .delask .warn{background:#fff3e0;color:#8a4b00;border-radius:10px;padding:8px 12px;font-size:15px}
 .delask.final h3{color:#d62828}
 .btn.delbtn{background:#d62828;color:#fff;border-color:#d62828}
+.skipb{margin-left:6px;font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line,#d0d7de);background:var(--card);color:var(--sub);white-space:nowrap;cursor:pointer}
+.skipl{margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--gray-bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.skipi{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:3px 4px 3px 12px;color:var(--sub)}
+.skipi small{font-size:11px}.skipr{font-size:13px;border:none;border-radius:999px;padding:4px 10px;background:var(--accent-bg);color:var(--accent);font-weight:700;cursor:pointer}
 .wd.alarm{color:#fff;background:#d62828;font-size:20px;padding:4px 14px;animation:wpulse 1.1s ease-in-out infinite;box-shadow:0 0 0 3px #ffd6d6}
 @keyframes wpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .walarm-msg{color:#b3121f;font-weight:800;font-size:13px;line-height:1.4;margin-top:4px}
@@ -779,6 +783,7 @@ function rowsOfState(){
   S.users.forEach(u=>put('u',u.id,'',u));
   put('c','staff','',S.staff); put('c','myTpl','',S.myTpl||[]); put('c','recTpl','',S.recTpl||[]);
   Object.keys(S.cal||{}).forEach(k=>put('c',k,'',S.cal[k]));
+  Object.keys(S.skip||{}).forEach(k=>put('c',k,'',S.skip[k]));
   Object.keys(S.utpl||{}).forEach(n=>put('c','utpl:'+n,'',S.utpl[n]));
   Object.keys(S.lineDone||{}).forEach(id=>put('l',id,'',1));
   return m;
@@ -836,6 +841,7 @@ async function loadConfig(){
   S.recTpl=r.conf.recTpl||[]; if(r.conf.recTpl) snapRow({t:'c',k:'recTpl',v:S.recTpl});
   S.utpl={}; Object.keys(r.conf).forEach(k=>{ if(/^utpl:/.test(k)&&r.conf[k]){ S.utpl[k.slice(5)]=r.conf[k]; snapRow({t:'c',k,v:r.conf[k]}); } });
   S.cal={}; Object.keys(r.conf).forEach(k=>{ if(/^(rec|menu)-\d{4}-\d{2}$/.test(k)&&r.conf[k]){ S.cal[k]=r.conf[k]; snapRow({t:'c',k,v:r.conf[k]}); } });
+  S.skip={}; Object.keys(r.conf).forEach(k=>{ if(/^skip-\d{4}-\d{2}$/.test(k)&&r.conf[k]){ S.skip[k]=r.conf[k]; snapRow({t:'c',k,v:r.conf[k]}); } });
   S.users.forEach(u=>snapRow({t:'u',k:u.id,v:u})); if(r.conf.staff) snapRow({t:'c',k:'staff',v:S.staff}); if(r.conf.myTpl) snapRow({t:'c',k:'myTpl',v:S.myTpl});
   (r.line||[]).forEach(id=>snapRow({t:'l',k:id,v:1}));
   if(S.me&&!S.staff.includes(S.me)) S.me='';
@@ -987,6 +993,15 @@ function sameSlot(e,p){ if(e.kind!==p.kind) return false;
   if(p.kind==='train'){ const w=trainParts(e.data.what); return p.key==='gym'?w.includes('集団体操'):w.some(v=>v!=='集団体操'); }
   return true; }
 const autoDone=new Set();
+/* 毎日の決まった項目のうち、その日はいらないもの（いらないボタンで外す）。外した人・時刻を残す。設定行 'skip-YYYY-MM' に保存 */
+const AUTO_RE=/A(\d{8})(in|out|kt|nap|gym|rec)$/;
+const SKIP_N={in:'送迎（お迎え）',out:'送迎（お送り）',kt:'機能訓練（10:30）',nap:'昼寝',gym:'体操',rec:'レク',vital:'バイタル',w1:'水分（朝）',w2:'水分（10時半）',w3:'水分（午後）',bath:'入浴',meal:'食事',toilet:'排泄',snack:'おやつ・水分'};
+const skipsOf=(uid,d=dayStr())=>((S.skip||{})['skip-'+d.slice(0,7)]||{})[d+'|'+uid]||{};
+const isSkip=(uid,key,d=dayStr())=>!!skipsOf(uid,d)[key];
+function setSkip(uid,key,on,d=dayStr()){ S.skip=S.skip||{}; const mk='skip-'+d.slice(0,7), m=S.skip[mk]||(S.skip[mk]={}), k=d+'|'+uid;
+  if(on) (m[k]=m[k]||{})[key]={by:S.me||'',ts:Date.now()};
+  else if(m[k]){ delete m[k][key]; if(!Object.keys(m[k]).length) delete m[k]; } }
+function addAuto(uid,d,p,now=Date.now()){ const ne={id:uid+'A'+d.replace(/-/g,'')+p.key,d,uid,time:p.time,kind:p.kind,data:{...p.data,af:now},by:'',ts:now}; autoMemo(ne); S.entries.push(ne); }
 const untouched=e=>e.data&&e.data.af&&e.ts===e.data.af;
 function fillAuto(){
   const d=dayStr(); if(d!==ymd(new Date())) return; if(S.remote&&(!ready||!loadedDays.has(d))) return;
@@ -997,8 +1012,7 @@ function fillAuto(){
   ids.forEach(uid=>{ const k=d+'|'+uid; if(autoDone.has(k)) return; autoDone.add(k);
     const es=entriesOf(uid,d); if(es.some(e=>e.data&&e.data.af)) return;
     const now=Date.now();
-    autoPlan(uid,d).forEach(p=>{ if(es.some(e=>sameSlot(e,p))) return;
-      const ne={id:uid+'A'+d.replace(/-/g,'')+p.key,d,uid,time:p.time,kind:p.kind,data:{...p.data,af:now},by:'',ts:now}; autoMemo(ne); S.entries.push(ne); n++; });
+    autoPlan(uid,d).forEach(p=>{ if(isSkip(uid,p.key,d)||es.some(e=>sameSlot(e,p))) return; addAuto(uid,d,p,now); n++; });
   });
   // 機能訓練アプリから個別機能訓練の記録が届いた人は、自動の「10:30 個別機能訓練」（未確認のもの）を外す（二重記録を防ぐ）
   const kn=new Set(S.entries.filter(e=>e.d===d&&e.from==='機能訓練アプリ').map(e=>e.uid));
@@ -1009,15 +1023,15 @@ function fillAuto(){
 }
 // まだ入っていない項目（赤い「未入力」枠）
 function slotsOf(uid,d=dayStr()){ const u=userById(uid); if(!u) return []; const b=bandOf(u), half=isHalf(u), es=entriesOf(uid,d), cnt=k=>k==='water'?es.filter(e=>e.kind==='water'&&!isSetWater(e)).length:es.filter(e=>e.kind===k).length, st=t=>t<b.s?b.s:t, out=[];
-  if(!cnt('vital')) out.push({k:'vital',t:st('09:30')});
-  if(cnt('water')<1) out.push({k:'water',t:st('09:30'),n:'水分（朝）'});
-  if(bathPlanned(uid)&&!cnt('bath')) out.push({k:'bath',t:st('09:30')});
-  if(cnt('water')<2&&b.e>'10:30') out.push({k:'water',t:st('10:30'),n:'水分（10時半）'});
-  // 午後の水分も必ず記録する（昼食時はお昼ごはん、15時はおやつの記録の中で一緒に入れる）
-  if(!half&&cnt('water')<3) out.push({k:'water',t:'14:00',n:'水分（午後）'});
-  if(b.e>'12:00'&&!cnt('meal')) out.push({k:'meal',t:'12:00'});
-  if(!half&&!es.some(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ')) out.push({k:'toilet',t:'14:20'});
-  if(!half&&!cnt('snack')) out.push({k:'snack',t:'15:00',n:'おやつ・水分'});
+  const sk=skipsOf(uid,d), ok=key=>!sk[key];
+  if(ok('vital')&&!cnt('vital')) out.push({k:'vital',key:'vital',t:st('09:30')});
+  if(ok('bath')&&bathPlanned(uid)&&!cnt('bath')) out.push({k:'bath',key:'bath',t:st('09:30')});
+  // 水分は 朝・10時半・午後（昼食時はお昼ごはん、15時はおやつの記録の中で一緒に入れる）。いらないにした分は数えない
+  [{key:'w1',t:st('09:30'),n:'水分（朝）',on:true},{key:'w2',t:st('10:30'),n:'水分（10時半）',on:b.e>'10:30'},{key:'w3',t:'14:00',n:'水分（午後）',on:!half}]
+    .filter(w=>w.on&&ok(w.key)).slice(cnt('water')).forEach(w=>out.push({k:'water',key:w.key,t:w.t,n:w.n}));
+  if(ok('meal')&&b.e>'12:00'&&!cnt('meal')) out.push({k:'meal',key:'meal',t:'12:00'});
+  if(ok('toilet')&&!half&&!es.some(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ')) out.push({k:'toilet',key:'toilet',t:'14:20'});
+  if(ok('snack')&&!half&&!cnt('snack')) out.push({k:'snack',key:'snack',t:'15:00',n:'おやつ・水分'});
   // 書きかけ（保存していない）の記録は「未入力」のまま
   draftsOf(uid,d).forEach(k=>out.push({k,t:'',n:'書きかけ（まだ保存されていません）',draft:1}));
   return out; }
@@ -1360,9 +1374,9 @@ function viewPerson(uid){
   const sl=slotsOf(uid);
   if(!es.length&&!sl.length) h+=`<tr><td colspan="4" class="hint" style="padding:30px;text-align:center">まだ記録がありません。左の項目ボタンから記録します。</td></tr>`;
   es.map(e=>({t:e.time,e})).concat(sl.map(s=>({t:s.t,s}))).sort((a,b)=>a.t.localeCompare(b.t)||(a.e?0:1)-(b.e?0:1)).forEach(({e,s})=>{
-    if(s){ h+=`<tr class="row slot" data-act="slot" data-kind="${s.k}" data-time="${s.t}"><td class="tm">${s.t}</td><td class="kd"><span class="tag k-${s.k}">${KINDS[s.k].short}</span></td><td><span class="miss">未入力</span> ${esc(s.n||KINDS[s.k].n)}<span class="pen">✏️ 押して入力</span></td><td class="by"></td></tr>`; return; }
-    h+=`<tr class="row" data-act="edit" data-eid="${e.id}"><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describeRec(e)}</td><td class="by">${esc(e.by||'')}</td></tr>`; });
-  h+=`</tbody></table><div class="hint" style="margin-top:8px">行をタップすると修正・削除できます。${sl.length?'<b style="color:var(--red)">赤い「未入力」</b>を押すと、その項目をすぐ記録できます。':''}</div></div></div>`;
+    if(s){ h+=`<tr class="row slot" data-act="slot" data-kind="${s.k}" data-time="${s.t}"><td class="tm">${s.t}</td><td class="kd"><span class="tag k-${s.k}">${KINDS[s.k].short}</span></td><td><span class="miss">未入力</span> ${esc(s.n||KINDS[s.k].n)}<span class="pen">✏️ 押して入力</span></td><td class="by">${s.key?`<button class="skipb noprint" data-act="skipAsk" data-uid="${uid}" data-key="${s.key}">🗑 いらない</button>`:''}</td></tr>`; return; }
+    h+=`<tr class="row" data-act="edit" data-eid="${e.id}"><td class="tm">${e.time}</td><td class="kd"><span class="tag k-${e.kind}">${KINDS[e.kind].short}</span></td><td>${describeRec(e)}</td><td class="by">${esc(e.by||'')}${(m=>m?`<button class="skipb noprint" data-act="skipAsk" data-uid="${uid}" data-key="${m[2]}" data-eid="${e.id}">🗑 いらない</button>`:'')(e.id.match(AUTO_RE))}</td></tr>`; });
+  h+=`</tbody></table>${(sk=>{ const ks=Object.keys(sk); return ks.length?`<div class="skipl noprint"><b>今日は記録しない項目</b>${ks.map(k=>`<span class="skipi"><s>${esc(SKIP_N[k]||k)}</s><small>${esc(sk[k].by||'')}</small><button class="skipr" data-act="unskip" data-uid="${uid}" data-key="${k}">↩ 戻す</button></span>`).join('')}</div>`:''; })(skipsOf(uid))}<div class="hint" style="margin-top:8px">行をタップすると修正・削除できます。${sl.length?'<b style="color:var(--red)">赤い「未入力」</b>を押すと、その項目をすぐ記録できます。':''}</div></div></div>`;
   return h;
 }
 function describeShortVital(x){
@@ -1560,6 +1574,7 @@ function bindMain(){
   document.querySelectorAll('#main [data-act]').forEach(el=>{
     const a=el.dataset.act;
     if(el.tagName==='INPUT') return;
+    if(a==='skipAsk'||a==='unskip'){ el.onclick=ev=>{ ev.stopPropagation(); a==='skipAsk'?openSkipAsk(el.dataset.uid,el.dataset.key,el.dataset.eid):unSkip(el.dataset.uid,el.dataset.key); }; return; }
     el.onclick=()=>{
       if(a==='open'){ if(!el.dataset.id) return; personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='back'){ personId=null; render(); }
@@ -2013,7 +2028,7 @@ function openSheet(uid,kind,entry,preTime,multi){
   const byLab=()=>{ const l=sh.querySelector('#ok .byname'); if(l) l.textContent=(by||S.me)?`記録者：${by||S.me}`:''; }; byLab();
   sh.querySelectorAll('#byPick [data-by]').forEach(b=>b.onclick=()=>{ by=b.dataset.by; sh.querySelectorAll('#byPick [data-by]').forEach(o=>o.classList.toggle('on',o===b)); byLab(); });
   document.getElementById('cancel').onclick=()=>{ draftKeep(); const had=!!draftAll()[dk]; closeSheet(); if(had){ render(); toast('書きかけを残しました（保存はされていません）'); } };
-  if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと削除';return;} if(entry.kind==='meal') setLunchWater(entry,''); if(entry.kind==='snack') setSnackWater(entry,''); draftDel(dk); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
+  if(entry) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget; if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当にいらない記録ですか？もう一度押すと削除';return;} { const m=entry.id.match(AUTO_RE); if(m) setSkip(entry.uid,m[2],true,entry.d); } if(entry.kind==='meal') setLunchWater(entry,''); if(entry.kind==='snack') setSnackWater(entry,''); draftDel(dk); S.entries=S.entries.filter(e=>e.id!==entry.id); save(); closeSheet(); render(); toast('削除しました'); };
   document.getElementById('ok').onclick=()=>{
     const data={};
     sh.querySelectorAll('.opts').forEach(g=>{ if(g.classList.contains('multi')){ data[g.dataset.name]=[...g.querySelectorAll('.opt.on')].map(o=>o.dataset.v).join('・'); return; } const on=g.querySelector('.opt.on'); data[g.dataset.name]=on?on.dataset.v:'';});
@@ -2116,6 +2131,21 @@ function openAttPicker(){
     S.att[d]=S.users.map(u=>u.id).filter(id=>on.includes(id)); save(); closeSheet(); render();
   };
 }
+/* 毎日の決まった項目を「いらない」にする（確認してから外す。下の「↩ 戻す」で戻せる） */
+function openSkipAsk(uid,key,eid){
+  const u=userById(uid), nm=SKIP_N[key]||key, e=eid&&S.entries.find(x=>x.id===eid);
+  sh.innerHTML=`<div class="delask"><div class="ic">🗑</div><h3>本当にいらない記録ですか？</h3>
+    <p>${esc(dn(u.n))} 様の「<b>${esc(nm)}</b>」を、${cur.getMonth()+1}月${cur.getDate()}日の記録から外します。</p>
+    ${e?`<p class="warn">入っている内容（${esc(KINDS[e.kind].short)} ${esc(e.time)}）も消えます。</p>`:''}
+    <p class="hint">間違えたときは、記録の下の「↩ 戻す」で戻せます。</p></div>
+    <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn delbtn" id="ok">いらないので消す</button></div>`;
+  ov.classList.add('show');
+  document.getElementById('cancel').onclick=closeSheet;
+  document.getElementById('ok').onclick=()=>needStaff(()=>{ setSkip(uid,key,true); if(eid) S.entries=S.entries.filter(x=>x.id!==eid); save(); closeSheet(); render(); toast(`「${nm}」を外しました`); });
+}
+function unSkip(uid,key){ const d=dayStr(); setSkip(uid,key,false,d);
+  const p=autoPlan(uid,d).find(p=>p.key===key); if(p&&d===ymd(new Date())&&!entriesOf(uid,d).some(e=>sameSlot(e,p))) addAuto(uid,d,p);
+  save(); render(); toast(`「${SKIP_N[key]||key}」を戻しました`); }
 /* 本日の利用者から外す（押し間違い防止のため 選ぶ → 確認 → 最終確認 の二重確認） */
 function openAttRemove(){
   const d=dayStr(), ids=todayIds();
