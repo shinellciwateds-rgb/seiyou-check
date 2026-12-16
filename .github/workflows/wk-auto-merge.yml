@@ -1,0 +1,40 @@
+# 問い合わせ受付: 曜日ごとの登録人数（soudan/wk.json）の自動更新PRを自動でマージする。
+# 対象は claude/wk-auto- で始まるブランチで、soudan/wk.json だけを変えたPRに限る。
+name: wk.json 自動マージ
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: startsWith(github.head_ref, 'claude/wk-auto-') && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 変更が soudan/wk.json だけか確かめてマージ
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+          echo "変更ファイル: $files"
+          if [ "$files" != "soudan/wk.json" ]; then
+            echo "soudan/wk.json 以外も変わっているので、自動マージしません。"
+            exit 0
+          fi
+          gh api "repos/$REPO/contents/soudan/wk.json?ref=${{ github.event.pull_request.head.sha }}" --jq '.content' | base64 -d > wk.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('wk.json', encoding='utf-8'))
+          days = ["月", "火", "水", "木", "金", "土"]
+          assert set(d["wk"]) == set(days), "曜日が足りない・多い"
+          assert all(isinstance(d["wk"][k], int) and 0 <= d["wk"][k] <= 40 for k in days), "人数がおかしい"
+          assert set(d) <= {"wk", "src", "at"}, "余計な項目がある"
+          print("wk.json OK:", d["wk"])
+          PY
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash
