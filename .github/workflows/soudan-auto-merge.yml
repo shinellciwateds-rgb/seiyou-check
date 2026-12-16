@@ -1,0 +1,61 @@
+# 問い合わせ受付: 定期作業が作る自動更新PRを自動でマージする。
+#  - claude/wk-auto-   ブランチ → soudan/wk.json  だけを変えたPR（曜日ごとの登録人数）
+#  - claude/days-auto- ブランチ → soudan/days.json だけを変えたPR（日ごとの空き状況）
+# 中身の形も確かめ、条件に合わないPRには何もしない。
+name: 問い合わせ受付 自動更新PRの自動マージ
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      (startsWith(github.head_ref, 'claude/wk-auto-') || startsWith(github.head_ref, 'claude/days-auto-'))
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 変更ファイルと中身を確かめてマージ
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "$HEAD_REF" in
+            claude/wk-auto-*)   want="soudan/wk.json" ;;
+            claude/days-auto-*) want="soudan/days.json" ;;
+            *) exit 0 ;;
+          esac
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+          echo "変更ファイル: $files"
+          if [ "$files" != "$want" ]; then
+            echo "$want 以外も変わっているので、自動マージしません。"
+            exit 0
+          fi
+          gh api "repos/$REPO/contents/$want?ref=$HEAD_SHA" --jq '.content' | base64 -d > data.json
+          WANT="$want" python3 - <<'PY'
+          import json, os
+          d = json.load(open('data.json', encoding='utf-8'))
+          if os.environ['WANT'].endswith('wk.json'):
+              days = ["月", "火", "水", "木", "金", "土"]
+              assert set(d) <= {"wk", "src", "at"}, "余計な項目がある"
+              assert set(d["wk"]) == set(days), "曜日が足りない・多い"
+              assert all(isinstance(d["wk"][k], int) and 0 <= d["wk"][k] <= 40 for k in days), "人数がおかしい"
+              print("wk.json OK:", d["wk"])
+          else:
+              assert set(d) <= {"y", "m", "days", "src", "at"}, "余計な項目がある"
+              assert isinstance(d["y"], int) and 1 <= d["m"] <= 12
+              assert 28 <= len(d["days"]) <= 31, "日数がおかしい"
+              for x in d["days"]:
+                  assert set(x) <= {"d", "w", "n", "sp"}, "余計な項目がある"
+                  assert x["n"] is None or (isinstance(x["n"], int) and 0 <= x["n"] <= 40), "人数がおかしい"
+              print("days.json OK:", d["y"], d["m"])
+          PY
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash
