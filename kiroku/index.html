@@ -48,6 +48,16 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .day button:active{background:var(--line)}
 .day b{min-width:128px;text-align:center;font-size:16px;white-space:nowrap}
 .day b.notToday{color:var(--amber)}
+.day b{cursor:pointer;border-radius:999px;padding:6px 8px}.day b:active{background:var(--line)}.day b::after{content:' 📅';font-size:13px}
+.dchead{display:flex;align-items:center;gap:8px}.dchead h3{flex:1;text-align:center;margin:0;font-size:22px}.dchead .btn{min-height:44px;padding:6px 14px}
+.dcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.dcgrid i{font-style:normal;text-align:center;font-weight:800;font-size:15px;color:var(--sub);padding:4px 0}
+.dcgrid .sun{color:#d62828}.dcgrid .sat{color:#2563eb}
+.dc{border:1.5px solid var(--line);background:var(--card);border-radius:12px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--ink)}
+.dc b{font-size:19px}.dc small{font-size:11px;color:var(--sub)}
+.dc.sun b{color:#d62828}.dc.sat b{color:#2563eb}
+.dc.today{border-color:var(--accent);border-width:2.5px}
+.dc.sel{background:var(--accent);border-color:var(--accent)}.dc.sel b,.dc.sel small{color:#fff}
 .pill{border:0;background:var(--card);height:46px;padding:0 16px;border-radius:999px;box-shadow:var(--shadow);font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px}
 .pill.warn{background:var(--amber-bg);color:var(--amber)}
 .pill.me{color:#fff;font-size:17px;padding:0 18px 0 8px;gap:8px}
@@ -3661,7 +3671,25 @@ async function saveOtherToDrive(){
 /* ヘッダー */
 document.getElementById('prev').onclick=()=>{cur.setDate(cur.getDate()-1);render();pullPlan()};
 document.getElementById('next').onclick=()=>{cur.setDate(cur.getDate()+1);render();pullPlan()};
-document.getElementById('dayLabel').onclick=()=>{cur=new Date();render();pullPlan()};
+document.getElementById('dayLabel').onclick=()=>openDayCal();
+/* 日付をカレンダーから選ぶ（見たい日・曜日にすぐ飛べる） */
+let calYm=null;
+function openDayCal(ym){
+  calYm=ym||dayStr().slice(0,7); const [y,m]=calYm.split('-').map(Number), first=new Date(y,m-1,1), days=new Date(y,m,0).getDate(), today=ymd(new Date()), sel=dayStr();
+  let cells=''; for(let i=0;i<first.getDay();i++) cells+='<span></span>';
+  for(let d=1;d<=days;d++){ const ds=`${calYm}-${String(d).padStart(2,'0')}`, wd=(first.getDay()+d-1)%7, n=(S.att[ds]||(S.plan&&S.plan[ds])||[]).length;
+    cells+=`<button type="button" class="dc${wd===0?' sun':wd===6?' sat':''}${ds===today?' today':''}${ds===sel?' sel':''}" data-d="${ds}"><b>${d}</b>${n?`<small>${n}名</small>`:''}</button>`; }
+  const mv=k=>{ const t=new Date(y,m-1+k,1); return ymd(t).slice(0,7); };
+  sh.innerHTML=`<div class="dcal"><div class="dchead"><button type="button" class="btn ghost" data-m="${mv(-1)}">‹ ${+mv(-1).slice(5)}月</button><h3>${y}年${m}月</h3><button type="button" class="btn ghost" data-m="${mv(1)}">${+mv(1).slice(5)}月 ›</button></div>
+    <div class="dcgrid">${'日月火水木金土'.split('').map((w,i)=>`<i class="${i===0?'sun':i===6?'sat':''}">${w}</i>`).join('')}${cells}</div>
+    <div class="hint" style="margin-top:6px">見たい日を押してください。数字の下はその日の利用者の人数です。</div></div>
+    <div class="acts"><button class="btn ghost" id="cancel">やめる</button><button class="btn primary" id="dcToday">今日に戻る</button></div>`;
+  ov.classList.add('show');
+  document.getElementById('cancel').onclick=closeSheet;
+  document.getElementById('dcToday').onclick=()=>{ closeSheet(); cur=new Date(); render(); pullPlan(); };
+  sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>openDayCal(b.dataset.m));
+  sh.querySelectorAll('.dc[data-d]').forEach(b=>b.onclick=()=>{ closeSheet(); cur=new Date(b.dataset.d+'T00:00'); render(); pullPlan(); });
+}
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ pullPlan(); refreshDay(); } });
 /* ほかの端末（iPadなど）で入れた記録を、開いたままの画面にも取り込む（1分ごと・画面に戻った時） */
 let refreshing=false;
