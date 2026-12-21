@@ -44,6 +44,8 @@ header{position:sticky;top:0;padding-top:max(12px,env(safe-area-inset-top))!impo
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{white-space:nowrap;font-weight:800;font-size:19px;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
 .brand .dot{width:30px;height:30px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:16px}
+.reload{margin-left:auto;margin-right:8px;border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;box-shadow:var(--shadow);white-space:nowrap}
+.reload:active{background:var(--line)} .reload:disabled{opacity:.6}
 .month{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
 .month button{border:0;background:transparent;width:38px;height:38px;border-radius:50%;font-size:18px}
 .month button:active{background:var(--line)}
@@ -63,7 +65,7 @@ header{position:sticky;top:0;padding-top:max(12px,env(safe-area-inset-top))!impo
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;white-space:nowrap;font-size:15px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
-@media (max-width:420px){.brand{font-size:17px}.brand .dot{width:26px;height:26px}.month button{width:32px;height:32px}}
+@media (max-width:420px){.brand{font-size:17px}.brand .dot{width:26px;height:26px}.month button{width:32px;height:32px}.reload{padding:7px 10px;font-size:13px;margin-right:4px}.brand span:last-child{display:none}}
 /* list */
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:14px}
 .person{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);border:2px solid transparent;transition:border-color .2s}
@@ -159,6 +161,7 @@ textarea.field{min-height:130px;font-size:14px}
   <div class="wrap">
     <div class="top">
       <div class="brand"><span class="dot">✿</span><span>整容チェック</span></div>
+      <button class="reload" id="reload">🔄 更新</button>
       <div class="month">
         <button id="prev" aria-label="前の月">‹</button>
         <b id="monthLabel"></b>
@@ -205,9 +208,9 @@ const DEF_ITEMS=['nailH','nailF','shave'];
 // 名簿の項目を今の形に（爪切り→手・足、耳掃除はなくした）
 function fixItems(a){a=a||[];const r=[];if(a.includes('nail')){r.push('nailH','nailF')}a.forEach(k=>{if(k!=='nail'&&k!=='ear'&&!r.includes(k))r.push(k)});return r}
 const WD=['日','月','火','水','木','金','土'];
-const ENC_ROSTER={"salt": "dvuauV8I04JGeLkcHzPkXA==", "iv": "83DNHuf5nHqxGOOJ", "ct": "ogRHNydcPTdBUfgMY+RUzU8iYFa6Pw3C+Mho0v3DMTXryXKwNprsxQhRJTyRRKhky0PeC28QXWj7qQlMleUj9c3A86EbnXCjMgHYTqNudFt9pF/rKH3CTOfRP/1JJnoZR3jiUV9h/7hQr7XO8tMNQKnL8z8TcUJOVJwH7BwAzEo6uJXrk8DTAb5+AyC1FZAj/658/kLJczdrjGf03JqLkUgfZfPgIVmGr55NFRi9BqKUM53iRLpmIOjBLU78klaAKv0Im5RLXMDo1qasqawniE0lQTbQecfRn9iZLSWHhBNVkJxSaotQ0/4XqPusyIeNvTZa6CgQ3IX0v+vJvMuGwM3S2WjepFpk47UHAijcGK85c3bIs3mEBaJ0MhZTMKlAvJUIfZlSeDvCZXGiZGztxK2O6X16IqnkOwMQuoDuj9MM2vjBYFCOXaDYxpO4EKvBIjXcoWbw17+YTkcMWhWrrXvUYwviFfeGRPOKXsH1ljGfz7IXRiNjU2dzD0+O+uxpuiDanSnV6bJ9HZ6yjGuwLHfYLsGByT0JnNVUDjBYkTnUySkfH+5/o/ZamoKmbJnrhdisiXg/Qvmid8jle+XFK3/4JnaV7K1IdozgPRxnQxNySGDX+82YNWg4X0hjkf9TIHZOzsF515/gjShpZeRyIAs4kgS2TgJqreIHlJi9YQ/Vj5RWRjon1JG4N/zkQlvz4lU8z3Pl6BbspAV85S+wcfrMm1Sg9Cw2CJNo3LZUR/FWEXqQTSChOx6yT/fXxb0xOn/vvd3E6JWHOS3Id5djdjr8dfQMGOcAan1eMqyI3tljh504mBOKjShHsaUOYuarZ7rW6jFJOmj48MCmy5B/7iiOHa4i/9ebpI6PKh4DuS6uzAdtFvy9GQ68vfquB6lOMSA1NxbhIIfr5b3/90B/q84PTKVW26VApxcRCr6u+SLLpkMNY0yl97S+7LaxXxyziaHq23H7qzFiEh7yU9qBu8LcyF15jJ/22/aqBuxcZDPwhID5158kGw6uXSkVv0DTv1CxwmMVlSBYLKOI7FrmHtEzPLQ/ZYVlpS3B0Hv01S7uyB8+dsBZAlrLQ2XzG0fPims2qc5aKTN6BDB/vdlqTW9RsBseMsChnlaNjXzC4d+QztgxIJucPaXzLJZhoad97mI7N3RNJR6dC1c1UjjZZ4/84TsyScJVjiIeWNsg6jHDHEQ7nESQgSWg7b9tMV7AIG1igawWXdK/AHYDIQp6dGzU13L9aLbOVGLL1J/e/V1VxOJFZyV5/DkRpq/QtKUJgoZ8uqS230og3/fshMtKYLt+bnu2hjsor6FPkyXfstigtH03dpqNeZhTRXmB2vzVZw3FySyKfsnJMoxKtMl74cFypvlYv9PC0FqTYdl3qQfdXFR/1LVRiwCxhRB5C8ZZLZ9roVtZgbIEeOtrhnHUdxN8PN50V8PJ6G1Ox1sR1wQANt6bfcx85PUR/UT8gm8DZPLPY1uuKnUHP9nffkzMFdOYNjoBnQR2MtAuVXTYnfaRF290g7vQapWMPMxtNWS6xMMj18Moop/u4p85cNMM2f/JoNwiU+j13vYLqwJ7efN9u5Olzl5EjLDGdzRJtaYOwTHhPnnNTNDGexCpOatqoBp/Hhw1PJE+pulk/gyv98m45f+XmJeDHAPcMoYlsM6rt6jLw+qBN5gOgnWK6kQNi3oep/nmIW81qbJkUtJ9qbuwKzRwRPAlr9oammG8OJYxmj2SmdqKBcSE2j1RBEayOpr6f2uwhpOfzq8mYkRUyu0YolMlVr+zQP0y/HpFDYuZ5HLBL4mKNGK9OmX4BEIW1b9N7AAgzsEVxfIY7EHl9cmKyGQbzMtPujo4XZsF1sggofRDDyzGkJpjFWkvTTPnWare926MXSznF6uqwIiGi7uOt7MESuCNCejci+FqjMGMGnbtu2L6S/Y6Gz7kqQA2hlKbiFsjh/smavnG0bSlNBrFgh7N96n5S0Bb/YltAhktiVykbCwpUV1aW1QM7HsKQoknoc0lwpiuyDm1MRTy7GrbdaEMYXLzhQZwVWvH8DLpQfm5Q0MhaN3i+uqqcoQbBU577UVQPmX2X/ace1e71AP3hI9/UY7Nxt+59M6VaGLmT17qy6/GmY2IEPKqMey/F3rVrzYJMbCl3JBwQCkEHYrfo2RHA8rqSjw7Kxn7BA2BMpqI0kEdY8h319REIm89uxsWBC6Qv9AbmSrhaXhoxM/7WL+i9u0bWh8TCIvLOuQapatNRYOIFwbwS4ZbNCq5kU4LiniNlUoLQaJw/tz3FoVDO1cQ/T2ktH6zBL13OPJRPzrUQm0LpQdRPA6R9rFwZfx5hlfFaVZFbwf7qDmaS0KQIXGt067jXxBOtvDtKtJ6ykTbLYvyxWuXLN5JbTzC6LM7FsBYzTsJFKjc5UddUBqJ5hL8kpJ9kM+JEFFNzNB1wvf6EIJTTEpqCsMbm2ow50URum6aF5TnJXI/y0WEfoL5VAu25A0YmY7+5a6zGODyoKVuKZ4Huij2aSOGE9Cx+80Sjc6RHafrFSV5P/uOYh0af/6ThmNUeb6GDiRvxAW0AVe3fUkSj8m/CXkSgnrhWwfx2lSf0Xw0MsoIyoFCESJd+E1jSlfGIpRrMwqoZ04=", "iter": 200000};
-const ENC_SYNC={"salt": "Xh6C4ZP8tsdCRJon6OHmUw==", "iv": "anTHhNQMZdvOLUxu", "ct": "QjHHuz0MWxkKt5xQiNvyDNsBN4MKYeKCTXvlDdtaFmP0v9mwGu8U6btppBdH+t+M8f1jwgllOUbo/K/BoQ1PPvCpLajbz9+SY9AHNTaB+0VdR9EsZJ3INZOLWbD4sr6AhJNfXFijZyl+d4KS3RfHS3Jp+M7hF7p+pQC9+dQq1+67hHyCmagWuc2MxzBFeWhjBh7OGAYDSAccz/tViQIi4b5zI+I=", "iter": 200000};
-const BUILD='1221-1140';
+const ENC_ROSTER={"salt": "qRYYJ2DavN6Is8c/Bd7vGA==", "iv": "BFVhTo5QCUTG1aEC", "ct": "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", "iter": 200000};
+const ENC_SYNC={"salt": "AyYD8qntfTXR3VFw5pqMEg==", "iv": "xCvGWUKNUaAhyjwm", "ct": "KiiaBiuWTBNyVrlHjFVkFOjMhlyrhji+pW8reH4BfJ4s8hgISleMREAC2wpwUXaSqpIoIMgVYw644cAV7PTVdeJiYtzX8/CMgoXF6QDi3KAlg18QQjhLuEpM7EAsE3aTgztyGr+IPE6/3XiPjkLZCM/b2mcTVFWcE1Pl7/PXqXZrq3AQ+1oqroz3d/zTsgCKT8G3nDKChE9rCr9caVI/6nakumU=", "iter": 200000};
+const BUILD='1221-1311';
 // 公開版：新しい版が出ていたら自動で読み直す（iPadの古い画面が残らないように）
 async function checkUpdate(){
   if(BUILD==='dev'||!/^https?:/.test(location.protocol))return;
@@ -419,6 +422,16 @@ function render(){
 }
 
 // events
+// 🔄 更新：新しい版があれば読み直し、なければ名簿と記録を介護記録アプリから取り直す
+document.getElementById('reload').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent='🔄 更新中…';
+  try{
+    if(BUILD!=='dev'&&/^https?:/.test(location.protocol)){const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();if(v&&v!==BUILD){location.reload();return}}
+  }catch(err){}
+  if(remote()){await flush();RS.users=null;RS.err='';await pull();toast(RS.err?'⚠ 読み込めませんでした（通信を確認してください）':'最新の状態にしました');}
+  else{render();toast('最新の状態にしました');}
+  b.disabled=false;b.textContent='🔄 更新';
+};
 document.getElementById('prev').onclick=()=>shift(-1);
 document.getElementById('next').onclick=()=>shift(1);
 function shift(n){const [y,m]=view.ym.split('-').map(Number);view.ym=ymOf(new Date(y,m-1+n,1));render();pull()}
