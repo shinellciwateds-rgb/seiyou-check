@@ -2387,9 +2387,9 @@ function openUserEdit(id){
   const done=m=>{ save(); closeSheet(); render(); toast(m); if(synced()) api('POST',{action:'roster',names:rosterNames()}).catch(()=>{}); };
   // 名簿からは消さない（記録を運営指導などで使うため）。利用終了の印を付けるだけ
   if(u) document.getElementById('del').onclick=ev=>{ const b=ev.currentTarget;
-    if(u.end){ delete u.end; done(`${dn(u.n)} 様の利用を再開しました`); return; }
+    if(u.end){ delete u.end; delete u.endBy; delete u.endWhy; u.reopen=true; done(`${dn(u.n)} 様の利用を再開しました`); return; }
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='もう一度押すと利用終了にします（記録は消えません）';return;}
-    u.end=dayStr(); done(`${dn(u.n)} 様を利用終了にしました（記録は残っています）`); };
+    u.end=dayStr(); delete u.reopen; done(`${dn(u.n)} 様を利用終了にしました（記録は残っています）`); };
   document.getElementById('ok').onclick=()=>{
     const n=document.getElementById('uN').value.trim().replace(/[ 　]+/g,' '); if(!n){ toast('名前を入れてください'); return; }
     const on=sh.querySelector('.opts .opt.on'), lv=document.getElementById('uLv').value.trim()||(on?on.dataset.v:''), warn=document.getElementById('uW').value.trim(), birth=document.getElementById('uB').value||'', tel=zen2han(document.getElementById('uT').value).replace(/[^\d\-]/g,''), paper=document.getElementById('uP').checked, sxOn=sh.querySelector('#uSx button.on'), sex=sxOn?sxOn.dataset.v:'', kt=document.getElementById('uKt').checked, ts0=document.getElementById('uTs').value, te0=document.getElementById('uTe').value, tb=ts0&&te0&&ts0<te0?ts0+'-'+te0:(u&&u.tb||'');
@@ -3706,6 +3706,29 @@ async function refreshDay(){
   refreshing=false;
 }
 setInterval(refreshDay,60000);
+/* 利用者情報をサーバーから読み直す（送迎管理からの追加・介護度・利用終了を、開いたままの端末にも反映）。
+   この端末でまだ送っていない利用者の変更は、そのまま残す */
+let usersAt=Date.now(), usersBusy=false;
+async function refreshUsers(force){
+  if(!S.remote||!ready||usersBusy||syncing||document.hidden) return;
+  if(!force&&Date.now()-usersAt<10*60000) return;
+  if(ov.classList.contains('show')||(tab==='renraku'&&personId)) return;
+  usersBusy=true; usersAt=Date.now();
+  try{
+    const r=await api('GET',{action:'kConfig'}); if(!r.ok||!Array.isArray(r.users)) return;
+    // 入力画面を開いている・入力中のときは入れ替えない（次の機会に）
+    if(ov.classList.contains('show')||(tab==='renraku'&&personId)||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ usersAt=0; return; }
+    const pend=new Set(diffOps().filter(o=>o.t==='u').map(o=>o.k)); let ch=false;
+    r.users.forEach(v=>{ if(!v||!v.id||pend.has(v.id)) return;
+      const j=JSON.stringify(v), i=S.users.findIndex(u=>u.id===v.id);
+      if(i<0){ S.users.push(v); ch=true; } else if(JSON.stringify(S.users[i])!==j){ S.users[i]=v; ch=true; }
+      snapRow({t:'u',k:v.id,v}); });
+    if(ch) render();
+  }catch(e){}
+  finally{ usersBusy=false; }
+}
+setInterval(()=>refreshUsers(false),60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshUsers(false); });
 document.getElementById('staffBtn').onclick=()=>openStaffPicker();
 document.getElementById('gearBtn').onclick=openSettings;
 // 🔄：まだ送っていない記録を送ってから、最新のアプリと記録を読み込み直す
