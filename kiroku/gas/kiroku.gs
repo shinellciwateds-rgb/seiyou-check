@@ -610,7 +610,7 @@ function kirokuStt_(b){
 /* ===== 利用者の自動更新（送迎管理の「利用者マスター」から。問い合わせアプリと同じく毎日7〜19時に1時間ごと） =====
    スクリプトプロパティ KIROKU_SOGEI_SHEET に「デイサービス送迎管理」のスプレッドシートIDを入れる（IDはリポジトリに書かない）。
    ・送迎管理にいて記録アプリにいない人 → 追加（終了者欄が入っている人は追加しない）
-   ・区分（介護度）が入っている人 → 記録アプリの介護度を合わせる
+   ・区分（介護度）が入っている人 → 記録アプリの介護度を合わせる（アプリと同じ全角数字。利用終了の人はさわらない）
    ・終了者欄が入った人 → 「利用終了」にする（記録・利用者は消さない）。この仕組みで終了にした人だけ、終了者欄が空に戻ったら再開
    ・記録アプリにしかいない人、生年月日・電話番号などはさわらない */
 var KIROKU_SOGEI_WHO = '送迎管理から更新';
@@ -632,7 +632,7 @@ function kirokuSogeiMaster_(){
     var n = String(v[i][cN] || '').replace(/^[\s　]+|[\s　]+$/g, '');
     if (!n) continue;
     var lv = cL >= 0 ? String(v[i][cL] || '').trim() : '';
-    out.push({n: n, lv: /^(要介護[1-5１-５]|要支援[12１２]|事業対象者?)$/.test(lv) ? lv.replace(/[１-５]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }) : '',
+    out.push({n: n, lv: /^(要介護[1-5１-５]|要支援[12１２]|事業対象者?)$/.test(lv) ? lv.replace(/[1-5]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0xFEE0); }) : '',
       end: cE >= 0 ? String(v[i][cE] || '').trim() : ''});
   }
   return out;
@@ -650,7 +650,7 @@ function kirokuUserSyncPlan_(){
       ops.push({t: 'u', k: nu.id, d: '', v: nu, why: '追加'}); return;
     }
     var nu2 = JSON.parse(JSON.stringify(u)), why = [];
-    if (m.lv && u.lv !== m.lv) { nu2.lv = m.lv; why.push('介護度 ' + (u.lv || '空') + '→' + m.lv); }
+    if (m.lv && !u.end && u.lv !== m.lv) { nu2.lv = m.lv; why.push('介護度 ' + (u.lv || '空') + '→' + m.lv); }
     if (m.end && !u.end && !u.reopen) { nu2.end = today; nu2.endBy = KIROKU_SOGEI_WHO; nu2.endWhy = m.end; why.push('利用終了（' + m.end + '）'); }
     else if (!m.end && u.end && u.endBy === KIROKU_SOGEI_WHO) { delete nu2.end; delete nu2.endBy; delete nu2.endWhy; why.push('利用再開'); }
     if (why.length) ops.push({t: 'u', k: u.id, d: '', v: nu2, why: why.join('・')});
