@@ -82,11 +82,11 @@ header{position:sticky;top:0;padding-top:max(12px,env(safe-area-inset-top))!impo
 .it.on .cnt{background:rgba(255,255,255,.25)}
 .stat .per{font-size:11px;margin-left:auto;opacity:.8}
 .hist .undo{border:0;background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink);white-space:nowrap;margin-left:auto}
-.hist.nail{background:var(--nail-bg)}
+.hist.nailH,.hist.nail{background:var(--nail-bg)} .hist.nailF{background:var(--ear-bg)}
 .hist{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);background:var(--shave-bg);border-radius:10px;padding:4px 10px;margin:0 0 6px}
 .it .dt{font-size:11.5px;min-height:16px;opacity:.9}
-.it.nail{background:var(--nail-bg)} .it.ear{background:var(--ear-bg)} .it.shave{background:var(--shave-bg)}
-.it.on.nail{background:var(--nail);color:#fff} .it.on.ear{background:var(--ear);color:#fff} .it.on.shave{background:var(--shave);color:#fff}
+.it.nailH{background:var(--nail-bg)} .it.nailF{background:var(--ear-bg)} .it.shave{background:var(--shave-bg)}
+.it.on.nailH{background:var(--nail);color:#fff} .it.on.nailF{background:var(--ear);color:#fff} .it.on.shave{background:var(--shave);color:#fff}
 .it.on::after{content:"✓";position:absolute;top:6px;right:8px;font-weight:900;font-size:15px}
 .it.na{background:transparent;border:1.5px dashed var(--line);color:var(--sub)}
 .it.na .ic{filter:grayscale(1);opacity:.4}
@@ -195,14 +195,19 @@ textarea.field{min-height:130px;font-size:14px}
 <script>
 (function(){
 const ITEMS=[
-  {k:'nail',lb:'爪切り',ic:'✂️',color:'var(--nail)',daily:true},
-  {k:'ear',lb:'耳掃除',ic:'👂',color:'var(--ear)'},
+  {k:'nailH',lb:'手の爪切り',sl:'手の爪',ic:'✋',color:'var(--nail)',daily:true},
+  {k:'nailF',lb:'足の爪切り',sl:'足の爪',ic:'🦶',color:'var(--ear)',daily:true},
   {k:'shave',lb:'髭剃り',ic:'🪒',color:'var(--shave)',daily:true}
 ];
+// 手足を分ける前の「爪切り」の記録（手か足か分からないので、回数の欄に別に出すだけ）
+const OLDNAIL={k:'nail',lb:'爪切り（手足不明）',ic:'✂️'};
+const DEF_ITEMS=['nailH','nailF','shave'];
+// 名簿の項目を今の形に（爪切り→手・足、耳掃除はなくした）
+function fixItems(a){a=a||[];const r=[];if(a.includes('nail')){r.push('nailH','nailF')}a.forEach(k=>{if(k!=='nail'&&k!=='ear'&&!r.includes(k))r.push(k)});return r}
 const WD=['日','月','火','水','木','金','土'];
-const ENC_ROSTER={"salt": "Mvvszz3gWyMDSzR+1voGTw==", "iv": "d0lPlAFhG4p7UzU1", "ct": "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", "iter": 200000};
-const ENC_SYNC={"salt": "pogOASmE3ot3rmK1dKDWFg==", "iv": "8poELkVQJcwljBPo", "ct": "iFnkTHibgeWl5K8MF5Jnp0cltTQL0VwpnY9D+FIn+Qh7QZ5jRueku8zbZ+bKWVKSTpz5RXxbLXMe95o51K8EPSGGZfsaE7wc/5/3pT+j8oxeInuxHxRhN3WdNoFR0iip+8AjtIuW5VA0HF6u3seq3gJJ15UnDJ41MlWxPKtHaZO8tHB60EmooiyZPkkoemzlSGt9MKgpsou+J/7UvH6nft3B5QM=", "iter": 200000};
-const BUILD='1205-2211';
+const ENC_ROSTER={"salt": "dvuauV8I04JGeLkcHzPkXA==", "iv": "83DNHuf5nHqxGOOJ", "ct": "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", "iter": 200000};
+const ENC_SYNC={"salt": "Xh6C4ZP8tsdCRJon6OHmUw==", "iv": "anTHhNQMZdvOLUxu", "ct": "QjHHuz0MWxkKt5xQiNvyDNsBN4MKYeKCTXvlDdtaFmP0v9mwGu8U6btppBdH+t+M8f1jwgllOUbo/K/BoQ1PPvCpLajbz9+SY9AHNTaB+0VdR9EsZJ3INZOLWbD4sr6AhJNfXFijZyl+d4KS3RfHS3Jp+M7hF7p+pQC9+dQq1+67hHyCmagWuc2MxzBFeWhjBh7OGAYDSAccz/tViQIi4b5zI+I=", "iter": 200000};
+const BUILD='1221-1140';
 // 公開版：新しい版が出ていたら自動で読み直す（iPadの古い画面が残らないように）
 async function checkUpdate(){
   if(BUILD==='dev'||!/^https?:/.test(location.protocol))return;
@@ -221,13 +226,13 @@ let view={ym:ymOf(new Date()), filter:null, q:''};
 function ymOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function uid(){return Math.random().toString(36).slice(2,9)}
 function personFrom(name,kana,sex,days){
-  const items=['nail','ear']; if(!/女/.test(sex||'')) items.push('shave');
+  const items=['nailH','nailF']; if(!/女/.test(sex||'')) items.push('shave');
   return {id:uid(),order:++personFrom.n,name:name.trim(),kana:(kana||'').trim(),items,days:parseDays(days)};
 }
 personFrom.n=0;
 function parseDays(s){s=s||'';const r=[];WD.forEach((w,i)=>{if(s.includes(w))r.push(i)});return r}
 function load(){
-  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.people){j.log=j.log||[];if(!j.nailMig){for(const ym in j.records||{})for(const pid in j.records[ym]){const x=j.records[ym][pid].nail;if(x){const t=new Date(x.at);j.log.push({pid,k:'nail',d:ymOf(t)+'-'+String(t.getDate()).padStart(2,'0'),at:x.at,by:x.by||''});delete j.records[ym][pid].nail}}j.nailMig=1}if(j.daily){for(const d in j.daily)for(const pid in j.daily[d])j.log.push({pid,d,at:j.daily[d][pid].at,by:j.daily[d][pid].by||''});delete j.daily}return j}}catch(e){}
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.people){j.log=j.log||[];if(!j.nailMig){for(const ym in j.records||{})for(const pid in j.records[ym]){const x=j.records[ym][pid].nail;if(x){const t=new Date(x.at);j.log.push({pid,k:'nail',d:ymOf(t)+'-'+String(t.getDate()).padStart(2,'0'),at:x.at,by:x.by||''});delete j.records[ym][pid].nail}}j.nailMig=1}if(j.daily){for(const d in j.daily)for(const pid in j.daily[d])j.log.push({pid,d,at:j.daily[d][pid].at,by:j.daily[d][pid].by||''});delete j.daily}j.people.forEach(p=>p.items=fixItems(p.items));if(j.prefs)for(const n in j.prefs)j.prefs[n]=fixItems(j.prefs[n]);return j}}catch(e){}
   return {people:SAMPLE.map(a=>personFrom(...a)),records:{},log:[],staff:'',sample:false};
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠ 保存できませんでした')}}
@@ -274,7 +279,7 @@ function sortKey(p){return p.kana||p.name.replace(/^（[^）]*）/,'')}
 function sorted(){return [...S.people].sort((a,b)=>(a.kana&&b.kana)?sortKey(a).localeCompare(sortKey(b),'ja'):((a.order||1e9)-(b.order||1e9)))}
 
 /* ===== 介護記録アプリと共有（同じGoogleスプレッドシートを読み書き） ===== */
-const WHAT={nail:'爪切り',ear:'耳掃除',shave:'髭剃り'}, KOF={'爪切り':'nail','耳掃除':'ear','髭剃り':'shave'};
+const WHAT={nailH:'爪切り（手）',nailF:'爪切り（足）',shave:'髭剃り',nail:'爪切り',ear:'耳掃除'}, KOF={'爪切り（手）':'nailH','爪切り（足）':'nailF','爪切り':'nail','髭剃り':'shave'};
 let RS={users:null,usersAt:0,loaded:{},busy:false,err:''};   // 共有モードの読み込み状態
 function remote(){return !!(S.sync&&S.sync.url)}
 function nkey(s){return String(s||'').replace(/[\s　]/g,'').replace(/^（[^）]*）/,'').replace(/髙/g,'高').replace(/﨑/g,'崎')}
@@ -310,7 +315,7 @@ async function pull(quiet){
       const c=await api('GET',{action:'kConfig'});if(!c.ok)throw new Error(c.message||'読み込めませんでした');
       RS.users=c.users||[];RS.usersAt=Date.now();
       const prefs={...(S.prefs||{})};S.people.forEach(p=>prefs[nkey(p.name)]=p.items);S.prefs=prefs;
-      S.people=RS.users.filter(u=>u&&u.n).map((u,i)=>({id:u.id,order:i+1,name:u.n,kana:u.kana||'',items:prefs[nkey(u.n)]||['nail','ear','shave'],days:[]}));
+      S.people=RS.users.filter(u=>u&&u.n&&!u.end).map((u,i)=>({id:u.id,order:i+1,name:u.n,kana:u.kana||'',items:prefs[nkey(u.n)]?fixItems(prefs[nkey(u.n)]):(u.sex==='女'?['nailH','nailF']:DEF_ITEMS.slice()),days:[]}));
     }
     const ym=view.ym,[from,to]=monthRange(ym);
     const r=await api('GET',{action:'kDays',from,to});if(!r.ok)throw new Error(r.message||'読み込めませんでした');
@@ -322,11 +327,8 @@ async function pull(quiet){
       if(x.t!=='e'||!x.v||x.v.kind!=='groom'||pendIds.has(x.k))return;
       const k=KOF[x.v.data&&x.v.data.what];if(!k)return;
       const at=new Date(x.v.ts||(x.v.d+'T'+(x.v.time||'12:00'))).toISOString();
-      if(k==='ear'){const R=S.records[ym];R[x.v.uid]=R[x.v.uid]||{};R[x.v.uid].ear={at,by:x.v.by||'',eid:x.k}}
-      else S.log.push({pid:x.v.uid,k,d:x.v.d,at,by:x.v.by||'',eid:x.k});
+      S.log.push({pid:x.v.uid,k,d:x.v.d,at,by:x.v.by||'',eid:x.k});
     });
-    // 送信待ちの耳掃除を上書きしないよう戻す
-    (S.pend||[]).forEach(o=>{if(o.v&&o.v.kind==='groom'&&o.v.data.what==='耳掃除'&&o.d.startsWith(ym+'-')){const R=S.records[ym];R[o.v.uid]=R[o.v.uid]||{};R[o.v.uid].ear={at:new Date(o.v.ts).toISOString(),by:o.v.by,eid:o.k}}});
     RS.loaded[ym]=Date.now();RS.err=RS.err&&(S.pend||[]).length?RS.err:'';save();
   }catch(e){RS.err=String(e.message||e);if(!quiet)toast('⚠ 介護記録アプリから読み込めませんでした（通信を確認してください）');}
   showSync();render();
@@ -396,7 +398,7 @@ function render(){
     const complete=ITEMS.every(it=>!p.items.includes(it.k)||isDone(p,it,R));
     return `<div class="person ${complete?'complete':''}">
       <div class="ph"><div><span class="kana">${esc(p.kana)}</span><span class="name">${esc(p.name)}</span>${complete?'<span class="done-badge">完了</span>':''}</div>
-      <div class="days">${p.days.map(d=>WD[d]).join('・')}</div></div>${ITEMS.filter(it=>it.daily&&p.items.includes(it.k)).map(it=>{const ds=dailyDates(p.id,view.ym,it.k);return ds.length?`<div class="hist ${it.k}"><span>${it.ic} ${isCur()?'今月':''}${ds.length}回：${dlist(ds)}</span><button class="undo" data-undo="${p.id}" data-uk="${it.k}">1回もどす</button></div>`:''}).join('')}
+      <div class="days">${p.days.map(d=>WD[d]).join('・')}</div></div>${[...ITEMS,OLDNAIL].filter(it=>it===OLDNAIL?dailyDates(p.id,view.ym,'nail').length:it.daily&&p.items.includes(it.k)).map(it=>{const ds=dailyDates(p.id,view.ym,it.k);return ds.length?`<div class="hist ${it.k}"><span>${it.ic} ${it.sl||it.lb} ${isCur()?'今月':''}${ds.length}回：${dlist(ds)}</span><button class="undo" data-undo="${p.id}" data-uk="${it.k}">1回もどす</button></div>`:''}).join('')}
       <div class="btns">${ITEMS.map(it=>{
         if(!p.items.includes(it.k)) return `<button class="it na" disabled><span class="ic">${it.ic}</span><span class="lb">${it.lb}</span><span class="dt">対象外</span></button>`;
         if(it.daily){
@@ -404,7 +406,7 @@ function render(){
           if(!isCur()) return `<button class="it ${it.k} ${n?'on':''}" disabled><span class="ic">${it.ic}</span><span class="lb">${it.lb}</span><span class="dt">今月 ${n}回</span></button>`;
           const x=dailyGet(p.id,it.k);
           return `<button class="it ${it.k} ${x?'on':''}" data-p="${p.id}" data-k="${it.k}">
-          <span class="ic">${it.ic}</span><span class="lb">${it.lb} ＋1</span>
+          <span class="ic">${it.ic}</span><span class="lb">${it.sl||it.lb} ＋1</span>
           <span class="dt">${x?'今日 '+x+'回':'今日 まだ'}</span><span class="cnt">今月 ${n}回</span></button>`;
         }
         const x=r[it.k];
@@ -425,7 +427,7 @@ document.getElementById('chips').onclick=e=>{const f=e.target.dataset.f;if(f){vi
 document.getElementById('list').onclick=async e=>{
   const u=e.target.closest('[data-undo]');
   if(u){
-    const pid=u.dataset.undo,uk=u.dataset.uk,p=S.people.find(x=>x.id===pid),ui=ITEMS.find(i=>i.k===uk);
+    const pid=u.dataset.undo,uk=u.dataset.uk,p=S.people.find(x=>x.id===pid),ui=[...ITEMS,OLDNAIL].find(i=>i.k===uk);
     const mine=S.log.map((e,i)=>[e,i]).filter(([e])=>e.pid===pid&&lk(e)===uk&&e.d.startsWith(view.ym+'-'));if(!mine.length)return;
     const [last,idx]=mine.sort((a,b)=>a[0].at<b[0].at?-1:1)[mine.length-1];
     if(!await ask(`${p.name}さんの${ui.lb}を1回もどしますか？（${dshort(last.d)}の分）`,'1回もどす',true))return;
@@ -477,7 +479,7 @@ function rosterSheet(){
   <div class="row"><button class="btn pri" id="add">＋ 1人追加</button><button class="btn" id="imp">名簿の取り込み</button><button class="btn" id="rcp">名簿をコピー</button></div>
   <h3>登録中 ${S.people.length}人</h3>
   <div>${sorted().map(p=>`<div class="roster-item"><div class="grow"><b>${esc(p.name)}</b> <small>${esc(p.kana)}</small><br>
-    <small>${p.days.map(d=>WD[d]).join('・')||'曜日未設定'} ／ ${p.items.map(k=>ITEMS.find(i=>i.k===k).lb).join('・')}</small></div>
+    <small>${p.days.map(d=>WD[d]).join('・')||'曜日未設定'} ／ ${p.items.map(k=>(ITEMS.find(i=>i.k===k)||{}).lb).filter(Boolean).join('・')}</small></div>
     <button class="btn" data-edit="${p.id}">編集</button></div>`).join('')}</div>
   <div class="row" style="margin-top:16px"><button class="btn block" id="cl">閉じる</button></div>`);
   document.getElementById('cl').onclick=close;
@@ -490,7 +492,7 @@ function rosterSheet(){
   sheet.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editSheet(b.dataset.edit));
 }
 function editSheet(id){
-  const p=id?S.people.find(x=>x.id===id):{name:'',kana:'',items:['nail','ear','shave'],days:[]};
+  const p=id?S.people.find(x=>x.id===id):{name:'',kana:'',items:DEF_ITEMS.slice(),days:[]};
   open(`<h2>${id?'✏️ 編集':'＋ 利用者を追加'}</h2>
   <p class="hint">お名前</p><input class="field" id="n" value="${esc(p.name)}" placeholder="例：山田 太郎">
   <p class="hint">ふりがな（並び順に使います）</p><input class="field" id="k" value="${esc(p.kana)}" placeholder="例：やまだ たろう">
