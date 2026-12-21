@@ -606,3 +606,77 @@ function kirokuStt_(b){
   var text = (r.results || []).map(function(x){ return (x.alternatives && x.alternatives[0] && x.alternatives[0].transcript) || ''; }).join('');
   return {status:'ok', text: text};
 }
+
+/* ===== 利用者の自動更新（送迎管理の「利用者マスター」から。問い合わせアプリと同じく毎日7〜19時に1時間ごと） =====
+   スクリプトプロパティ KIROKU_SOGEI_SHEET に「デイサービス送迎管理」のスプレッドシートIDを入れる（IDはリポジトリに書かない）。
+   ・送迎管理にいて記録アプリにいない人 → 追加（終了者欄が入っている人は追加しない）
+   ・区分（介護度）が入っている人 → 記録アプリの介護度を合わせる
+   ・終了者欄が入った人 → 「利用終了」にする（記録・利用者は消さない）。この仕組みで終了にした人だけ、終了者欄が空に戻ったら再開
+   ・記録アプリにしかいない人、生年月日・電話番号などはさわらない */
+var KIROKU_SOGEI_WHO = '送迎管理から更新';
+function kirokuNameId_(n){   // 記録アプリの nameId と同じ計算
+  var h = 0x811c9dc5, s = String(n).replace(/[\s　]/g, '');
+  for (var i = 0; i < s.length; i++) { var c = s.codePointAt(i); if (c > 0xffff) i++; h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
+  return 'u' + h.toString(36);
+}
+function kirokuSogeiMaster_(){
+  var id = PropertiesService.getScriptProperties().getProperty('KIROKU_SOGEI_SHEET');
+  if (!id) throw new Error('スクリプトプロパティ KIROKU_SOGEI_SHEET がありません');
+  var sh = SpreadsheetApp.openById(id).getSheetByName('利用者マスター');
+  if (!sh) throw new Error('利用者マスターのシートがありません');
+  var v = sh.getDataRange().getDisplayValues(), hr = -1;
+  for (var r = 0; r < Math.min(v.length, 10); r++) if (v[r].indexOf('氏名') >= 0) { hr = r; break; }
+  if (hr < 0) throw new Error('利用者マスターに「氏名」の列がありません');
+  var col = function(name){ return v[hr].indexOf(name); }, cN = col('氏名'), cL = col('区分'), cE = col('終了者'), out = [];
+  for (var i = hr + 1; i < v.length; i++) {
+    var n = String(v[i][cN] || '').replace(/^[\s　]+|[\s　]+$/g, '');
+    if (!n) continue;
+    var lv = cL >= 0 ? String(v[i][cL] || '').trim() : '';
+    out.push({n: n, lv: /^(要介護[1-5１-５]|要支援[12１２]|事業対象者?)$/.test(lv) ? lv.replace(/[１-５]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }) : '',
+      end: cE >= 0 ? String(v[i][cE] || '').trim() : ''});
+  }
+  return out;
+}
+function kirokuUserSyncPlan_(){
+  var conf = kirokuConfig_(), byKey = {}, ops = [], today = kirokuToday_(), seen = {};
+  conf.users.forEach(function(u){ byKey[kirokuKey_(u.n)] = u; });
+  kirokuSogeiMaster_().forEach(function(m){
+    var k = kirokuKey_(m.n); if (seen[k]) return; seen[k] = 1;
+    var u = byKey[k];
+    if (!u) {
+      if (m.end) return;
+      var nu = {id: kirokuNameId_(m.n), n: m.n, lv: m.lv, warn: ''};
+      if (conf.users.some(function(x){ return x.id === nu.id; })) return;
+      ops.push({t: 'u', k: nu.id, d: '', v: nu, why: '追加'}); return;
+    }
+    var nu2 = JSON.parse(JSON.stringify(u)), why = [];
+    if (m.lv && u.lv !== m.lv) { nu2.lv = m.lv; why.push('介護度 ' + (u.lv || '空') + '→' + m.lv); }
+    if (m.end && !u.end && !u.reopen) { nu2.end = today; nu2.endBy = KIROKU_SOGEI_WHO; nu2.endWhy = m.end; why.push('利用終了（' + m.end + '）'); }
+    else if (!m.end && u.end && u.endBy === KIROKU_SOGEI_WHO) { delete nu2.end; delete nu2.endBy; delete nu2.endWhy; why.push('利用再開'); }
+    if (why.length) ops.push({t: 'u', k: u.id, d: '', v: nu2, why: why.join('・')});
+  });
+  return ops;
+}
+function kirokuUserSync(){   // トリガーから（7〜19時だけ動く）
+  var h = +Utilities.formatDate(new Date(), 'Asia/Tokyo', 'H');
+  if (h < 7 || h > 19) return;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return;
+  try {
+    var ops = kirokuUserSyncPlan_();
+    if (ops.length) kirokuSync_(ops.map(function(o){ return {t: o.t, k: o.k, d: o.d, v: o.v}; }), KIROKU_SOGEI_WHO);
+    PropertiesService.getScriptProperties().setProperty('KIROKU_SOGEI_LAST', Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm') + ' ' + ops.length + '件');
+  } finally { lock.releaseLock(); }
+}
+function 介護記録_利用者自動更新を試す(){   // 書き込まずに、何が変わるかだけログに出す
+  var ops = kirokuUserSyncPlan_();
+  Logger.log(ops.length + '件');
+  ops.forEach(function(o){ Logger.log(o.v.n + '：' + o.why); });
+}
+function 介護記録_利用者自動更新をONにする(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuUserSync') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('kirokuUserSync').timeBased().everyHours(1).create();
+  kirokuUserSync();
+}
+function 介護記録_利用者自動更新をOFFにする(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuUserSync') ScriptApp.deleteTrigger(t); });
+}
