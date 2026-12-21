@@ -640,8 +640,10 @@ function kirokuSogeiMaster_(){
 function kirokuUserSyncPlan_(){
   var conf = kirokuConfig_(), byKey = {}, ops = [], today = kirokuToday_(), seen = {};
   conf.users.forEach(function(u){ byKey[kirokuKey_(u.n)] = u; });
+  // 記録アプリから外した人（スクリプトプロパティ KIROKU_SOGEI_SKIP に名前の配列）は、送迎管理にいても戻さない
+  var skip = {}; try { JSON.parse(PropertiesService.getScriptProperties().getProperty('KIROKU_SOGEI_SKIP') || '[]').forEach(function(s){ skip[kirokuKey_(s)] = 1; }); } catch (e) {}
   kirokuSogeiMaster_().forEach(function(m){
-    var k = kirokuKey_(m.n); if (seen[k]) return; seen[k] = 1;
+    var k = kirokuKey_(m.n); if (seen[k] || skip[k]) return; seen[k] = 1;
     var u = byKey[k];
     if (!u) {
       if (m.end) return;
