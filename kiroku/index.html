@@ -232,6 +232,7 @@ tr.walarm>td.nm{color:#b3121f;font-weight:800}
 .mini.wpaid.on{background:var(--amber);border-color:var(--amber);color:#fff}
 .wnow{font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid var(--accent)}.wnow.paid{border-color:var(--amber)}
 .wnow .yen{margin-left:8px;font-size:13px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff}.wnow.paid .yen{background:var(--amber)}
+.snbox input{font-weight:700}.list-pick .opt:has(.snsub){padding-top:7px;padding-bottom:7px}.snsub{display:block;font-size:12px;font-weight:600;opacity:.8;line-height:1.3;margin:1px 0}
 .wlist{display:flex;flex-wrap:wrap;gap:6px;min-width:220px}
 .wchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:2px 2px 2px 10px;border-radius:999px;background:var(--accent-bg);white-space:nowrap}.wchip.paid{background:var(--amber-bg)}
 .tlpick{min-width:96px}.tlpick.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -1406,10 +1407,12 @@ let bulkDrink='お茶';
 const bulkSelT=new Set();   // 一括入力の排泄：まとめて記録する人
 function viewBulk(){
   const ids=todayIds();
-  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['water','水分'],['toilet','排泄'],['bath','入浴'],['rec','レク'],['weight','体重']];
+  const segs=[['pick','送迎'],['vital','バイタル'],['meal','食事'],['snack','おやつ・水分'],['water','水分'],['toilet','排泄'],['bath','入浴'],['rec','レク'],['weight','体重']];
   let h=banner()+`<div class="bar"><div class="seg">${segs.map(([k,n])=>`<button data-act="bk" data-kind="${k}" class="${bulkKind===k?'on':''}">${KINDS[k].i} ${n}</button>`).join('')}</div>
     <div class="sp" style="flex:1"></div><span class="count">${ids.length}名</span></div>`;
   if(bulkKind==='meal') h+=`<div class="daybox"><b>🍚 今日の献立</b><span style="flex:1;font-size:17px">${esc(calOf('menu'))||'<span class="hint">まだ入っていません</span>'}</span><button class="btn ghost" data-act="cal" data-type="menu">📅 献立カレンダー</button></div>`;
+  if(bulkKind==='snack'&&ids.length){ const left=ids.filter(id=>snackTodo(id)).length;
+    h+=`<div class="daybox snbox"><b>🍪 今日のおやつ</b><input id="snWhat" value="${esc(todaySnack())}" placeholder="例：どら焼き、ゼリー"><button class="btn primary" data-act="bsall">✅ まとめて入力${left?`（あと${left}名）`:''}</button><span class="hint" style="flex-basis:100%">「まとめて入力」を押すと、まだ入っていない人が全員選ばれます。量とお茶を選んで「保存」を押し、違う人だけ下の表で直します。</span></div>`; }
   if(bulkKind==='rec') h+=`<div class="daybox"><button type="button" class="tledit" data-act="tlEdit" data-type="rec">🎲 <b>今日のレク</b> ${calOf('rec')?esc(calOf('rec')):'<span class="hint">未入力</span>'} <span class="pen">✏️ 押すと入れられます（2つ以上もOK）</span></button><button class="btn ghost" data-act="cal" data-type="rec">📅 レクカレンダー</button></div>`;
   if(bulkKind==='water'){ const py=drinkYen(bulkDrink);
     h+=`<div class="wpick"><div class="wgrp free"><div class="wcap">🍵 無料の飲み物</div><div class="minis">${FREE_DRINKS.filter(v=>v!=='その他').map(v=>`<button class="mini wfree ${bulkDrink===v?'on':''}" data-act="bdk" data-v="${v}">${v}</button>`).join('')}</div></div>
@@ -1424,6 +1427,7 @@ function viewBulk(){
   h+='<div class="scrollx"><table class="btable"><thead><tr><th>利用者</th>';
   if(bulkKind==='vital') h+='<th>体温 ℃</th><th>血圧 上</th><th>血圧 下</th><th>脈拍</th><th>SpO2 %</th><th></th>';
   if(bulkKind==='meal') h+='<th>時刻</th><th>主食（割）</th><th>副食（割）</th><th>汁物（割）</th><th>お茶（ml）</th><th></th>';
+  if(bulkKind==='snack') h+='<th>時刻</th><th>おやつ（割）</th><th>飲み物（ml）</th><th></th>';
   if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}${drinkYen(bulkDrink)?'・有料':''}）</th><th>今日入れた分（間違えたら ✕ で取り消し）</th><th>本日合計</th>`;
   if(bulkKind==='rec') h+='<th>レク（参加した時刻）</th><th>参加の様子</th>';
   if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
@@ -1443,6 +1447,13 @@ function viewBulk(){
       const sel=(f)=>`<td><div class="minis nw">${['10','8','5','3','0'].map(v=>`<button class="mini ${x[f]===v?'on':''}" data-act="bm" data-f="${f}" data-v="${v}">${v}</button>`).join('')}</div></td>`;
       const t=first?first.time:'';
       h+=`<td><button class="mini pkt ${t==='12:00'?'on':''}" data-act="bmt" data-t="12:00">12:00</button></td>`+sel('main')+sel('side')+sel('soup')+(w=>`<td><div class="minis nw">${['100','150','200'].map(v=>`<button class="mini wfree ${w&&w.data.ml===v?'on':''}" data-act="bmw" data-v="${v}">${v}</button>`).join('')}</div></td>`)(lunchWaterOf(first))+`<td class="saved">${first?`✓ ${t}<br><button class="mini" data-act="bmx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:''}</td>`;
+    }
+    if(bulkKind==='snack'){
+      const t=first?first.time:'', w=snackWaterOf(first), no=first?'':snackNote(id);
+      h+=`<td><button class="mini pkt ${t===SNACK_T?'on':''}" data-act="bst" data-t="${SNACK_T}">${SNACK_T}</button></td>
+        <td><div class="minis nw">${SNACK_AMT.map(v=>`<button class="mini ${x.amt===v?'on':''}" data-act="bs" data-v="${v}">${v}</button>`).join('')}</div></td>
+        <td><div class="minis nw">${['100','150','200'].map(v=>`<button class="mini wfree ${w&&w.data.ml===v?'on':''}" data-act="bsw" data-v="${v}">${v}</button>`).join('')}</div>${w&&(w.data.what!=='お茶'||!['100','150','200'].includes(w.data.ml))?`<div class="hint" style="font-size:13px;margin-top:2px">${esc(w.data.what)} ${esc(w.data.ml)}ml</div>`:''}</td>
+        <td class="saved">${first?`✓ ${t}${x.amt&&!SNACK_AMT.includes(x.amt)?` ${esc(x.amt)}割`:''}<br><button class="mini" data-act="bsx" style="margin-top:4px;color:var(--red)">↩ 取消</button>`:no?`<span class="hint">${esc(no)}</span>`:''}</td>`;
     }
     if(bulkKind==='water'){
       const ml=es.filter(e=>e.kind==='water').reduce((a,e)=>a+(+e.data.ml||0),0);
@@ -1479,11 +1490,12 @@ function viewBulk(){
   });
   h+='</tbody></table></div>';
   if(bulkKind==='meal') h+=`<div class="hint" style="margin-top:8px">食事を入れると、昼食時のお茶（150ml）も一緒に入ります。量が違うときは「お茶」の数字を押して直します。押した割をもう一度押すと外れます。その人の食事をまるごと消すときは右の「↩ 取消」。</div>`;
+  if(bulkKind==='snack') h+=`<div class="hint" style="margin-top:8px">割を押すと、15:00のおやつと、お茶150mlが一緒に入ります。量が違うときは「飲み物」の数字を押して直します（もう一度押すと外れます）。ここで入れた飲み物は「水分」の本日合計にも入るので、水分のほうに入れ直さなくて大丈夫です。</div>`;
   if(bulkKind==='vital') h+=`<div class="hint" style="margin-top:8px">入力するとすぐ保存されます。赤枠は目安外（体温37.5以上、血圧上160以上／90未満、脈拍100以上／50未満、SpO2 93未満）。目安は試作用の仮の値です。</div>`;
   if(bulkKind==='rec') h+=`<div class="hint" style="margin-top:8px">「14:30」を押すと、上の「今日のレク」の内容で、その時刻のレク記録（参加）が入ります。見学・不参加などは右のボタンで変えられます。今日のレクは「📅 レクカレンダー」で月ごとに入れておくと、毎日出ます。</div>`;
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
   if(bulkKind==='toilet') h+=`<div class="hint" style="margin-top:8px">入れる内容（種類・場所・量・便の性状・介助・失禁・パットなどの有料品・メモ）は、1人ずつの排泄の画面と同じです。入れた記録は「今日の排泄」を押すと直せます。間違えたら ✕ を2回押すと取り消せます。</div>`;
-  if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">① 上で飲み物を選ぶ（有料はオレンジ色）→ ② その人の「＋100」などを押す。押すたびに、その時刻で1杯分が記録されます。間違えたら「今日入れた分」の ✕ で取り消せます。</div>`;
+  if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">① 上で飲み物を選ぶ（有料はオレンジ色）→ ② その人の「＋100」などを押す。押すたびに、その時刻で1杯分が記録されます。間違えたら「今日入れた分」の ✕ で取り消せます。15時のおやつの時の飲み物は「🍪 おやつ・水分」で、おやつと一緒に入れられます。</div>`;
   return h;
 }
 
@@ -1635,7 +1647,10 @@ function bindMain(){
       else if(a==='toRenraku'){ tab='renraku'; render(); scrollTo(0,0); }
       else if(a==='ropen'){ personId=el.dataset.id; render(); scrollTo(0,0); }
       else if(a==='rback'){ personId=null; render(); }
-      else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'){ bulkTap(el,a); }
+      else if(a==='bm'||a==='bmx'||a==='bb'||a==='bw'||a==='bp'||a==='br'||a==='brj'||a==='bmt'||a==='bwx'||a==='bs'||a==='bst'||a==='bsw'){ bulkTap(el,a); }
+      else if(a==='bsall'){ needStaff(openSnackAll); }
+      else if(a==='bsx'){ if(!el.dataset.sure){ el.dataset.sure=1; el.textContent='もう一度押すと取消'; setTimeout(()=>{ if(el.isConnected){ delete el.dataset.sure; el.textContent='↩ 取消'; } },4000); return; }
+        needStaff(()=>{ const uid=el.closest('tr').dataset.uid, e=snackOf(uid); if(!e) return; setSnackWater(e,''); S.entries=S.entries.filter(x=>x!==e); save(); render(); toast(`取り消しました：${dn(userById(uid).n)} 様のおやつ・水分`); }); }
       else if(a==='btsel'){ const id=el.closest('tr').dataset.uid; bulkSelT.has(id)?bulkSelT.delete(id):bulkSelT.add(id); render(); }
       else if(a==='btall'){ const ids=todayIds(); if(bulkSelT.size===ids.length) bulkSelT.clear(); else ids.forEach(id=>bulkSelT.add(id)); render(); }
       else if(a==='btgo'){ const ids=todayIds().filter(id=>bulkSelT.has(id)); if(!ids.length){ toast('人を選んでください'); return; } openSheet(ids[0],'toilet',null,null,ids); }
@@ -1655,6 +1670,7 @@ function bindMain(){
       else if(a==='uend'){ uEnded=!uEnded; uq=''; render(); }
     };
   });
+  const snw=document.getElementById('snWhat'); if(snw) snw.onchange=()=>setTodaySnack(snw.value.trim());
   document.querySelectorAll('#main input[data-bpt]').forEach(inp=>{
     inp.onchange=()=>{ if(!/^\d\d:\d\d$/.test(inp.value)) return; needStaff(()=>{ setPick(inp.closest('tr').dataset.uid,inp.dataset.bpt,inp.value); render(); }); };
   });
@@ -1697,10 +1713,51 @@ function setLunchWater(m,ml){ const id=m.uid+'mw'+m.d.replace(/-/g,''); let w=S.
   Object.assign(w,{time:m.time,data:{...w.data,ml:String(ml),what:w.data.what||'お茶',with:'昼食'},by:S.me,ts:Date.now()}); }
 // おやつと水分もセット：おやつの記録の中で入れた水分は、同じ時刻の「水分（おやつ時）」になる
 function snackWaterOf(m){ return m&&S.entries.find(x=>x.id===m.uid+'sw'+m.d.replace(/-/g,'')); }
-function setSnackWater(m,ml){ const id=m.uid+'sw'+m.d.replace(/-/g,''); let w=S.entries.find(x=>x.id===id);
+function setSnackWater(m,ml,what){ const id=m.uid+'sw'+m.d.replace(/-/g,''); let w=S.entries.find(x=>x.id===id);
   if(!ml){ if(w) S.entries=S.entries.filter(x=>x!==w); return; }
   if(!w){ w={id,d:m.d,uid:m.uid,time:m.time,kind:'water',data:{},by:S.me,ts:Date.now()}; S.entries.push(w); }
-  Object.assign(w,{time:m.time,data:{...w.data,ml:String(ml),what:w.data.what||'お茶',with:'おやつ'},by:S.me,ts:Date.now()}); }
+  Object.assign(w,{time:m.time,data:{...w.data,ml:String(ml),what:what||w.data.what||'お茶',with:'おやつ'},by:S.me,ts:Date.now()}); }
+/* 一括入力：おやつ・水分 */
+const SNACK_T='15:00', SNACK_AMT=['10','8','5','3','0'], bulkSnack={};
+function snackOf(uid,d=dayStr()){ return entriesOf(uid,d).find(e=>e.kind==='snack'); }
+// 今日のおやつ：この画面で入れた名前。まだなら、その日の記録に入っている名前
+function todaySnack(d=dayStr()){ if(bulkSnack[d]!=null) return bulkSnack[d]; const e=S.entries.filter(x=>x.d===d&&x.kind==='snack'&&x.data.what).pop(); return e?e.data.what:''; }
+// 名前を直したら、同じ名前・名前なしで入れてあるその日の記録もそろえる（1人だけ別の物にした記録はそのまま）
+function setTodaySnack(v){ const d=dayStr(), old=todaySnack(d); if(v===old) return; bulkSnack[d]=v; if(!v) return;
+  const es=S.entries.filter(x=>x.d===d&&x.kind==='snack'&&(!x.data.what||x.data.what===old)); if(!es.length) return;
+  needStaff(()=>{ es.forEach(e=>{ e.data.what=v; e.by=S.me; e.ts=Date.now(); }); save(); toast(`入力済みの${es.length}名も「${v}」にしました`); }); }
+function addSnack(uid,amt,ml,drink){ const e=upsertFirst(uid,'snack',{amt}); e.time=SNACK_T; if(todaySnack()) e.data.what=todaySnack(); setSnackWater(e,ml,drink); }
+function snackNote(uid){ return isSkip(uid,'snack')?'今日はいらない':isHalf(userById(uid))?'午前利用':''; }
+function snackTodo(uid){ return !snackOf(uid)&&!snackNote(uid); }
+// まだ入っていない人を全員選んだ状態で開く。入力済みの人は出さない（上書きしない）
+function openSnackAll(){
+  const ids=todayIds().filter(id=>!snackOf(id)), done=todayIds().length-ids.length;
+  if(!ids.length){ toast('全員のおやつ・水分が入っています'); return; }
+  const on=new Set(ids.filter(snackTodo)), pick={amt:'',drink:'お茶',ml:'150'};
+  // 15時ごろの飲み物を「水分」で先に入れてある人は、二重にならないように知らせる
+  const sub=id=>{ const u=userById(id), w=entriesOf(id).find(e=>e.kind==='water'&&!isSetWater(e)&&e.time>='14:45'&&e.time<='15:45');
+    return [snackNote(id),u.warn?'⚠ '+u.warn:'',w?`💧 ${w.time} ${w.data.what||'水分'} 入力済み`:''].filter(Boolean).map(t=>`<small class="snsub">${esc(t)}</small>`).join(''); };
+  sh.innerHTML=`<h3>🍪 おやつと水分をまとめて保存</h3><div class="who">まだ入っていない人を選んであります。違う人は押して外してください。${done?`入力済みの${done}名はそのままです。`:''}</div>
+    <div class="field"><label>今日のおやつ</label><input class="tsearch" id="saWhat" value="${esc(todaySnack())}" placeholder="例：どら焼き、ゼリー"></div>
+    <div class="field"><label>食べた量（割）</label>${opts('amt',SNACK_AMT,'')}</div>
+    <div class="field"><label>飲み物</label>${opts('drink',FREE_DRINKS.filter(v=>v!=='その他'),pick.drink)}</div>
+    <div class="field"><label>飲んだ量（ml）</label>${opts('ml',['100','150','200','250','300','なし'],pick.ml)}</div>
+    <div class="rbtns" style="margin:14px 0 6px;align-items:center"><button type="button" class="btn ghost" id="saAll">全員選ぶ</button><button type="button" class="btn ghost" id="saNone">全部外す</button><span class="hint" id="saN"></span></div>
+    <div class="list-pick">${ids.map(id=>`<button type="button" class="opt" data-id="${id}">${esc(dn(userById(id).n))}${sub(id)}</button>`).join('')}</div>
+    <div class="acts"><button type="button" class="btn ghost" id="saCancel">やめる</button><button type="button" class="btn primary" id="saSave"></button></div>`;
+  const draw=()=>{ sh.querySelectorAll('.list-pick .opt').forEach(b=>b.classList.toggle('on',on.has(b.dataset.id)));
+    document.getElementById('saN').textContent=`${on.size}人を選んでいます`; document.getElementById('saSave').textContent=`${on.size}人のおやつと水分を保存`; };
+  sh.querySelectorAll('.opts').forEach(g=>g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ pick[g.dataset.name]=b.dataset.v; g.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o===b)); }));
+  sh.querySelectorAll('.list-pick .opt').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; on.has(id)?on.delete(id):on.add(id); draw(); });
+  document.getElementById('saAll').onclick=()=>{ ids.forEach(id=>on.add(id)); draw(); };
+  document.getElementById('saNone').onclick=()=>{ on.clear(); draw(); };
+  document.getElementById('saCancel').onclick=closeSheet;
+  document.getElementById('saSave').onclick=()=>{ if(!on.size){ toast('人を選んでください'); return; } if(!pick.amt){ toast('食べた量（割）を選んでください'); return; }
+    setTodaySnack(document.getElementById('saWhat').value.trim());
+    const go=[...on].filter(id=>!snackOf(id));   // 開いている間に別の端末で入った人は上書きしない
+    go.forEach(id=>addSnack(id,pick.amt,pick.ml==='なし'?'':pick.ml,pick.drink)); save(); closeSheet(); render(); toast(`${go.length}人のおやつと水分を保存しました`); };
+  draw(); sh.scrollTop=0; ov.classList.add('show');
+}
 function isSetWater(e){ return /(mw|sw)\d{8}$/.test(e.id||''); }
 function bulkVital(inp){
   const err=vitalErr(inp.dataset.bv,inp.value);
@@ -1756,6 +1813,15 @@ function bulkTap(el,a){
     if(a==='bm'){ const had=S.entries.some(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); const e=upsertFirst(uid,'meal',{[el.dataset.f]:el.dataset.v}); if(!had){ e.time='12:00'; setLunchWater(e,'150'); save(); } }   // 食事は12:00で入れる（時刻は左で直せる）
     if(a==='bmt'){ const e=upsertFirst(uid,'meal',{}); e.time=el.dataset.t==='now'?nowHM():el.dataset.t; const w=lunchWaterOf(e); setLunchWater(e,w?w.data.ml:'150'); save(); }
     if(a==='bmw'){ const e=S.entries.find(x=>x.d===dayStr()&&x.uid===uid&&x.kind==='meal'); if(!e){ toast('先に主食・副食の割を入れてください'); return; } const w=lunchWaterOf(e); setLunchWater(e,w&&w.data.ml===el.dataset.v?'':el.dataset.v); save(); }
+    if(a==='bs'){ const e=snackOf(uid), v=el.dataset.v;
+      if(!e) addSnack(uid,v,'150');
+      else { if(e.data.amt===v) delete e.data.amt; else e.data.amt=v; e.by=S.me; e.ts=Date.now();   // 選んである割をもう一度押すと外れる
+        if(!e.data.amt&&!e.data.help&&!e.data.memo){ setSnackWater(e,''); S.entries=S.entries.filter(x=>x!==e); } }
+      save(); }
+    if(a==='bst'||a==='bsw'){ const e=snackOf(uid); if(!e){ toast('先におやつの割を入れてください'); return; } const w=snackWaterOf(e);
+      if(a==='bst'){ e.time=el.dataset.t; e.by=S.me; e.ts=Date.now(); if(w) setSnackWater(e,w.data.ml); }
+      else setSnackWater(e,w&&w.data.ml===el.dataset.v?'':el.dataset.v);
+      save(); }
     if(a==='bwx'){ const e=S.entries.find(x=>x.id===el.dataset.eid); S.entries=S.entries.filter(x=>x.id!==el.dataset.eid); save(); if(e) toast(`取り消しました：${dn(userById(uid).n)} 様 ${e.data.what||'水分'} ${e.data.ml}ml`); }
     if(a==='bb'){
       const d=dayStr();
