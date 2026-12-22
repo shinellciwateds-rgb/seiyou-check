@@ -238,6 +238,7 @@ tr.walarm>td.nm{color:#b3121f;font-weight:800}
 .tlpick{min-width:96px}.tlpick.on{background:var(--accent);border-color:var(--accent);color:#fff}
 tr.tlsel td{background:var(--accent-bg)}
 tr.tlsel .wchip:not(.paid){background:#fff}
+.wchip.bchip{white-space:normal;border-radius:16px}.bchip .tlchip{text-align:left}.mini.bone{white-space:nowrap}.minis.bmin{min-width:276px}@media(max-width:800px){.btable td:has(.bmin),.btable td:has(.bmin)~td{padding-left:6px;padding-right:6px}}
 .tlchip{border:0;background:transparent;font:inherit;font-weight:700;padding:6px 2px;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 .wx.sure{width:auto;padding:0 8px;background:var(--red);color:#fff;font-size:13px;border-radius:999px}
 .tlbox .btn[disabled]{opacity:.45}
@@ -1438,7 +1439,7 @@ function viewBulk(){
   if(bulkKind==='snack') h+='<th>時刻</th><th>おやつ（割）</th><th>飲み物（ml）</th><th></th>';
   if(bulkKind==='water') h+=`<th>水分を追加（${esc(bulkDrink)}${drinkYen(bulkDrink)?'・有料':''}）</th><th>今日入れた分（間違えたら ✕ で取り消し）</th><th>本日合計</th>`;
   if(bulkKind==='rec') h+='<th>レク（参加した時刻）</th><th>参加の様子</th>';
-  if(bulkKind==='bath') h+='<th>入浴</th><th></th>';
+  if(bulkKind==='bath') h+='<th>入浴</th><th>1人ずつ</th><th style="white-space:normal">今日の入浴（押すと直せます）</th>';
   if(bulkKind==='toilet') h+='<th>選ぶ</th><th>1人ずつ</th><th>今日の排泄（押すと直せます）</th><th>回数</th>';
   if(bulkKind==='nap') h+='<th>寝た人を選ぶ</th><th>1人ずつ</th><th>今日の午睡（押すと直せます）</th>';
   if(bulkKind==='pick') h+='<th>お迎え（着いた時刻）</th><th>お送り（出発した時刻）</th>';
@@ -1499,8 +1500,12 @@ function viewBulk(){
         <td><button class="mini" data-act="btone">＋ 記録</button></td>
         <td><div class="wlist">${ns.map(e=>`<span class="wchip"><button class="tlchip" data-act="edit" data-eid="${e.id}">${esc(lab(e))}</button><button class="wx" data-act="btx" data-eid="${e.id}" aria-label="取り消し">✕</button></span>`).join('')||`<span class="hint">${isHalf(u)?'午前利用':'まだありません'}</span>`}</div></td>`;
     }
-    if(bulkKind==='bath'){
-      h+=`<td><div class="minis">${['一般浴','リフト浴','シャワー浴','清拭','中止','なし'].map(v=>`<button class="mini ${(first?x.how:'')===v?'on':''}" data-act="bb" data-v="${v}">${v}</button>`).join('')}</div></td><td class="saved">${first?'✓ '+first.time:''}</td>`;
+    if(bulkKind==='bath'){   // 記録がある人は「直す」にして、同じ日の入浴が二重に入らないようにする
+      const bs=es.filter(e=>e.kind==='bath');
+      const lab=e=>{ const d=e.data, skin=d.skin&&d.skin!=='異常なし'?'皮膚：'+d.skin:''; return [e.time,d.how,d.how==='中止'?d.stop:d.help,skin,d.after,d.memo?'📝メモあり':''].filter(Boolean).join(' '); };
+      h+=`<td><div class="minis bmin">${['一般浴','リフト浴','シャワー浴','清拭','中止','なし'].map(v=>`<button class="mini ${(first?x.how:'')===v?'on':''}" data-act="bb" data-v="${v}">${v}</button>`).join('')}</div></td>
+        <td>${first?`<button class="mini bone" data-act="edit" data-eid="${first.id}">✏️ 直す</button>`:'<button class="mini bone" data-act="btone">＋ 記録</button>'}</td>
+        <td><div class="wlist">${bs.map(e=>`<span class="wchip bchip"><button class="tlchip" data-act="edit" data-eid="${e.id}">${esc(lab(e))}</button><button class="wx" data-act="btx" data-eid="${e.id}" aria-label="取り消し">✕</button></span>`).join('')||'<span class="hint">まだありません</span>'}</div></td>`;
     }
     h+='</tr>';
   });
@@ -1512,6 +1517,7 @@ function viewBulk(){
   if(bulkKind==='pick') h+=`<div class="hint" style="margin-top:8px">9:00・9:30・10:30、お送りの16:00、午前利用の12:00・12:30はボタン1回で、その時刻の送迎記録（送迎車）が入ります。ほかの時刻は時刻の欄に入れるか「今」を押してください。押し直すと時刻が変わります。ご家族送迎や乗降の様子は、利用者の画面の「送迎」から直せます。</div>`;
   if(bulkKind==='toilet') h+=`<div class="hint" style="margin-top:8px">入れる内容（種類・場所・量・便の性状・介助・失禁・パットなどの有料品・メモ）は、1人ずつの排泄の画面と同じです。入れた記録は「今日の排泄」を押すと直せます。間違えたら ✕ を2回押すと取り消せます。</div>`;
   if(bulkKind==='nap') h+=`<div class="hint" style="margin-top:8px">時間・場所・メモは、1人ずつの午睡の画面と同じです。時間が違う人は、「今日の午睡」を押すと直せます。間違えたら ✕ を2回押すと取り消せます。</div>`;
+  if(bulkKind==='bath') h+=`<div class="hint" style="margin-top:8px">「一般浴」などを押すと、今まで通りすぐ記録されます。介助・皮膚の状態・入浴後にしたこと・メモも入れるときは、その人の「＋ 記録」を押します（1人ずつの入浴の画面と同じです）。入れた後は「✏️ 直す」で直せます。間違えたら ✕ を2回押すと取り消せます。</div>`;
   if(bulkKind==='water') h+=`<div class="hint" style="margin-top:8px">① 上で飲み物を選ぶ（有料はオレンジ色）→ ② その人の「＋100」などを押す。押すたびに、その時刻で1杯分が記録されます。間違えたら「今日入れた分」の ✕ で取り消せます。15時のおやつの時の飲み物は「🍪 おやつ・水分」で、おやつと一緒に入れられます。</div>`;
   return h;
 }
