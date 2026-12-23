@@ -1154,8 +1154,8 @@ function renderPlan(m){
   let h=`<div class="kd"><div class="kd-h"><div><b>📄 計画書の期限</b>　ケアプラン・通所介護計画書・保険証の期限と取り寄せ状況</div><button class="btn ghost" id="kdPrint">🖨 一覧を印刷</button></div>
   <div class="kd-hint">まだ対応していない方：<button class="kd-lk" data-kf="todo"><b>${todo}人</b></button>　各行の「📨 依頼済みにする」で、ケアマネへの依頼や作成の状況を残せます（<b>全部のiPadで共有</b>）。</div>
   <div class="kd-sum">${box('red','期限切れあり',cnt.red,'r')}${box('amber','30日以内に期限',cnt.amber,'a')}${box('nocp','ケアプランなし',cnt.nocp,'')}${box('nodp','通所介護計画書なし',cnt.nodp,'')}</div>`;
-  const stc=KD_STS.map(x=>[x,P.filter(p=>{ const y=kdStOf(p.n); return y&&y[0]===x[0]; }).length]).filter(a=>a[1]);
-  if(stc.length) h+=`<div class="kd-stbar"><span class="kd-hint" style="margin:0">いまの状況：</span>${stc.map(([x,n])=>`<button class="kd-stc ${kdF==='st:'+x[0]?'on':''}" style="${kdF==='st:'+x[0]?'background:'+x[2]:'color:'+x[2]+';border-color:'+x[2]}" data-kf="st:${x[0]}">${x[1]} ${n}</button>`).join('')}</div>`;
+  const stc=KD_STS.map(x=>[x,P.filter(p=>{ const y=kdStOf(p.n); return y&&y[0]===x[0]; }).length]);
+  h+=`<div class="kd-stbar"><span class="kd-hint" style="margin:0">いまの状況：</span>${stc.map(([x,n])=>`<button class="kd-stc ${kdF==='st:'+x[0]?'on':''}" style="${kdF==='st:'+x[0]?'background:'+x[2]:'color:'+x[2]+';border-color:'+x[2]}${n?'':';opacity:.45'}" data-kf="st:${x[0]}">${x[1]} <b>${n}</b>人</button>`).join('')}</div>`;
   h+=`<div class="kd-tools"><input class="kd-search" id="kdQ" placeholder="🔍 名前でさがす" value="${esc(kdQ)}">${kdF!=='all'?`<button class="kd-chip" data-kf="all">✕ 絞り込みをやめる</button>`:'<span class="kd-hint" style="margin:0">あいうえお順。上の数字を押すと絞り込めます。</span>'}</div><div class="kd-dl">`;
   h+=L.map(p=>{
     const c=p.cp, ce=kdCpEnd(p); let ex=''; if(c){ if(c.note) ex=esc(c.note); else if(c.cert&&c.cert<c.end) ex='認定期間の終わり'; }
