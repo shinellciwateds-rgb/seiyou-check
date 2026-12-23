@@ -455,7 +455,7 @@ function summaryRows(q){ if(q.kind==='r') return summaryRowsR(q); const w=q.who;
    ['希望',[q.want.freq||'',q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,dates].filter(Boolean).join('　')],
    ['他事業所',q.other],['採否',q.adopt?q.adopt+(q.adoptAt?`（${q.adoptAt}）`:''):''],
    ['結果',{A:'A 体験・見学が決定',B:'B 施設長に確認して返事',C:'C 返事待ち',D:'D 他事業所に決定'}[q.res.st]||''],
-   ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
+   ['返事する人',q.res.reply],['受付者',q.by],['対応済み',doneLabel(q)],['メモ',q.memo]]; }
 function memoPanel(q){ const rows=summaryRows(q).map(([k,v])=>`<div class="mrow"><div class="k">${k}</div><div class="v ${v?'':'none'}">${v?esc(v):'—'}</div></div>`).join('');
   const f=flags(q).map(([c,m])=>`<div class="flag ${c}">${esc(m)}</div>`).join('');
   return `<div class="panel"><h4>🧾 受付メモ（自動作成）</h4><button class="btn ghost" onclick="atPick()" style="width:100%;margin-bottom:8px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;text-align:left"><span style="white-space:nowrap">📅 ${fmtD(q.at)} 受付</span><span style="font-size:13px;color:var(--accent)">✎ 来た日を変える</span></button>${rows}${f?`<div class="flags">${f}</div>`:''}
@@ -690,7 +690,7 @@ function summaryRowsR(q){ const w=q.who; const d=q.d; const D=days();
    ['体調など',[...d.body,d.lv].filter(Boolean).join('・')],
    ['そのほか',[...d.fam,...d.comp,d.tone,d.fee,...d.svc,...d.doc].filter(Boolean).join('・')],
    ['対応',q.act],['結果',{A:'A 対応済み',B:'B 施設長に確認して返事',C:'C 返事・連絡待ち',D:'D できないとお伝えした'}[q.res.st]||''],
-   ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
+   ['返事する人',q.res.reply],['受付者',q.by],['対応済み',doneLabel(q)],['メモ',q.memo]]; }
 function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); S.draft=null; window._back=null; window._oc=null; window._uk=''; window._uw=''; step=0; tab='new'; render(); scrollTo(0,0); }
 
 /* ---------- render ---------- */
@@ -722,7 +722,7 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
   ['#toList','#toList2'].forEach(id=>{ if($(id)) $(id).onclick=()=>{ autosave(); backToList(); }; });
   m.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ const a=q.want.wd,i=a.indexOf(b.dataset.wd); i<0?a.push(b.dataset.wd):a.splice(i,1); autosave(); render(); });
   m.querySelectorAll('.cd[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k,a=q.want.dates,i=a.indexOf(k); i<0?a.push(k):a.splice(i,1); a.sort(); autosave(); render(); });
-  m.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ const a=q.res.done,i=a.indexOf(b.dataset.td); i<0?a.push(b.dataset.td):a.splice(i,1); autosave(); render(); });
+  m.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ const a=q.res.done,i=a.indexOf(b.dataset.td); i<0?a.push(b.dataset.td):a.splice(i,1); markDoneAt(q); if(isDone(q)) toast(doneDate(q)+' 対応済みになりました'); autosave(); render(); });
   m.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{ window._oc=b.dataset.oc; render(); });
   m.querySelectorAll('[data-faq]').forEach(b=>b.onclick=()=>{ $('#faq').innerHTML=`<div class="say" style="margin-top:8px">${FAQ[b.dataset.faq]}</div>`; });
   const ad=window._adv; window._adv=null;
@@ -752,6 +752,11 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
 function done(q,i){ if(q.kind==='r') return !![q.u&&q.who.type,q.what.length,q.what.length&&q.d,q.res.st][i]; return [q.who.type,q.what.length,q.p.area&&q.p.lv,q.want.dates.length||q.want.wd.length,q.res.st][i]?true:false; }
 function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); S.draft=null; window._back=null; window._oc=null; step=0; tab='new'; render(); scrollTo(0,0); }
 function isDone(q){ return !!q.fin||(!!q.res.st&&todos(q).every(x=>q.res.done.includes(x))); }
+// 対応済みになった日（「対応済みに」ボタンの日、または やることが全部終わった日）
+function mdNow(){ const d=new Date(); return `${d.getMonth()+1}/${d.getDate()}`; }
+function doneDate(q){ return (q.fin&&q.fin!=='1')?q.fin:(q.doneAt||''); }
+function doneLabel(q){ if(!isDone(q)) return ''; const d=doneDate(q); return d?d+' 対応済み':'対応済み'; }
+function markDoneAt(q){ if(isDone(q)){ if(!q.doneAt) q.doneAt=mdNow(); } else q.doneAt=''; }
 function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'all'); const df=S._df||'all';
   const okA=q=>af==='all'||(q.kind!=='r'&&(af==='mi'?!q.adopt:q.adopt===af));
   const inK=q=>lf==='all'||(lf==='r')===(q.kind==='r'); const keep=window._keep||(window._keep=new Set()); const okD=q=>df==='all'||keep.has(q.id)||(df==='done')===isDone(q);
@@ -768,19 +773,19 @@ function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'
   m.innerHTML=fbar+dbar+abar+`<div class="qlist">`+qs.map(q=>{ const left=todos(q).filter(x=>!q.res.done.includes(x));
     const R=q.kind==='r'; const nm=R?(q.u?q.u+' 様':'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）'); const fr=(R?summaryRows(q)[1][1]:summaryRows(q)[0][1])||'相手未選択';
     const sub=R?(uInfo(q.u)||{}).lv||'':[q.p.lv,q.p.area].filter(Boolean).join('・');
-    return `<div class="qrow"><button class="qcard ${R?'r':''}" data-id="${q.id}"><div><div class="t"><span class="ktag ${R?'r':''}">${R?'利用者の相談':'新規'}</span>${isDone(q)?`<span class="adb y">✔ 対応済み${q.fin&&q.fin!=='1'?' '+esc(q.fin):''}</span>`:''}${q.adopt?`<span class="adb ${q.adopt==='採用'?'y':'n'}">${q.adopt==='採用'?'✅ 採用':'✖ 不採用'}${q.adoptAt?' '+esc(q.adoptAt):''}</span>`:''} ${esc(nm)} <span style="font-size:14px;color:var(--sub);font-weight:600">${esc(sub)}</span></div>
+    return `<div class="qrow"><button class="qcard ${R?'r':''}" data-id="${q.id}"><div><div class="t"><span class="ktag ${R?'r':''}">${R?'利用者の相談':'新規'}</span>${isDone(q)?`<span class="adb y">✔ ${doneDate(q)?esc(doneDate(q))+' ':''}対応済み</span>`:''}${q.adopt?`<span class="adb ${q.adopt==='採用'?'y':'n'}">${q.adopt==='採用'?'✅ 採用':'✖ 不採用'}${q.adoptAt?' '+esc(q.adoptAt):''}</span>`:''} ${esc(nm)} <span style="font-size:14px;color:var(--sub);font-weight:600">${esc(sub)}</span></div>
      <div class="s">${fmtD(q.at)}　${esc(fr)}　受付：${esc(q.by||'-')}</div>
      <div class="chips">${q.what.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${q.fin?'':left.map(x=>`<span class="chip red">□ ${esc(x)}</span>`).join('')}</div></div>
-     <span class="stag ${q.res.st||'N'}">${(R?{A:'A 対応済み',B:'B 施設長確認',C:'C 返事待ち',D:'D お断り'}:{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'})[q.res.st]||'途中'}</span></button>${R?'':`<div class="adcol"><button class="adbtn y ${q.adopt==='採用'?'on':''}" data-ad="採用" data-aid="${q.id}">✅<small>採用</small></button><button class="adbtn n ${q.adopt==='不採用'?'on':''}" data-ad="不採用" data-aid="${q.id}">✖<small>不採用</small></button></div>`}<button class="adbtn y ${isDone(q)?'on':''}" data-fin="${q.id}" style="flex:0 0 84px;flex-direction:column;gap:2px;font-size:20px">✔<small>${isDone(q)?'対応済み':'対応済みに'}</small></button><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
+     <span class="stag ${q.res.st||'N'}">${(R?{A:'A 対応済み',B:'B 施設長確認',C:'C 返事待ち',D:'D お断り'}:{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'})[q.res.st]||'途中'}</span></button>${R?'':`<div class="adcol"><button class="adbtn y ${q.adopt==='採用'?'on':''}" data-ad="採用" data-aid="${q.id}">✅<small>採用</small></button><button class="adbtn n ${q.adopt==='不採用'?'on':''}" data-ad="不採用" data-aid="${q.id}">✖<small>不採用</small></button></div>`}<button class="adbtn y ${isDone(q)?'on':''}" data-fin="${q.id}" style="flex:0 0 84px;flex-direction:column;gap:2px;font-size:20px">✔<small>${isDone(q)?(doneDate(q)?esc(doneDate(q))+'<br>':'')+'対応済み':'対応済みに'}</small></button><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
   m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ window._back={y:scrollY}; cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?(cur.kind==='r'?3:4):0; window._oc=null; tab='new'; render(); scrollTo(0,0); });
   bindF();
   m.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.aid); const v=b.dataset.ad;
     if(q.adopt===v){ q.adopt=''; q.adoptAt=''; toast('未決定に戻しました'); } else { q.adopt=v; const d=new Date(); q.adoptAt=`${d.getMonth()+1}/${d.getDate()}`; toast(v==='採用'?'採用にしました':'不採用にしました'); }
     save(); render(); });
   m.querySelectorAll('[data-fin]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.fin); window._keep.add(q.id);
-    if(q.fin){ q.fin=''; toast(isDone(q)?'やることが全部済んでいるので、対応済みのままです':'未対応に戻しました'); }
+    if(q.fin){ q.fin=''; markDoneAt(q); toast(isDone(q)?'やることが全部済んでいるので、対応済みのままです':'未対応に戻しました'); }
     else if(isDone(q)) toast('やることが全部済んでいるので対応済みです');
-    else { const d=new Date(); q.fin=`${d.getMonth()+1}/${d.getDate()}`; toast('対応済みにしました'); }
+    else { q.fin=mdNow(); q.doneAt=q.fin; toast(q.fin+' に対応済みにしました'); }
     save(); render(); });
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.kind==='r'?(q.u||'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
