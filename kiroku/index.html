@@ -1233,7 +1233,7 @@ function vitalAlert(uid){
 function viewList(){
   const all=todayIds(), paidIds=all.filter(id=>feesOf(id).length);
   const ids=paidOnly?paidIds:all;
-  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div>${(n=>n?`<button class="btn" data-act="confirmAll" title="まだ確認していない記録を、今の記録者の名前で確認済みにします">✓ 今日の未確認の記録をまとめて確認（${n}件）</button>`:'')(all.reduce((a,id)=>a+entriesOf(id).filter(untouched).length,0))}<button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button><button class="btn delatt" data-act="delAtt">－ 利用者を外す</button></div>`+todayLine();
+  let h=banner()+`<div class="bar"><h2>本日の利用者</h2><span class="count">${paidOnly?`${ids.length}名 / ${all.length}名`:`${all.length}名`}</span><div class="sp"></div>${(n=>n?`<button class="btn" data-act="confirmAll" title="まだ確認していない記録を、今の記録者の名前で確認済みにします">✓ 今日の未確認の記録をまとめて確認（${n}件）</button>`:'')(all.reduce((a,id)=>a+entriesOf(id).filter(untouched).length,0))}<button class="btn paidf ${paidOnly?'on':''}" data-act="paidOnly">💴 有料品を出した人<b>${paidIds.length}</b></button><button class="btn" data-act="pickAtt">＋ 利用者を選ぶ</button><button class="btn delatt" data-act="delAtt">🏠 急なお休み（利用者を外す）</button></div>`+todayLine();
   const ab=(ABS[dayStr()]||[]).filter((a,i,arr)=>a.uid&&!all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
   if(ab.length) h+=`<div class="absbar">🏠 <b>申し送りでお休み</b>（外しました）<div>${ab.map(a=>`<span class="absn">${esc(dn(userById(a.uid).n))} 様<small>${esc(a.text)}</small><button class="absx" data-act="absUndo" data-uid="${esc(a.uid)}" data-d="${esc(a.d)}">↩ 取り消し（利用者に戻す）</button></span>`).join('')}</div><div class="hint" style="font-size:13px">👆 間違いのお休みや、来られた場合は「↩ 取り消し」を押してください。記録アプリだけで戻ります（申し送りボードはそのまま）。</div></div>`;
   const ad=(ADD[dayStr()]||[]).filter((a,i,arr)=>a.uid&&all.includes(a.uid)&&userById(a.uid)&&arr.findIndex(b=>b.uid===a.uid)===i);
@@ -1374,6 +1374,7 @@ function viewPerson(uid){
   const tc=es.filter(e=>e.kind==='toilet'&&e.data.type!=='有料品のみ').length;
   let h=`<div class="phead noprint"><button class="back" data-act="back">‹ 一覧へ</button>
     <h2>${esc(dn(u.n))} 様</h2><span class="lv">${esc(u.lv||'')}</span><div class="sp" style="flex:1"></div>
+    ${ix>=0?`<button class="btn delatt" data-act="delAttOne" data-id="${uid}">🏠 急なお休み（外す）</button>`:''}
     <button class="btn ghost" data-act="prRec" data-id="${uid}">🖨 印刷・PDF</button>
     <button class="btn ghost" data-act="open" data-id="${prevId||''}" ${prevId?'':'disabled'}>‹ 前の人</button>
     <button class="btn ghost" data-act="open" data-id="${nextId||''}" ${nextId?'':'disabled'}>次の人 ›</button></div>`;
@@ -1634,6 +1635,7 @@ function bindMain(){
       else if(a==='edit'){ const e=S.entries.find(x=>x.id===el.dataset.eid); if(e) openSheet(e.uid,e.kind,e); }
       else if(a==='pickAtt'){ openAttPicker(); }
       else if(a==='delAtt'){ openAttRemove(); }
+      else if(a==='delAttOne'){ ov.classList.add('show'); attRemoveConfirm(el.dataset.id,1); }
       else if(a==='paidOnly'){ paidOnly=!paidOnly; render(); }
       else if(a==='absUndo'){
         if(!el.classList.contains('sure')){ el.classList.add('sure'); el.textContent='もう一度押すと戻します'; return; }
@@ -2289,7 +2291,7 @@ function attRemoveConfirm(uid,step){
   if(step===2){ okb.disabled=true; setTimeout(()=>{ okb.disabled=false; },1200); } // 続けて2回押しても外れないように少し待つ
   okb.onclick=()=>{
     if(step===1) return attRemoveConfirm(uid,2);
-    needStaff(()=>{ S.att[d]=todayIds().filter(id=>id!==uid); save(); closeSheet(); render(); toast(`${dn(u.n)} 様を本日の利用者から外しました`); });
+    needStaff(()=>{ S.att[d]=todayIds().filter(id=>id!==uid); if(personId===uid) personId=null; save(); closeSheet(); render(); toast(`${dn(u.n)} 様を本日の利用者から外しました`); });
   };
 }
 /* ===== ナーシングネットの利用月間予定表（xlsm）を読み込む ===== */
