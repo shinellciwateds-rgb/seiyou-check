@@ -370,7 +370,7 @@ const STEPS=[
  {id:'after',t:'結果と次の動き',s:'記録・報告',c:'var(--c5)'},
 ];
 
-let S=load(); if(S.by&&!(S.staff||['古川 尊之','佐藤 一希','山崎 希']).includes(S.by)) S.by=''; let tab='new'; let step=0; let cur=null;
+let S=load(); (function(){ const e=(S.q||[]).filter(q=>isEmptyQ(q)); if(e.length){ S._bin=S._bin||[]; e.forEach(q=>{ S._bin=S._bin.filter(x=>x.id!==q.id); S._bin.unshift(q); }); S._bin=S._bin.slice(0,300); S.q=S.q.filter(q=>!isEmptyQ(q)); try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(x){} } })(); if(S.by&&!(S.staff||['古川 尊之','佐藤 一希','山崎 希']).includes(S.by)) S.by=''; let tab='new'; let step=0; let cur=null;
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{q:[],by:'',days:null}; }catch(e){ return {q:[],by:'',days:null}; } }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} if(window.syQ) syQ(); }
 const $=s=>document.querySelector(s);
@@ -476,7 +476,16 @@ function bindOpts(root,q,after){ root.querySelectorAll('.opts[data-n]').forEach(
     if(m){ const a=getPath(q,n); const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); }
     else { setPath(q,n,getPath(q,n)===v?'':v); window._adv={n,v:getPath(q,n)}; }
     autosave(); (after||render)(); }); }); }
-function autosave(){ if(!cur) return; const i=S.q.findIndex(x=>x.id===cur.id); if(i<0) S.q.unshift(cur); else S.q[i]=cur; save(); }
+// 受付中のもの：一覧にあるもの（一覧から開いた）はそのまま上書き。新しく始めたものは「下書き」としてこのiPadにだけ置き、
+// 「受付を完了」を押したときに初めて一覧に入れる（新規を押しただけで一覧に残らないように）
+function isDraft(q){ return !!q&&!S.q.some(x=>x.id===q.id); }
+function autosave(){ if(!cur) return; const i=S.q.findIndex(x=>x.id===cur.id); if(i<0) S.draft=cur; else S.q[i]=cur; save(); }
+function commitCur(){ if(!cur) return; if(isDraft(cur)){ S.q.unshift(cur); } else { const i=S.q.findIndex(x=>x.id===cur.id); S.q[i]=cur; } if(S.draft&&S.draft.id===cur.id) S.draft=null; save(); }
+function dropDraft(){ if(cur&&S.draft&&S.draft.id===cur.id) S.draft=null; cur=null; step=0; save(); render(); scrollTo(0,0); toast('受付をやめました（一覧には残りません）'); }
+function resumeDraft(){ if(!S.draft) return; cur=S.draft; window._back=null; window._oc=null; step=0; tab='new'; render(); scrollTo(0,0); }
+function isEmptyQ(q){ if(!q) return true; const w=q.who||{};
+  if(q.kind==='r') return !q.u&&!w.type&&!(q.what||[]).length&&!(q.res||{}).st&&!q.memo;
+  const p=q.p||{}; return !w.type&&!(q.what||[]).length&&!p.name&&!p.area&&!p.lv&&!(q.res||{}).st&&!q.memo; }
 
 /* ---------- wizard steps ---------- */
 function myOffs(){ return (S.myOff||[]).filter(n=>!OFFICES.some(o=>o.name===n)); }
@@ -682,7 +691,7 @@ function summaryRowsR(q){ const w=q.who; const d=q.d; const D=days();
    ['そのほか',[...d.fam,...d.comp,d.tone,d.fee,...d.svc,...d.doc].filter(Boolean).join('・')],
    ['対応',q.act],['結果',{A:'A 対応済み',B:'B 施設長に確認して返事',C:'C 返事・連絡待ち',D:'D できないとお伝えした'}[q.res.st]||''],
    ['返事する人',q.res.reply],['受付者',q.by],['メモ',q.memo]]; }
-function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); window._back=null; window._oc=null; window._uk=''; window._uw=''; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); S.draft=null; window._back=null; window._oc=null; window._uk=''; window._uw=''; step=0; tab='new'; render(); scrollTo(0,0); }
 
 /* ---------- render ---------- */
 function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.t===tab);
@@ -696,19 +705,20 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.clas
 // 一覧から開いた受付を閉じて、一覧の同じ場所（絞り込み・スクロール位置）に戻る
 function backToList(){ const y=window._back?window._back.y:0; window._back=null; cur=null; step=0; tab='list'; render(); requestAnimationFrame(()=>scrollTo(0,y)); }
 function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="font-size:48px">📞</div><h2 style="color:var(--ink)">電話や相談が来たら、どちらかを押してください</h2><p>上から順にタップしていくだけで、受付メモが自動でできあがります。</p>
-  <div class="startgrid"><button class="startbtn" onclick="startNew()"><span>🌱</span><b>新規の問い合わせ</b><small>体験・見学・空き状況など<br>まだ利用していない方</small></button><button class="startbtn r" onclick="startR()"><span>👵</span><b>利用者の相談</b><small>利用日の追加・お休み・送迎・体調など<br>いま利用している方</small></button></div></div>`; return; }
+  ${S.draft&&!isEmptyQ(S.draft)?`<div class="note-banner" style="margin:0 auto 16px;max-width:720px;text-align:left">📝 <span>途中の受付があります（${esc(fmtD(S.draft.at))}・${S.draft.kind==='r'?'利用者の相談':'新規の問い合わせ'}）。<button class="btn primary" onclick="resumeDraft()" style="margin:8px 8px 0 0">続きを入力する</button><button class="btn ghost" onclick="S.draft=null;save();render()" style="margin-top:8px">消す</button></span></div>`:''}<div class="startgrid"><button class="startbtn" onclick="startNew()"><span>🌱</span><b>新規の問い合わせ</b><small>体験・見学・空き状況など<br>まだ利用していない方</small></button><button class="startbtn r" onclick="startR()"><span>👵</span><b>利用者の相談</b><small>利用日の追加・お休み・送迎・体調など<br>いま利用している方</small></button></div></div>`; return; }
   const q=cur; const ST=q.kind==='r'?STEPS_R:STEPS; const LAST=ST.length-1; if(step>LAST) step=LAST; const S0=ST[step];
   const rail=ST.map((s,i)=>`<button class="rstep ${i===step?'on':''} ${done(q,i)?'done':''}" style="--sc:${s.c}" data-step="${i}"><span class="n">${done(q,i)?'✓':i+1}</span><span><b>${s.t}</b><small>${s.s}</small></span></button>`).join('');
   const body=(q.kind==='r'?[rWho,rWhat,rDet,rAfter]:[stepWho,stepWhat,stepPerson,stepDate,stepAfter])[step](q);
   m.innerHTML=`<div class="wiz"><div class="rail">${rail}</div>
    <div class="stage" style="--sc:${S0.c}">${window._back?'<div style="margin-bottom:10px"><button class="btn ghost" id="toList2" style="min-height:44px">← 一覧に戻る</button></div>':''}<div class="kindtag ${q.kind==='r'?'r':''}">${q.kind==='r'?'👵 利用者の相談':'🌱 新規の問い合わせ'}</div><h3><span class="stp">STEP ${step+1}</span>${S0.t}</h3><div class="goal">${S0.s}</div>${body}
-    <div class="navbtns">${window._back?'<button class="btn ghost" id="toList" style="flex:0 0 auto">📋 一覧に戻る</button>':''}${step>0?'<button class="btn ghost" id="prev">← 前へ</button>':''}${step<LAST?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
+    <div class="navbtns">${isDraft(q)?'<button class="btn ghost" id="dropQ" style="flex:0 0 auto;color:var(--red)">✕ やめる</button>':''}${window._back?'<button class="btn ghost" id="toList" style="flex:0 0 auto">📋 一覧に戻る</button>':''}${step>0?'<button class="btn ghost" id="prev">← 前へ</button>':''}${step<LAST?'<button class="btn primary" id="next">次へ →</button>':'<button class="btn ok" id="fin">✓ 受付を完了して一覧へ</button>'}</div></div>
    <div class="memo">${memoPanel(q)}</div></div>`;
   bindOpts(m,q);
   m.querySelectorAll('.rstep').forEach(b=>b.onclick=()=>{ step=+b.dataset.step; render(); scrollTo(0,0); });
   if($('#prev')) $('#prev').onclick=()=>{ step--; render(); scrollTo(0,0); };
   if($('#next')) $('#next').onclick=()=>{ step++; render(); scrollTo(0,0); };
-  if($('#fin')) $('#fin').onclick=()=>{ autosave(); toast('受付を保存しました'); backToList(); };
+  if($('#fin')) $('#fin').onclick=()=>{ commitCur(); toast('受付を一覧に保存しました'); backToList(); };
+  if($('#dropQ')) $('#dropQ').onclick=dropDraft;
   ['#toList','#toList2'].forEach(id=>{ if($(id)) $(id).onclick=()=>{ autosave(); backToList(); }; });
   m.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ const a=q.want.wd,i=a.indexOf(b.dataset.wd); i<0?a.push(b.dataset.wd):a.splice(i,1); autosave(); render(); });
   m.querySelectorAll('.cd[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k,a=q.want.dates,i=a.indexOf(k); i<0?a.push(k):a.splice(i,1); a.sort(); autosave(); render(); });
@@ -740,7 +750,7 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
   $('#copyBtn').onclick=()=>{ navigator.clipboard?.writeText(memoText(q)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした')); };
   $('#prtBtn').onclick=()=>printQ(q); }
 function done(q,i){ if(q.kind==='r') return !![q.u&&q.who.type,q.what.length,q.what.length&&q.d,q.res.st][i]; return [q.who.type,q.what.length,q.p.area&&q.p.lv,q.want.dates.length||q.want.wd.length,q.res.st][i]?true:false; }
-function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); window._back=null; window._oc=null; step=0; tab='new'; autosave(); render(); scrollTo(0,0); }
+function startNew(){ if(!S.by){ pickBy(()=>startNew()); return; } cur=newQ(); S.draft=null; window._back=null; window._oc=null; step=0; tab='new'; render(); scrollTo(0,0); }
 function isDone(q){ return !!q.fin||(!!q.res.st&&todos(q).every(x=>q.res.done.includes(x))); }
 function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'all'); const df=S._df||'all';
   const okA=q=>af==='all'||(q.kind!=='r'&&(af==='mi'?!q.adopt:q.adopt===af));
