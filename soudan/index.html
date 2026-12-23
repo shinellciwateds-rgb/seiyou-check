@@ -317,6 +317,59 @@ input.nm{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;
   .pg td{padding:6px 8px;border:1px solid #ccd5dc}
   .pg .fl{margin-top:10px;font-size:12.5px} .pg .fl div{padding:3px 0}
 }
+/* 計画書の期限（相談員用） */
+.kd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow);border-left:6px solid var(--amber)}
+.kd-h b{font-size:18px}
+.kd-hint{font-size:13.5px;color:var(--sub);margin:8px 4px}
+.kd-lk{border:0;background:none;color:var(--red);font-size:15px;padding:0;text-decoration:underline}
+.kd-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.kd-sm{background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow);border:2px solid transparent;text-align:left;color:var(--ink)}
+.kd-sm.on{border-color:var(--ink)}
+.kd-sm .l{font-size:12.5px;color:var(--sub);font-weight:700}
+.kd-sm .n{font-size:26px;font-weight:800;line-height:1.2} .kd-sm .n small{font-size:13px}
+.kd-sm.r .n{color:var(--red)} .kd-sm.a .n{color:var(--amber)}
+@media (max-width:560px){.kd-sum{grid-template-columns:repeat(2,1fr)}}
+.kd-stbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.kd-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.kd-search{flex:0 1 260px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:16px;min-width:0}
+.kd-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700}
+.kd-dl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.kd-r{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);display:grid;grid-template-columns:150px 1fr 1fr 1fr;gap:10px;align-items:start}
+.kd-r .full{grid-column:1/-1}
+.kd-r .nm{font-weight:800;font-size:18px;line-height:1.3}
+.kd-r .nm small{display:block;font-size:14px;color:var(--sub);font-weight:700;margin-top:2px}
+@media (max-width:720px){.kd-r{grid-template-columns:1fr 1fr}.kd-r .nm{grid-column:1/-1}}
+.kd-pl{border-radius:12px;padding:7px 10px;font-size:13.5px;line-height:1.35}
+.kd-pl .k{font-size:11.5px;font-weight:700;opacity:.85}
+.kd-pl .v{font-weight:800;font-size:15px}
+.kd-pl.red{background:var(--red-bg)} .kd-pl.red .v{color:var(--red)}
+.kd-pl.amber{background:var(--amber-bg)} .kd-pl.amber .v{color:#a8700c}
+.kd-pl.ok{background:var(--ok-bg)} .kd-pl.ok .v{color:var(--ok)}
+.kd-pl.none{background:var(--gray-bg);color:var(--sub)} .kd-pl.none .v{color:var(--sub)}
+:root[data-theme="dark"] .kd-pl.amber .v{color:#f0c060}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kd-pl.amber .v{color:#f0c060}}
+.kd-pl input[type=date],.kd-sts input[type=date]{margin-top:4px;padding:3px 6px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.kd-cin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.kd-ced{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;margin-top:4px}
+.kd-sts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.kd-sts .lb{font-size:12.5px;color:var(--sub);font-weight:700;margin-right:2px}
+.kd-stc{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;color:var(--sub)}
+.kd-stc.on,.kd-stb{color:#fff;border-color:transparent}
+.kd-stb{display:inline-block;font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle;white-space:nowrap}
+.kd-a{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.kd-b{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700}
+.kd-b.on{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.kd-b.del{color:var(--red);border-color:var(--red-bg);margin-left:auto}
+.kd-fpan .kd-b.del{margin-left:0}
+.kd-memo{font-size:13px;color:var(--sub)}
+.kd-ta{margin-top:6px;min-height:56px}
+.kd-q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:0;background:var(--accent-bg);color:var(--accent);font-size:12px;font-weight:800;margin-left:4px;vertical-align:middle;padding:0}
+.kd-fpan{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:8px}
+.kd-fpan .fr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kd-fpan .fn{flex:1;font-weight:700;font-size:14px;word-break:break-all}
+.kd-fpan .fd{font-size:12px;color:var(--sub)}
+.kd-foot{font-size:12.5px;color:var(--sub);margin:18px 4px;line-height:1.7}
+@media print{ .kd-pg td.red{background:#fdeeea;color:#c0412f} .kd-pg td.amber{background:#fdf4e2} .kd-pg th{width:auto} .kd-pg table{font-size:11.5px} }
 </style>
 </head>
 <body>
@@ -335,6 +388,7 @@ input.nm{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;
     <button data-t="list">📋 受付一覧</button>
     <button data-t="aki">📅 空き状況</button>
     <button data-t="area">🚐 送迎範囲</button>
+    <button data-t="plan">📄 計画書の期限</button>
   </nav>
 </div></header>
 <main class="wrap" id="main"></main>
@@ -695,13 +749,15 @@ function startR(){ if(!S.by){ pickBy(()=>startR()); return; } cur=newR(); S.draf
 
 /* ---------- render ---------- */
 function render(){ document.querySelectorAll('#tabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.t===tab);
-   if(b.dataset.t==='list'){ const n=S.q.filter(q=>!q.fin&&q.res.st!=='D'&&q.adopt!=='不採用'&&todos(q).some(x=>!q.res.done.includes(x))).length; b.innerHTML='📋 受付一覧'+(n?`<span class="badge">${n}</span>`:''); } });
+   if(b.dataset.t==='list'){ const n=S.q.filter(q=>!q.fin&&q.res.st!=='D'&&q.adopt!=='不採用'&&todos(q).some(x=>!q.res.done.includes(x))).length; b.innerHTML='📋 受付一覧'+(n?`<span class="badge">${n}</span>`:''); }
+   if(b.dataset.t==='plan'&&window.kdBadgeN){ const n=kdBadgeN(); b.innerHTML='📄 計画書の期限'+(n?`<span class="badge">${n}</span>`:''); } });
   $('#byName').textContent=S.by||'受付者を選ぶ';
   const m=$('#main');
   if(tab==='new') return renderWiz(m);
   if(tab==='list') return renderList(m);
   if(tab==='aki') return renderAki(m);
-  if(tab==='area') return renderArea(m); }
+  if(tab==='area') return renderArea(m);
+  if(tab==='plan') return renderPlan(m); }
 // 一覧から開いた受付を閉じて、一覧の同じ場所（絞り込み・スクロール位置）に戻る
 function backToList(){ const y=window._back?window._back.y:0; window._back=null; cur=null; step=0; tab='list'; render(); requestAnimationFrame(()=>scrollTo(0,y)); }
 function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="font-size:48px">📞</div><h2 style="color:var(--ink)">電話や相談が来たら、どちらかを押してください</h2><p>上から順にタップしていくだけで、受付メモが自動でできあがります。</p>
@@ -928,10 +984,11 @@ function syOps(){
   for(const id in sy) if(!ids[id]&&sy[id]!=='del') ops.push({t:'c',k:SYK+id,v:{id,del:1,at:new Date().toISOString()},_id:id,_del:1});
   if(S.days&&S.days.at){ const h=syH(JSON.stringify(S.days)); if(S._syd!==h) ops.push({t:'c',k:'soudanDays',v:S.days,_dy:1,_h:h}); }
   const us=S.users||[]; if(us.length){ const h=syH(JSON.stringify(us)); if(S._syu!==h) ops.push({t:'c',k:'soudanUsers',v:us,_u:1,_h:h}); }
+  if(S.sd&&Object.keys(S.sd).length){ const h=syH(JSON.stringify(S.sd)); if(S._sysd!==h) ops.push({t:'c',k:'soudanSd',v:S.sd,_sd:1,_h:h}); }
   const cx={cm:S.myCm||{},off:S.myOff||[]}; if(Object.keys(cx.cm).length||cx.off.length){ const h=syH(JSON.stringify(cx)); if(S._syc!==h) ops.push({t:'c',k:'soudanCm',v:cx,_c:1,_h:h}); }
   return ops;
 }
-function syPending(){ if(!SYNC) return 0; return syOps().filter(o=>!o._u&&!o._dy&&!o._c).length; }
+function syPending(){ if(!SYNC) return 0; return syOps().filter(o=>!o._u&&!o._dy&&!o._c&&!o._sd).length; }
 function syShow(){ const t=document.getElementById('syTag'); if(!t) return;
   if(!SYNC){ t.className='sy loc'; t.textContent='📱 このiPadだけに保存'; return; }
   const n=syPending();
@@ -946,7 +1003,7 @@ async function syPush(){ if(!SYNC) return; if(syBusy){ syQ(); return; }
   try{
     const r=await syApi('POST',{action:'kSync',who:(S.by||'問い合わせ受付')+'（問い合わせ受付）',ops:ops.map(o=>({t:o.t,k:o.k,v:o.v}))});
     if(!r||!r.ok) throw new Error((r&&r.message)||'送れませんでした');
-    S._sy=S._sy||{}; ops.forEach(o=>{ if(o._dy) S._syd=o._h; else if(o._c) S._syc=o._h; else if(o._u) S._syu=o._h; else if(o._del) S._sy[o._id]='del'; else S._sy[o._id]=o._h; });
+    S._sy=S._sy||{}; ops.forEach(o=>{ if(o._dy) S._syd=o._h; else if(o._sd) S._sysd=o._h; else if(o._c) S._syc=o._h; else if(o._u) S._syu=o._h; else if(o._del) S._sy[o._id]='del'; else S._sy[o._id]=o._h; });
     syErr=''; const d=new Date(); syAt=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
     try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){}
   }catch(e){ syErr=String(e.message||e); }
@@ -964,6 +1021,9 @@ async function syPull(){ if(!SYNC||syBusy) return;
       delete rem[q.id]; }
     for(const id in rem){ const rm=rem[id]; if(rm.del){ sy[id]='del'; continue; } if(sy[id]!==undefined&&sy[id]!=='del') continue;   // このiPadで削除して、まだ送っていない
       out.push(rm); sy[id]=syH(JSON.stringify(rm)); ch=true; }
+    const rs=conf.soudanSd; if(rs&&typeof rs==='object'){ S.sd=S.sd||{};   // 計画書の期限（相談員用）の状況・依頼済み・メモ：人ごとに新しい方を使う
+      for(const n in rs){ const a=S.sd[n], b=rs[n]; if(b&&(!a||(b.t||0)>(a.t||0))){ S.sd[n]=b; ch=true; } }
+      if(syH(JSON.stringify(S.sd))===syH(JSON.stringify(rs))) S._sysd=syH(JSON.stringify(S.sd)); }
     const rd=conf.soudanDays; if(rd&&rd.at&&(!S.days||(S.days.at||0)<rd.at)){ S.days=rd; S._syd=syH(JSON.stringify(rd)); ch=true; }
     const ru=conf.soudanUsers; if(Array.isArray(ru)&&ru.length){ const lh=syH(JSON.stringify(S.users||[]));
       if(!(S.users||[]).length||S._syu===lh){ const rh=syH(JSON.stringify(ru)); if(rh!==lh){ S.users=ru; ch=true; } S._syu=rh; } }
@@ -1006,5 +1066,142 @@ syStart();
   if(!j||!j.days||!j.at) return; const c=days(); if((c.at||0)>=j.at) return; S.days=j; save(); if(tab==='aki'||!cur) render(); }).catch(()=>{}); })();
 </script>
 <script>(function(){var t=document.getElementById("whereTag");if(!t)return;if(/github\.io$/.test(location.hostname)){t.textContent="本番";t.className="prod";}else{t.textContent="確認用（本番ではありません）";}})();</script>
+<script>
+/* ===== 計画書の期限（相談員用）: 機能訓練アプリの「相談員用」をこちらへ移したもの =====
+   利用者ごとの計画書の期限は、機能訓練アプリの公開ページ（../kinou/）に暗号化して入っているものを同じ鍵で開いて使う
+   （機能訓練アプリで計画書を反映すると、こちらも自動で新しくなる）。
+   状況・依頼済み・メモ・保険証の手入力・削除は S.sd に入れ、受付と同じしくみで全iPadに共有（キー soudanSd）。
+   PDF・写真はこのiPadの中（IndexedDB 'kinou-files'。機能訓練アプリと同じ入れ物）。 */
+let KP=null, KPerr='', KPload=false, kdF='all', kdOpen='', kdQ='';
+const KD_STS=[['upd','更新中','#3d7fc4'],['kuhen','区変中','#8a5cc2'],['shin','申請中','#2a9a9a'],['hosp','入院中','#d9604f'],['rest','お休み中','#7d8a84']];
+const KD_GL={
+ cp:['ケアプラン','ケアマネジャー（居宅介護支援事業所）が作る、その方の介護の「全体の計画書」です。\n期限が切れたら、ケアマネに新しいものをお願いします。'],
+ dp:['通所介護計画書','デイサービス（シャイン）が、ケアプランに合わせて作る「デイでの計画書」です。相談員が作り、ご本人・ご家族に説明して同意をもらいます。'],
+ kp:['個別機能訓練計画書','機能訓練の加算をとっている方の「訓練の計画書」です。3か月ごとに見直します。'],
+ cert:['介護保険証（認定の有効期間）','要介護・要支援の認定が使える期間です。介護保険証に書いてあります。\n切れる前に「更新」の申請が必要です。'],
+ st:['いまの状況','手続きの途中などを、ボタンひとつで残せます。\n・更新中：認定の更新を申請している\n・区変中：要介護度の見直し（区分変更）を申請している\n・申請中：はじめての認定を申請している\n・入院中／お休み中：しばらく来ない'],
+ req:['依頼済み','ケアマネへ新しい計画書をお願いした、計画書を作り始めた、など「動いた」しるしです。押した日付が残ります。'],
+ pdf:['PDFを読み込む','計画書や保険証のPDF・写真を、その方のところに入れておけます。このiPadの中だけに保存され、ネットには出ません。']
+};
+const kdq=k=>`<button class="kd-q" data-kq="${k}" aria-label="説明">？</button>`;
+function kdToday(){ const t=new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+function kdPd(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function kdYmd(t){ return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+function kdWa(s){ if(!s) return ''; const t=kdPd(s),y=t.getFullYear(),m=t.getMonth()+1,d=t.getDate(); return 'R'+(y-2018)+'.'+m+'.'+d+'（'+y+'/'+m+'/'+d+'）'; }
+function kdMd(s){ const t=kdPd(s); return (t.getMonth()+1)+'/'+t.getDate()+'（'+'日月火水木金土'[t.getDay()]+'）'; }
+const kdSmd=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
+function kdDays(a){ return Math.round((kdPd(a)-kdPd(kdToday()))/864e5); }
+function kdSt(end){ if(!end) return 'none'; const n=kdDays(end); return n<0?'red':n<=30?'amber':'ok'; }
+function kdLeft(end){ const n=kdDays(end); return n<0?(-n)+'日過ぎ':n===0?'今日まで':'あと'+n+'日'; }
+const kdSd=n=>(S.sd||{})[n]||{};
+function kdSet(n,patch){ S.sd=S.sd||{}; S.sd[n]=Object.assign({},S.sd[n],patch,{t:Date.now()}); save(); }
+function kdCertFrom(p){ const o=kdSd(p.n); return o.certS||p.insS||null; }
+function kdCertOf(p){ const o=kdSd(p.n); return o.cert||p.ins||(p.cp&&p.cp.cert)||null; }
+function kdCpEnd(p){ if(!p.cp) return null; const ce=kdCertOf(p); return ce&&ce<p.cp.end?ce:p.cp.end; }
+function kdKpEnd(p){ if(!p.kp) return null; const t=kdPd(p.kp.made); t.setMonth(t.getMonth()+3); return kdYmd(t); }
+const kdStOf=n=>{ const o=kdSd(n); return o.st?KD_STS.find(x=>x[0]===o.st):null; };
+const kdStTxt=n=>{ const x=kdStOf(n); if(!x) return ''; const d=kdSd(n).stAt; return d&&d>kdToday()?kdSmd(d)+'から'+x[1].replace(/中$/,''):x[1]+(d?' '+kdSmd(d)+'〜':''); };
+const kdStBadge=n=>{ const x=kdStOf(n); return x?`<span class="kd-stb" style="background:${x[2]}${kdSd(n).stAt>kdToday()?';opacity:.75':''}">${kdStTxt(n)}</span>`:''; };
+function kdPill(kind,label,made,end,extra){ label+=kdq(kind);
+  if(!end&&!made) return `<div class="kd-pl none"><div class="k">${label}</div><div class="v">なし</div></div>`;
+  return `<div class="kd-pl ${kdSt(end)}"><div class="k">${label}</div><div class="v">${end?kdWa(end)+'まで':'期限不明'}</div><div>${end?kdLeft(end):''}${made?'　作成 '+kdWa(made):''}${extra?'<br>'+extra:''}</div></div>`; }
+// ---- PDF（このiPadの中に保存） ----
+let KF=[];
+function kdDb(){ return new Promise((ok,ng)=>{ const q=indexedDB.open('kinou-files',1); q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id'}); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
+async function kdFAll(){ try{ const db=await kdDb(); KF=await new Promise((ok,ng)=>{ const q=db.transaction('f').objectStore('f').getAll(); q.onsuccess=()=>ok(q.result||[]); q.onerror=()=>ng(q.error); }); }catch(e){ KF=[]; } }
+async function kdFPut(o){ const db=await kdDb(); await new Promise((ok,ng)=>{ const t=db.transaction('f','readwrite'); t.objectStore('f').put(o); t.oncomplete=ok; t.onerror=()=>ng(t.error); }); }
+async function kdFDel(id){ const db=await kdDb(); await new Promise((ok,ng)=>{ const t=db.transaction('f','readwrite'); t.objectStore('f').delete(id); t.oncomplete=ok; t.onerror=()=>ng(t.error); }); }
+const kdFiles=n=>KF.filter(x=>x.pid===n).sort((a,b)=>a.at<b.at?1:-1);
+function kdFOpen(x){ const u=URL.createObjectURL(x.blob); const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+// ---- 計画書のデータを機能訓練アプリから読む ----
+function kdKey(){ const m=location.hash.match(/#k=([\w-]+)/); if(m) return m[1]; try{ return localStorage.getItem(KEY+'-k'); }catch(e){ return null; } }
+async function kdLoad(force){
+  if(KPload) return; if(KP&&!force) return; KPload=true; KPerr='';
+  try{
+    const k=kdKey(); if(!k) throw new Error('nokey');
+    let E=null;
+    try{ const r=await fetch('../kinou/index.html?'+Date.now(),{cache:'no-store'}); if(r.ok){ const t=await r.text(); const m=t.match(/const ENC_DATA=(\{[^;]*\});/); if(m){ E=JSON.parse(m[1]); try{ localStorage.setItem(KEY+'-kp',m[1]); }catch(e){} } } }catch(e){}
+    if(!E){ try{ const c=localStorage.getItem(KEY+'-kp'); if(c) E=JSON.parse(c); }catch(e){} }   // 電波がないときは前に読んだもの
+    if(!E) throw new Error('nodata');
+    KP=await syUnlock(k,E);
+    // 機能訓練アプリ（同じiPadのSafari）に残っている相談員用の記録があれば、まだない分だけこちらへ移す
+    try{ const o=JSON.parse(localStorage.getItem('kinou-kunren-v1')||'null'); if(o&&o.sd&&!S._kdMig){ S.sd=S.sd||{}; let c=0;
+      for(const n in o.sd){ if(!S.sd[n]){ S.sd[n]=Object.assign({},o.sd[n],{t:1}); c++; } }
+      for(const n of (o.gone||[])){ if(!(S.sd[n]&&S.sd[n].gone)){ S.sd[n]=Object.assign({},S.sd[n],{gone:kdToday(),t:1}); c++; } }
+      S._kdMig=1; save(); if(c) toast('機能訓練アプリの相談員用の記録を'+c+'人分引き継ぎました'); } }catch(e){}
+  }catch(e){ KPerr=String(e.message||e); }
+  KPload=false; await kdFAll(); if(tab==='plan') render();
+}
+function kdPeople(){ return (KP||[]).filter(p=>p.cat!=='shou'&&!kdSd(p.n).gone); }
+function kdIsRed(p){ return kdSt(kdCpEnd(p))==='red'||(p.dp&&kdSt(p.dp.end)==='red'); }
+function kdTodo(p){ const a=kdSt(kdCpEnd(p)); return (a==='red'||a==='amber'||!p.cp||(p.dp?['red','amber'].includes(kdSt(p.dp.end)):true))&&!kdSd(p.n).done; }
+function kdBadgeN(){ return KP?kdPeople().filter(kdTodo).length:0; }
+function renderPlan(m){
+  if(!KP){ if(!KPload) kdLoad();
+    m.innerHTML=`<div class="empty">${KPerr==='nokey'?'🔒 このページは、相談員のiPadの設定用リンクで開いたときだけ見られます。':KPerr?'計画書のデータを読み込めませんでした。電波を確認して🔄更新を押してください。':'⏳ 計画書の期限を読み込んでいます…'}</div>`; return; }
+  const P=kdPeople();
+  const cnt={red:0,amber:0,nocp:0,nodp:0};
+  P.forEach(p=>{ const a=kdSt(kdCpEnd(p)),b=p.dp?kdSt(p.dp.end):'none'; if(a==='red'||b==='red') cnt.red++; else if(a==='amber'||b==='amber') cnt.amber++; if(!p.cp) cnt.nocp++; if(!p.dp) cnt.nodp++; });
+  const qq=kdQ.replace(/\s/g,''); let L=P.filter(p=>!qq||p.n.replace(/\s/g,'').includes(qq));
+  if(kdF==='red') L=L.filter(kdIsRed);
+  if(kdF==='amber') L=L.filter(p=>!kdIsRed(p)&&(kdSt(kdCpEnd(p))==='amber'||(p.dp&&kdSt(p.dp.end)==='amber')));
+  if(kdF==='nocp') L=L.filter(p=>!p.cp);
+  if(kdF==='nodp') L=L.filter(p=>!p.dp);
+  if(kdF==='todo') L=L.filter(kdTodo);
+  if(kdF.startsWith('st:')) L=L.filter(p=>{ const x=kdStOf(p.n); return x&&x[0]===kdF.slice(3); });
+  const box=(k,l,n,c)=>`<button class="kd-sm ${c} ${kdF===k?'on':''}" data-kf="${k}"><div class="l">${l}</div><div class="n">${n}<small>人</small></div></button>`;
+  const todo=P.filter(kdTodo).length;
+  let h=`<div class="kd"><div class="kd-h"><div><b>📄 計画書の期限</b>　ケアプラン・通所介護計画書・保険証の期限と取り寄せ状況</div><button class="btn ghost" id="kdPrint">🖨 一覧を印刷</button></div>
+  <div class="kd-hint">まだ対応していない方：<button class="kd-lk" data-kf="todo"><b>${todo}人</b></button>　各行の「📨 依頼済みにする」で、ケアマネへの依頼や作成の状況を残せます（<b>全部のiPadで共有</b>）。</div>
+  <div class="kd-sum">${box('red','期限切れあり',cnt.red,'r')}${box('amber','30日以内に期限',cnt.amber,'a')}${box('nocp','ケアプランなし',cnt.nocp,'')}${box('nodp','通所介護計画書なし',cnt.nodp,'')}</div>`;
+  const stc=KD_STS.map(x=>[x,P.filter(p=>{ const y=kdStOf(p.n); return y&&y[0]===x[0]; }).length]).filter(a=>a[1]);
+  if(stc.length) h+=`<div class="kd-stbar"><span class="kd-hint" style="margin:0">いまの状況：</span>${stc.map(([x,n])=>`<button class="kd-stc ${kdF==='st:'+x[0]?'on':''}" style="${kdF==='st:'+x[0]?'background:'+x[2]:'color:'+x[2]+';border-color:'+x[2]}" data-kf="st:${x[0]}">${x[1]} ${n}</button>`).join('')}</div>`;
+  h+=`<div class="kd-tools"><input class="kd-search" id="kdQ" placeholder="🔍 名前でさがす" value="${esc(kdQ)}">${kdF!=='all'?`<button class="kd-chip" data-kf="all">✕ 絞り込みをやめる</button>`:'<span class="kd-hint" style="margin:0">あいうえお順。上の数字を押すと絞り込めます。</span>'}</div><div class="kd-dl">`;
+  h+=L.map(p=>{
+    const c=p.cp, ce=kdCpEnd(p); let ex=''; if(c){ if(c.note) ex=esc(c.note); else if(c.cert&&c.cert<c.end) ex='認定期間の終わり'; }
+    const kp=p.kp?`<div class="kd-pl ${kdSt(kdKpEnd(p))}"><div class="k">個別機能訓練計画書（3か月ごと）${kdq('kp')}</div><div class="v">${kdWa(kdKpEnd(p))}まで</div><div>${kdLeft(kdKpEnd(p))}　作成 ${kdWa(p.kp.made)}</div></div>`:'';
+    const sd=kdSd(p.n), op=kdOpen===p.n, ie=kdCertOf(p), ced=kdOpen==='c:'+p.n;
+    const cert=`<div class="kd-pl ${ie?kdSt(ie):'none'}"><div class="k">介護保険証（認定の有効期間）${kdq('cert')}</div><div class="v">${ie?(kdCertFrom(p)?kdWa(kdCertFrom(p)):'<span style="opacity:.6">開始日？</span>')+' 〜 '+kdWa(ie):'わからない'}</div><div>${ie?kdLeft(ie):''}${sd.cert||sd.certS?'　手入力あり':''}</div>${ced||!ie||!kdCertFrom(p)?`<div class="kd-cin">いつから<input type="date" data-kcs="${esc(p.n)}" value="${kdCertFrom(p)||''}">いつまで<input type="date" data-kce="${esc(p.n)}" value="${ie||''}"></div>`:`<button class="kd-ced" data-kced="${esc(p.n)}">✎ 直す</button>`}</div>`;
+    const sts=`<div class="kd-sts"><span class="lb">いまの状況${kdq('st')}</span>${KD_STS.map(x=>`<button class="kd-stc ${sd.st===x[0]?'on':''}" ${sd.st===x[0]?`style="background:${x[2]}"`:''} data-kst="${x[0]}" data-kn="${esc(p.n)}">${x[1]}</button>`).join('')}${sd.st?`<label class="kd-hint" style="margin:0;display:flex;align-items:center;gap:4px"><input type="date" data-kstd="${esc(p.n)}" value="${sd.stAt||''}">から</label>`:''}</div>`;
+    const fo=kdOpen==='f:'+p.n, fl=kdFiles(p.n);
+    const fpan=fo?`<div class="kd-fpan">${fl.map(x=>`<div class="fr"><span style="font-size:22px">${/pdf/.test(x.type)?'📄':'🖼'}</span><span class="fn">${esc(x.fname)}<div class="fd">${kdMd(x.at.slice(0,10))} 読み込み</div></span><button class="kd-b" data-kfo="${x.id}">開く</button><button class="kd-b del" data-kfd="${x.id}">消す</button></div>`).join('')||'<div class="kd-hint" style="margin:0 0 6px">まだ何も読み込んでいません。ケアプラン・通所介護計画書・保険証などのPDFや写真を入れておけます（このiPadの中だけ）。</div>'}<label class="btn primary" style="margin-top:8px;display:inline-flex">＋ PDF・写真を読み込む<input type="file" data-kfa="${esc(p.n)}" accept="application/pdf,image/*" multiple hidden></label></div>`:'';
+    const act=sts+`<div class="kd-a"><button class="kd-b ${sd.done?'on':''}" data-kdone="${esc(p.n)}">${sd.done?'✅ 依頼済み '+kdMd(sd.done):'📨 依頼済みにする'}</button>${kdq('req')}<button class="kd-b" data-kmemo="${esc(p.n)}">✎ メモ${sd.memo?'あり':''}</button>${sd.memo&&!op?`<span class="kd-memo">${esc(sd.memo)}</span>`:''}<button class="kd-b ${fl.length?'on':''}" data-kfile="${esc(p.n)}">📄 PDF${fl.length?' '+fl.length:'を読み込む'}</button><button class="kd-b del" data-kdel="${esc(p.n)}">🗑 一覧から外す</button></div>${op?`<textarea class="free kd-ta" data-kta="${esc(p.n)}" placeholder="例：11/20 ケアマネ○○さんに最新版を依頼">${esc(sd.memo||'')}</textarea>`:''}${fpan}`;
+    return `<div class="kd-r"><div class="nm">${esc(p.n)}${kdStBadge(p.n)}<small>${esc(p.lv||'')}${p.trial?'・体験':''}</small></div>${kdPill('cp','ケアプラン',c&&c.made,ce,ex)}${kdPill('dp','通所介護計画書',p.dp&&p.dp.made,p.dp&&p.dp.end)}${cert}${kp}<div class="full">${act}</div></div>`;
+  }).join('')||'<div class="empty">この条件の方はいません。</div>';
+  const gone=(KP||[]).filter(p=>kdSd(p.n).gone);
+  h+=`</div>${gone.length?`<div class="kd-hint" style="margin-top:14px">一覧から外した方：${gone.map(p=>`<button class="kd-chip" data-kback="${esc(p.n)}">${esc(p.n)} を戻す</button>`).join(' ')}</div>`:''}
+  <div class="kd-foot">・ケアプランの期限＝第2表の「期間」の終わり（認定の有効期間が先に終わる場合はそちら）<br>・通所介護計画書の期限＝長期目標の達成予定日（古い様式は計画期間の終わり）<br>・障がい福祉サービスの方（${(KP||[]).filter(p=>p.cat==='shou').length}人）はこの一覧に入っていません<br>・期限のもとになる計画書は、機能訓練アプリと同じものです。新しい計画書が届いたら、ファイルを送ってもらえれば両方に反映されます</div></div>`;
+  m.innerHTML=h;
+  const A=(s,f)=>m.querySelectorAll(s).forEach(f);
+  $('#kdPrint').onclick=()=>kdPrint(L);
+  const qi=$('#kdQ'); qi.oninput=()=>{ kdQ=qi.value; const pos=qi.selectionStart; render(); const n=$('#kdQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
+  A('[data-kf]',b=>b.onclick=()=>{ kdF=kdF===b.dataset.kf?'all':b.dataset.kf; render(); });
+  A('[data-kq]',b=>b.onclick=e=>{ e.stopPropagation(); const g=KD_GL[b.dataset.kq]; sheet(`<h3>${g[0]}</h3>${g[1].split('\n').map(t=>`<p>${esc(t)}</p>`).join('')}<div class="acts"><button class="btn primary" onclick="closeSheet()">わかりました</button></div>`); });
+  A('[data-kst]',b=>b.onclick=()=>{ const n=b.dataset.kn,v=b.dataset.kst,o=kdSd(n); if(o.st===v) kdSet(n,{st:'',stAt:''}); else kdSet(n,{st:v,stAt:kdToday()}); render(); });
+  A('[data-kstd]',t=>t.onchange=()=>{ kdSet(t.dataset.kstd,{stAt:t.value}); render(); });
+  A('[data-kced]',b=>b.onclick=()=>{ kdOpen='c:'+b.dataset.kced; render(); });
+  A('[data-kcs]',t=>t.onchange=()=>{ const n=t.dataset.kcs; kdSet(n,{certS:t.value}); if(kdOpen==='c:'+n) kdOpen=''; render(); });
+  A('[data-kce]',t=>t.onchange=()=>{ const n=t.dataset.kce; kdSet(n,{cert:t.value}); if(kdOpen==='c:'+n) kdOpen=''; render(); });
+  A('[data-kdone]',b=>b.onclick=()=>{ const n=b.dataset.kdone; kdSet(n,{done:kdSd(n).done?'':kdToday()}); render(); });
+  A('[data-kmemo]',b=>b.onclick=()=>{ kdOpen=kdOpen===b.dataset.kmemo?'':b.dataset.kmemo; render(); const t=m.querySelector('.kd-ta'); if(t) t.focus(); });
+  A('[data-kta]',t=>{ t.onchange=()=>{ kdSet(t.dataset.kta,{memo:t.value.trim()}); }; });
+  A('[data-kfile]',b=>b.onclick=()=>{ const k='f:'+b.dataset.kfile; kdOpen=kdOpen===k?'':k; render(); });
+  A('[data-kfo]',b=>b.onclick=()=>{ const x=KF.find(f=>f.id===b.dataset.kfo); if(x) kdFOpen(x); });
+  A('[data-kfd]',b=>b.onclick=async()=>{ const x=KF.find(f=>f.id===b.dataset.kfd); if(!x||!confirm('「'+x.fname+'」を消しますか？')) return; await kdFDel(x.id); await kdFAll(); render(); toast('消しました'); });
+  A('[data-kfa]',t=>t.onchange=async()=>{ const n=t.dataset.kfa; let c=0; for(const f of t.files){ try{ await kdFPut({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid:n,fname:f.name,type:f.type,at:new Date().toISOString(),blob:f}); c++; }catch(e){ toast('⚠ 保存できませんでした'); } } await kdFAll(); render(); if(c) toast('📄 '+c+'件 読み込みました'); });
+  A('[data-kdel]',b=>b.onclick=()=>{ const n=b.dataset.kdel; if(!confirm(n+' さんを一覧から外しますか？\n\n全部のiPadで外れます。下の「戻す」でいつでも戻せます。')) return; kdSet(n,{gone:kdToday()}); render(); toast('🗑 '+n+' さんを一覧から外しました'); });
+  A('[data-kback]',b=>b.onclick=()=>{ kdSet(b.dataset.kback,{gone:''}); render(); });
+}
+function kdPrint(L){
+  const cell=(made,end)=>end?`${kdWa(end)}まで<br><small>${kdLeft(end)}</small>`:(made?'期限不明':'<b>なし</b>');
+  const cls=end=>end?kdSt(end):'red';
+  const h=`<div class="pg kd-pg"><h1>計画書の期限一覧</h1><div class="sub">${kdWa(kdToday())} 現在　デイサービスシャイン（相談員用）</div><table><tr><th>利用者</th><th>ケアプラン</th><th>通所介護計画書</th><th>介護保険証</th><th>個別機能訓練計画書</th><th>対応</th></tr>`+
+    L.map(p=>{ const sd=kdSd(p.n), ce=kdCertOf(p); return `<tr><td><b>${esc(p.n)}</b><br><small>${esc(p.lv||'')}</small></td><td class="${cls(kdCpEnd(p))}">${cell(p.cp&&p.cp.made,kdCpEnd(p))}</td><td class="${cls(p.dp&&p.dp.end)}">${cell(p.dp&&p.dp.made,p.dp&&p.dp.end)}</td><td class="${ce?kdSt(ce):''}">${ce?(kdCertFrom(p)?kdWa(kdCertFrom(p))+'〜<br>':'')+kdWa(ce)+'まで<br><small>'+kdLeft(ce)+'</small>':'不明'}</td><td>${p.kp?kdWa(kdKpEnd(p))+'まで':'―'}</td><td>${kdStOf(p.n)?'<b>'+kdStTxt(p.n)+'</b><br>':''}${sd.done?'依頼済 '+kdMd(sd.done):''}${sd.memo?'<br>'+esc(sd.memo):''}</td></tr>`; }).join('')+'</table></div>';
+  $('#print').innerHTML=h;
+  if(window.self!==window.top){ sheet(`<h3>この画面では印刷できません</h3><p>本番のURL（ホーム画面のアイコン）で開いて印刷してください。</p><div class="acts"><button class="btn primary" onclick="closeSheet()">閉じる</button></div>`); return; }
+  setTimeout(()=>window.print(),80);
+}
+setTimeout(()=>{ if(kdKey()) kdLoad(); },1500);
+</script>
 </body>
 </html>
