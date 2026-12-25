@@ -620,13 +620,13 @@ function stepAfter(q){ const t=todos(q);
 const FAQ={入浴:'個浴です。体験のときもお風呂に入れます。',利用時間:'午前のみ・午後のみの半日利用もできます。',送迎:'時間外や単独の送迎は、調整できるか確認してお返事します（迷う時は施設長に確認）。'};
 
 /* ---------- 既存の利用者の相談 ---------- */
-const SURN={"伊藤": "イトウ", "小原": "オバラ", "菊池": "キクチ", "斉藤": "サイトウ", "髙橋": "タカハシ", "武田": "タケダ", "内記": "ナイキ", "新田": "ニッタ", "林": "ハヤシ", "平林": "ヒラバヤシ", "古館": "フルダテ", "及川": "オイカワ", "大塚": "オオツカ", "今野": "コンノ", "榊原": "サカキバラ", "高橋": "タカハシ", "平野": "ヒラノ", "星": "ホシ", "松岡": "マツオカ", "和田": "ワダ", "小松": "コマツ", "佐藤": "サトウ", "菅原": "スガワラ", "堀内": "ホリウチ", "佐々木": "ササキ", "照井": "テルイ", "三田": "ミタ", "宮内": "ミヤウチ", "寺澤": "テラサワ", "後藤": "ゴトウ", "佛川": "ブツカワ", "荒巻": "アラマキ", "北川": "キタガワ", "千葉": "チバ", "阿部": "アベ", "鈴木": "スズキ", "藤原": "フジワラ", "八重樫": "ヤエガシ", "昆": "コン", "吉田": "ヨシダ", "渡辺": "ワタナベ", "中村": "ナカムラ", "小田島": "オダシマ", "小笠原": "オガサワラ", "藤井": "フジイ", "斎藤": "サイトウ", "齋藤": "サイトウ", "菅野": "カンノ", "菊地": "キクチ", "工藤": "クドウ", "遠藤": "エンドウ", "加藤": "カトウ", "村上": "ムラカミ", "山本": "ヤマモト", "熊谷": "クマガイ", "瀬川": "セガワ", "畠山": "ハタケヤマ", "似内": "ニタナイ", "晴山": "ハレヤマ", "藤田": "フジタ", "中島": "ナカジマ", "柏葉": "カシワバ", "煙山": "ケムヤマ", "皆川": "ミナガワ", "鎌田": "カマタ", "久保田": "クボタ", "菅": "カン", "伊東": "イトウ", "上野": "ウエノ", "石川": "イシカワ", "岩渕": "イワブチ", "小野寺": "オノデラ", "高木": "タカギ", "田中": "タナカ", "千田": "チダ", "内舘": "ウチダテ", "福田": "フクダ", "松田": "マツダ", "三浦": "ミウラ", "森": "モリ", "山口": "ヤマグチ", "渡部": "ワタナベ", "新沼": "ニイヌマ"};
+const SURN={"八重樫": "ヤエガシ", "川越": "カワゴエ", "伊藤": "イトウ", "小原": "オバラ", "菊池": "キクチ", "斉藤": "サイトウ", "髙橋": "タカハシ", "武田": "タケダ", "内記": "ナイキ", "新田": "ニッタ", "林": "ハヤシ", "平林": "ヒラバヤシ", "古館": "フルダテ", "及川": "オイカワ", "大塚": "オオツカ", "今野": "コンノ", "榊原": "サカキバラ", "高橋": "タカハシ", "平野": "ヒラノ", "星": "ホシ", "松岡": "マツオカ", "和田": "ワダ", "小松": "コマツ", "佐藤": "サトウ", "菅原": "スガワラ", "堀内": "ホリウチ", "佐々木": "ササキ", "照井": "テルイ", "三田": "ミタ", "宮内": "ミヤウチ", "寺澤": "テラサワ", "後藤": "ゴトウ", "佛川": "ブツカワ", "荒巻": "アラマキ", "北川": "キタガワ", "千葉": "チバ", "阿部": "アベ", "鈴木": "スズキ", "藤原": "フジワラ", "八重樫": "ヤエガシ", "昆": "コン", "吉田": "ヨシダ", "渡辺": "ワタナベ", "中村": "ナカムラ", "小田島": "オダシマ", "小笠原": "オガサワラ", "藤井": "フジイ", "斎藤": "サイトウ", "齋藤": "サイトウ", "菅野": "カンノ", "菊地": "キクチ", "工藤": "クドウ", "遠藤": "エンドウ", "加藤": "カトウ", "村上": "ムラカミ", "山本": "ヤマモト", "熊谷": "クマガイ", "瀬川": "セガワ", "畠山": "ハタケヤマ", "似内": "ニタナイ", "晴山": "ハレヤマ", "藤田": "フジタ", "中島": "ナカジマ", "柏葉": "カシワバ", "煙山": "ケムヤマ", "皆川": "ミナガワ", "鎌田": "カマタ", "久保田": "クボタ", "菅": "カン", "伊東": "イトウ", "上野": "ウエノ", "石川": "イシカワ", "岩渕": "イワブチ", "小野寺": "オノデラ", "高木": "タカギ", "田中": "タナカ", "千田": "チダ", "内舘": "ウチダテ", "福田": "フクダ", "松田": "マツダ", "三浦": "ミウラ", "森": "モリ", "山口": "ヤマグチ", "渡部": "ワタナベ", "新沼": "ニイヌマ"};
 const KROWS=['ア','カ','サ','タ','ナ','ハ','マ','ヤ','ラ','ワ'];
 const KR={'ア':'アイウエオ','カ':'カキクケコ','サ':'サシスセソ','タ':'タチツテト','ナ':'ナニヌネノ','ハ':'ハヒフヘホ','マ':'マミムメモ','ヤ':'ヤユヨ','ラ':'ラリルレロ','ワ':'ワヲン'};
 const KH={'ア':'あ','カ':'か','サ':'さ','タ':'た','ナ':'な','ハ':'は','マ':'ま','ヤ':'や','ラ':'ら','ワ':'わ'};
 function uBase(n){ return String(n).replace(/^（[^）]*）/,'').trim(); }
 function kRow(k){ const c=(k||'').normalize('NFD')[0]; for(const r of KROWS) if(KR[r].includes(c)) return r; return ''; }
-function usersK(){ let prev='ア'; return (S.users||[]).map(u=>{ const b=uBase(u.n); const y=SURN[b.split(/\s+/)[0]]||''; let r=kRow(y); if(!r) r=prev; prev=r; return {...u,row:r,tag:(String(u.n).match(/^（([^）]*)）/)||[])[1]||''}; }); }
+function usersK(){ let prev='ア'; return (S.users||[]).map(u=>{ const b=uBase(u.n); const y=rosYomi(b); let r=kRow(y); if(!r) r=prev; prev=r; return {...u,row:r,tag:(String(u.n).match(/^（([^）]*)）/)||[])[1]||''}; }); }
 function userPicker(q){ const all=usersK(); const kk=window._uk||''; const ww=Array.isArray(window._uw)?window._uw:[]; const today='日月火水木金土'[new Date().getDay()];
   const rowsHave=new Set(all.map(u=>u.row));
   const list=all.filter(u=>(!kk||u.row===kk)&&ww.every(w=>u.wd.includes(w)));
@@ -638,6 +638,31 @@ function userPicker(q){ const all=usersK(); const kk=window._uk||''; const ww=Ar
   if(lr) body+='</div>';
   const sel=q.u?`<div class="usel">✓ 選んだ方：<b>${esc(uBase(q.u))} 様</b></div>`:'';
   return `${sel}${ktab}${wtab}<div class="opts ugrid" data-n="u" data-m="0">${body||'<div class="hint" style="padding:16px">この条件の方はいません。</div>'}</div>`; }
+
+/* ===== 今の利用者：介護記録アプリの名簿（送迎管理の利用者マスターから毎時更新）に合わせる ===== */
+const rosK=s=>String(s||'').replace(/[\s　]/g,'').replace(/^（[^）]*）/,'').replace(/髙/g,'高').replace(/﨑/g,'崎');
+const rosLv=v=>String(v||'').replace(/[１-５]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+function rosYomi(n){ const b=String(n).replace(/^（[^）]*）/,'').trim(); let y=SURN[b.split(/[\s　]+/)[0]]; for(let i=Math.min(4,b.length);!y&&i>0;i--) y=SURN[b.slice(0,i)]; return (y||'').normalize('NFD').replace(/[\u3099\u309a]/g,''); }
+// サーバーの名簿 → 今の利用者だけの控え。少なすぎるときは読み込みの失敗とみなして使わない
+function rosFrom(users){ if(!Array.isArray(users)) return null; const a=users.filter(u=>u&&u.n&&!u.end).map(u=>({n:String(u.n).replace(/[\s　]+/g,' ').trim(),lv:u.lv||'',g:u.sex||''})); return a.length>=10?a:null; }
+// あいうえお順の並びに、新しい人を読みで入れる（読みがわからない人は最後）
+function rosPut(L,p){ const y=rosYomi(p.n); let i=-1; if(y){ i=L.findIndex(x=>{ const z=rosYomi(x.n); return z&&z>y; }); } if(i<0) L.push(p); else L.splice(i,0,p); }
+// 計画書のデータ（base）を今の利用者に合わせる：終了した人を外し、新しい人を足し、介護度を新しくする
+function rosMerge(base,ros){ if(!ros) return base; const m=new Map(ros.map(u=>[rosK(u.n),u])), have=new Set(base.map(p=>rosK(p.n)));
+  const L=base.filter(p=>m.has(rosK(p.n))).map(p=>{ const u=m.get(rosK(p.n)); return p.cat!=='shou'&&u.lv?Object.assign({},p,{lv:rosLv(u.lv)}):p; });
+  ros.forEach(u=>{ if(have.has(rosK(u.n))) return; const sh=/^（障）/.test(u.n), o={n:u.n.replace(/^（[^）]*）/,'').trim(),g:u.g||'',cat:sh?'shou':'kaigo'}; if(!sh) o.lv=rosLv(u.lv); if(/^（体験）/.test(u.n)) o.trial=true; rosPut(L,o); });
+  return L; }
+// 利用者の相談の名簿（S.users）を作り直す。曜日はドライブの最新の月間予定表から（介護記録アプリと同じもの）
+function rosUsers(){ if(!S.ros) return false; const old=S.users||[], pos=new Map(old.map((u,i)=>[rosK(u.n),i])), wd=S.rosWd||{};
+  const mk=u=>{ const k=rosK(u.n), o=old[pos.get(k)]; return {n:o?o.n:u.n,lv:u.lv||(o&&o.lv)||'',wd:wd[k]||(o&&o.wd)||[]}; };
+  const L=S.ros.filter(u=>pos.has(rosK(u.n))).sort((a,b)=>pos.get(rosK(a.n))-pos.get(rosK(b.n))).map(mk); S.ros.filter(u=>!pos.has(rosK(u.n))).forEach(u=>rosPut(L,mk(u)));
+  if(JSON.stringify(L)===JSON.stringify(old)) return false; S.users=L; return true; }
+let rosPlAt=0;
+async function rosPlan(){ if(Date.now()-rosPlAt<600000) return false; const t=new Date(), W='日月火水木金土', wd={}; let ok=false;
+  for(const i of [1,0]){ const d=new Date(t.getFullYear(),t.getMonth()+i,1), ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');   // 今月の予定を優先し、今月にいない人は来月から
+    try{ const r=await syApi('GET',{action:'plan',ym}); if(r&&r.ok&&r.plan&&Array.isArray(r.plan.people)){ if(i===0) ok=true;
+      r.plan.people.forEach(p=>{ const w=[...new Set((p.days||[]).map(x=>W[new Date(d.getFullYear(),d.getMonth(),x).getDay()]))]; if(w.length) wd[rosK(p.n)]=[...'月火水木金土日'].filter(x=>w.includes(x)); }); } }catch(e){} }
+  if(ok){ rosPlAt=Date.now(); S.rosWd=wd; } return ok; }
 
 const STEPS_R=[
  {id:'rwho',t:'だれの相談？',s:'利用者と相手',c:'var(--c1)'},
@@ -660,7 +685,7 @@ function newR(){ return {kind:'r',id:Date.now().toString(36),at:new Date().toISO
   d:{when:'',span:'',rest:{why:'',len:'',back:''},tr:{time:'',place:'',span:''},bath:[],meal:[],train:[],med:[],body:[],doc:[],lv:'',comp:[],tone:'',fee:'',svc:[],fam:[]},
   act:'',res:{st:'',reply:'',done:[],wait:''},memo:''}; }
 const has=(q,a)=>q.what.some(x=>a.includes(x));
-function uInfo(n){ return (S.users||[]).find(u=>u.n===n); }
+function uInfo(n){ return (S.users||[]).find(u=>u.n===n)||(n?(S.users||[]).find(u=>rosK(u.n)===rosK(n)):undefined); }
 function uUse(u){ if(!u) return ''; const w=['月','火','水','木','金','土'].filter(x=>u.wd.includes(x)); return w.length?`${w.join('・')}（週${w.length}回）`:''; }
 function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
@@ -668,7 +693,7 @@ function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   return {wd:`<div class="wdgrid">${wd}</div>`,cal:pickCal(q)}; }
 function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📥 ${lab}<input type="file" class="xlr" accept=".xlsm,.xlsx" hidden></label>`; }
 function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
-  if(us.length){ h+=`<div class="field"><label>利用者（あいうえお順）<span class="req">必須</span></label>${userPicker(q)}<div style="margin-top:8px">${rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
+  if(us.length){ h+=`<div class="field"><label>利用者（あいうえお順）<span class="req">必須</span></label>${userPicker(q)}<div style="margin-top:8px">${S.rosAt?`<span class="hint">🔄 今の利用者 ${us.length}人（送迎管理から自動で最新・${fmtD(S.rosAt)} 確認）</span>`:rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
   else h+=`<div class="note-banner">📋 <span>利用者の名簿がまだありません。ナーシングネットの<b>「利用月間予定表（合計）」のExcel</b>を読み込むと、利用者がボタンで並びます（このiPadの中だけに保存）。</span></div><div style="margin-bottom:10px">${rosterBtn('予定表Excelを読み込む')}</div>`;
   h+=`<div class="field"><label>${us.length?'名簿にない方は':'利用者のお名前'}（iPadのマイクで話して入力できます）</label><input class="nm" id="uname" value="${esc(us.some(u=>u.n===q.u)?'':q.u)}" placeholder="例：北上 花子"></div>`;
   h+=`<div class="field" id="rwhoType"><label>だれから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ご本人',l:'🙋 ご本人'},{v:'ご家族',l:'👪 ご家族'},{v:'ケアマネ',l:'📋 ケアマネ'},{v:'医療機関',l:'🏥 病院・医療'},{v:'職員',l:'🧑‍🤝‍🧑 職員から'},{v:'その他',l:'その他'}],w.type,false,'big')}</div>`;
@@ -912,7 +937,7 @@ function loadXl(f){ if(!f) return; const go=()=>{ const r=new FileReader(); r.on
      const wOf=dd=>(out.find(x=>x.d===dd)||{}).w; const us=[];
      A.slice(hi+1).forEach(r=>{ if(String(r[ic]).trim()==='利用'&&String(r[nc]).trim()){ const ds=Object.keys(dc).map(Number).filter(dd=>{ const v=String(r[dc[dd]]).trim(); return v&&v!=='-'; });
        const n=String(r[nc]).replace(/\s+/g,' ').trim(); if(!us.some(u=>u.n===n)) us.push({n,lv:String(r[lc]||'').trim(),wd:[...new Set(ds.map(wOf).filter(Boolean))]}); } });
-     if(us.length){ S.users=us; np=us.length; } }
+     if(us.length){ if(!S.ros) S.users=us; np=us.length; } }
    save(); toast(`${mo}月の予定表を読み込みました`+(np?`（利用者${np}名）`:'')); render();
   }catch(e){ alert('読み込めませんでした。「利用月間予定表（合計）」のExcelか確認してください。'); } }; r.readAsArrayBuffer(f); };
   if(window.XLSX) go(); else { const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=go; s.onerror=()=>alert('読み込み用の部品を取得できませんでした（ネット接続を確認）'); document.head.appendChild(s); } }
@@ -1015,7 +1040,7 @@ function syOps(){
   for(const q of S.q){ ids[q.id]=1; const h=syH(JSON.stringify(q)); if(sy[q.id]!==h) ops.push({t:'c',k:SYK+q.id,v:q,_id:q.id,_h:h}); }
   for(const id in sy) if(!ids[id]&&sy[id]!=='del') ops.push({t:'c',k:SYK+id,v:{id,del:1,at:new Date().toISOString()},_id:id,_del:1});
   if(S.days&&S.days.at){ const h=syH(JSON.stringify(S.days)); if(S._syd!==h) ops.push({t:'c',k:'soudanDays',v:S.days,_dy:1,_h:h}); }
-  const us=S.users||[]; if(us.length){ const h=syH(JSON.stringify(us)); if(S._syu!==h) ops.push({t:'c',k:'soudanUsers',v:us,_u:1,_h:h}); }
+  const us=S.users||[]; if(us.length&&!S.ros){ const h=syH(JSON.stringify(us)); if(S._syu!==h) ops.push({t:'c',k:'soudanUsers',v:us,_u:1,_h:h}); }
   if(S.sd&&Object.keys(S.sd).length){ const h=syH(JSON.stringify(S.sd)); if(S._sysd!==h) ops.push({t:'c',k:'soudanSd',v:S.sd,_sd:1,_h:h}); }
   const cx={cm:S.myCm||{},off:S.myOff||[]}; if(Object.keys(cx.cm).length||cx.off.length){ const h=syH(JSON.stringify(cx)); if(S._syc!==h) ops.push({t:'c',k:'soudanCm',v:cx,_c:1,_h:h}); }
   return ops;
@@ -1057,7 +1082,9 @@ async function syPull(){ if(!SYNC||syBusy) return;
       for(const n in rs){ const a=S.sd[n], b=rs[n]; if(b&&(!a||(b.t||0)>(a.t||0))){ S.sd[n]=b; ch=true; } }
       if(syH(JSON.stringify(S.sd))===syH(JSON.stringify(rs))) S._sysd=syH(JSON.stringify(S.sd)); }
     const rd=conf.soudanDays; if(rd&&rd.at&&(!S.days||(S.days.at||0)<rd.at)){ S.days=rd; S._syd=syH(JSON.stringify(rd)); ch=true; }
-    const ru=conf.soudanUsers; if(Array.isArray(ru)&&ru.length){ const lh=syH(JSON.stringify(S.users||[]));
+    const ros=rosFrom(r.users); if(ros){ if(JSON.stringify(ros)!==JSON.stringify(S.ros)){ S.ros=ros; ch=true; } S.rosAt=new Date().toISOString(); if(rosUsers()) ch=true;
+      rosPlan().then(ok=>{ if(ok&&rosUsers()){ save(); if(!document.getElementById('ov').classList.contains('show')&&(tab!=='new'||!cur)) softRender(); } }); }   // 今の利用者
+    const ru=conf.soudanUsers; if(!S.ros&&Array.isArray(ru)&&ru.length){ const lh=syH(JSON.stringify(S.users||[]));
       if(!(S.users||[]).length||S._syu===lh){ const rh=syH(JSON.stringify(ru)); if(rh!==lh){ S.users=ru; ch=true; } S._syu=rh; } }
     const rc=conf.soudanCm; if(rc&&typeof rc==='object'){ S.myCm=S.myCm||{}; S.myOff=S.myOff||[]; const rh=syH(JSON.stringify({cm:S.myCm,off:S.myOff}));
       for(const o in (rc.cm||{})) for(const n of (rc.cm[o]||[])){ const a=S.myCm[o]=S.myCm[o]||[]; if(!a.includes(n)){ a.push(n); ch=true; } }
@@ -1164,7 +1191,8 @@ async function kdLoad(force){
   }catch(e){ KPerr=String(e.message||e); }
   KPload=false; await kdFAll(); if(tab==='plan') render();
 }
-function kdPeople(){ return (KP||[]).filter(p=>p.cat!=='shou'&&!kdSd(p.n).gone); }
+let kdAllC=null; function kdAll(){ if(!KP) return []; if(!kdAllC||kdAllC.k!==KP||kdAllC.r!==S.ros) kdAllC={k:KP,r:S.ros,L:rosMerge(KP,S.ros)}; return kdAllC.L; }
+function kdPeople(){ return kdAll().filter(p=>p.cat!=='shou'&&!kdSd(p.n).gone); }
 function kdIsRed(p){ return kdSt(kdCpEnd(p))==='red'||(p.dp&&kdSt(p.dp.end)==='red'); }
 function kdTodo(p){ const a=kdSt(kdCpEnd(p)); return (a==='red'||a==='amber'||!p.cp||(p.dp?['red','amber'].includes(kdSt(p.dp.end)):true))&&!kdSd(p.n).done; }
 function kdBadgeN(){ return KP?kdPeople().filter(kdTodo).length:0; }
@@ -1200,9 +1228,9 @@ function renderPlan(m){
     const act=sts+`<div class="kd-a"><button class="kd-b ${sd.done?'on':''}" data-kdone="${esc(p.n)}">${sd.done?'✅ 依頼済み '+kdMd(sd.done):'📨 依頼済みにする'}</button>${kdq('req')}<button class="kd-b" data-kmemo="${esc(p.n)}">✎ メモ${sd.memo?'あり':''}</button>${sd.memo&&!op?`<span class="kd-memo">${esc(sd.memo)}</span>`:''}<button class="kd-b ${fl.length?'on':''}" data-kfile="${esc(p.n)}">📄 PDF${fl.length?' '+fl.length:'を読み込む'}</button><button class="kd-b del" data-kdel="${esc(p.n)}">🗑 一覧から外す</button></div>${op?`<textarea class="free kd-ta" data-kta="${esc(p.n)}" placeholder="例：11/20 ケアマネ○○さんに最新版を依頼">${esc(sd.memo||'')}</textarea>`:''}${fpan}`;
     return `<div class="kd-r" data-nm="${esc(p.n)}"${hit(p.n)?'':' hidden'}><div class="nm">${esc(p.n)}${kdStBadge(p.n)}<small>${esc(p.lv||'')}${p.trial?'・体験':''}</small></div>${kdPill('cp','ケアプラン',c&&c.made,ce,ex)}${kdPill('dp','通所介護計画書',p.dp&&p.dp.made,p.dp&&p.dp.end)}${cert}${kp}<div class="full">${act}</div></div>`;
   }).join('')+`<div class="empty" id="kdNone"${L.some(p=>hit(p.n))?' hidden':''}>この条件の方はいません。</div>`;
-  const gone=(KP||[]).filter(p=>kdSd(p.n).gone);
+  const gone=kdAll().filter(p=>kdSd(p.n).gone);
   h+=`</div>${gone.length?`<div class="kd-hint" style="margin-top:14px">一覧から外した方：${gone.map(p=>`<button class="kd-chip" data-kback="${esc(p.n)}">${esc(p.n)} を戻す</button>`).join(' ')}</div>`:''}
-  <div class="kd-foot">・ケアプランの期限＝第2表の「期間」の終わり（認定の有効期間が先に終わる場合はそちら）<br>・通所介護計画書の期限＝長期目標の達成予定日（古い様式は計画期間の終わり）<br>・障がい福祉サービスの方（${(KP||[]).filter(p=>p.cat==='shou').length}人）はこの一覧に入っていません<br>・期限のもとになる計画書は、機能訓練アプリと同じものです。新しい計画書が届いたら、ファイルを送ってもらえれば両方に反映されます</div></div>`;
+  <div class="kd-foot">・利用者は送迎管理から自動で最新になります（終了した方は外れ、新しい方は計画書「なし」で入ります）<br>・ケアプランの期限＝第2表の「期間」の終わり（認定の有効期間が先に終わる場合はそちら）<br>・通所介護計画書の期限＝長期目標の達成予定日（古い様式は計画期間の終わり）<br>・障がい福祉サービスの方（${kdAll().filter(p=>p.cat==='shou').length}人）はこの一覧に入っていません<br>・期限のもとになる計画書は、機能訓練アプリと同じものです。新しい計画書が届いたら、ファイルを送ってもらえれば両方に反映されます</div></div>`;
   m.innerHTML=h;
   const A=(s,f)=>m.querySelectorAll(s).forEach(f);
   $('#kdPrint').onclick=()=>kdPrint(L.filter(p=>hit(p.n)));
