@@ -659,6 +659,47 @@ function kirokuUserSyncPlan_(){
   });
   return ops;
 }
+/* ===== 予定表の自動更新（ドライブの最新「利用月間予定表_YYYYMM」から。利用者の自動更新と一緒に1時間ごと） =====
+   今月と来月の分を探し、一番新しいファイルの「予定」シートを読む（アプリの予定表読み込みと同じ読み方）。
+   中身が変わった時だけ「介護記録_予定」に保存 → 各端末が開いた時・数分ごとに読んで「本日の利用者」に入れる（今日より前の日は変えない）。
+   KIROKU_SOGEI_SKIP の人は入れない */
+function kirokuPlanParse_(rows){
+  var y = 0, m = 0;
+  rows.slice(0, 6).forEach(function(r){ r.forEach(function(c){ var t = String(c).match(/令和\s*(\d+)\s*年\s*(\d+)\s*月/); if (t) { y = 2018 + (+t[1]); m = +t[2]; } }); });
+  var hi = -1; for (var i = 0; i < rows.length; i++) if (rows[i].indexOf('氏名') >= 0 && rows[i].indexOf('項目') >= 0) { hi = i; break; }
+  if (hi < 0 || !y) return {y: y, m: m, people: []};
+  var H = rows[hi], nc = H.indexOf('氏名'), lc = H.indexOf('介護度'), ic = H.indexOf('項目'), dayCol = {};
+  H.forEach(function(c, i){ var n = +c; if (String(c).trim() !== '' && n >= 1 && n <= 31 && i > ic) dayCol[n] = i; });
+  var marks = function(r){ return Object.keys(dayCol).map(Number).filter(function(dd){ var v = String(r[dayCol[dd]]).trim(); return v && v !== '-'; }); };
+  var people = [], cur = null;
+  rows.slice(hi + 1).forEach(function(r){
+    var item = String(r[ic]).trim();
+    if (item === '利用' && String(r[nc]).trim()) { cur = {n: String(r[nc]).trim(), lv: lc >= 0 ? String(r[lc] || '').trim() : '', days: marks(r), bath: []}; if (cur.days.length) people.push(cur); }
+    else if (item === '入浴' && cur) cur.bath = marks(r);
+  });
+  return {y: y, m: m, people: people};
+}
+function kirokuPlanFile_(ym){   // ym = 'YYYYMM'。名前に含むスプレッドシートのうち一番新しいもの
+  var it = DriveApp.searchFiles("title contains '利用月間予定表_" + ym + "' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false"), best = null;
+  while (it.hasNext()) { var f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
+  return best;
+}
+function kirokuPlanAuto_(dry){
+  var skip = {}; try { JSON.parse(PropertiesService.getScriptProperties().getProperty('KIROKU_SOGEI_SKIP') || '[]').forEach(function(s){ skip[kirokuKey_(s)] = 1; }); } catch (e) {}
+  var now = new Date(), out = [];
+  [0, 1].forEach(function(k){
+    var dt = new Date(now.getFullYear(), now.getMonth() + k, 1), ym = Utilities.formatDate(dt, 'Asia/Tokyo', 'yyyy-MM');
+    var f = kirokuPlanFile_(ym.replace('-', '')); if (!f) return;
+    var sh = SpreadsheetApp.openById(f.getId()).getSheetByName('予定'); if (!sh) return;
+    var P = kirokuPlanParse_(sh.getDataRange().getDisplayValues());
+    if (!P.people.length || ym !== P.y + '-' + ('0' + P.m).slice(-2)) return;
+    P.people = P.people.filter(function(p){ return !skip[kirokuKey_(p.n)]; });
+    var old = kirokuGetPlan_(ym).plan, same = old && JSON.stringify(old.people) === JSON.stringify(P.people);
+    out.push(ym + '：' + f.getName() + '（' + P.people.length + '名）' + (same ? '変更なし' : '更新'));
+    if (!same && !dry) kirokuSavePlan_(ym, P);
+  });
+  return out;
+}
 function kirokuUserSync(){   // トリガーから（7〜19時だけ動く）
   var h = +Utilities.formatDate(new Date(), 'Asia/Tokyo', 'H');
   if (h < 7 || h > 19) return;
@@ -668,11 +709,13 @@ function kirokuUserSync(){   // トリガーから（7〜19時だけ動く）
     if (ops.length) kirokuSync_(ops.map(function(o){ return {t: o.t, k: o.k, d: o.d, v: o.v}; }), KIROKU_SOGEI_WHO);
     PropertiesService.getScriptProperties().setProperty('KIROKU_SOGEI_LAST', Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm') + ' ' + ops.length + '件');
   } finally { lock.releaseLock(); }
+  try { var pl = kirokuPlanAuto_(false); PropertiesService.getScriptProperties().setProperty('KIROKU_PLAN_LAST', Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm') + ' ' + pl.join(' / ')); } catch (e) {}
 }
 function 介護記録_利用者自動更新を試す(){   // 書き込まずに、何が変わるかだけログに出す
   var ops = kirokuUserSyncPlan_();
   Logger.log(ops.length + '件');
   ops.forEach(function(o){ Logger.log(o.v.n + '：' + o.why); });
+  kirokuPlanAuto_(true).forEach(function(s){ Logger.log('予定表 ' + s); });
 }
 function 介護記録_利用者自動更新をONにする(){
   ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuUserSync') ScriptApp.deleteTrigger(t); });
