@@ -3830,6 +3830,10 @@ async function refreshUsers(force){
       const j=JSON.stringify(v), i=S.users.findIndex(u=>u.id===v.id);
       if(i<0){ S.users.push(v); ch=true; } else if(JSON.stringify(S.users[i])!==j){ S.users[i]=v; ch=true; }
       snapRow({t:'u',k:v.id,v}); });
+    // 他の端末で名簿から外した人（記録のない誤登録など）は、この端末からも外す。読み込みが欠けた時に消さないよう、件数が大きく減った時は何もしない
+    const sv=new Set(r.users.filter(v=>v&&v.id).map(v=>v.id));
+    if(sv.size>=S.users.length*0.8){ const gone=S.users.filter(u=>!sv.has(u.id)&&!pend.has(u.id)&&SNAP.has('u|'+u.id)&&!S.entries.some(e=>e.uid===u.id));
+      if(gone.length){ const g=new Set(gone.map(u=>u.id)); S.users=S.users.filter(u=>!g.has(u.id)); g.forEach(id=>SNAP.delete('u|'+id)); ch=true; } }
     if(ch) render();
   }catch(e){}
   finally{ usersBusy=false; }
