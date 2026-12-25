@@ -515,7 +515,7 @@ function flags(q){ if(q.kind==='r') return flagsR(q); const f=[]; const ai=areaI
 function todos(q){ if(q.kind==='r') return todosR(q); const t=[]; const st=q.res.st;
   if(flags(q).some(x=>x[0]!=='ok')||st==='B') t.push('施設長に確認する');
   if(st==='A') t.push('基本情報（アセスメントシート等）の送付を依頼する');
-  if(st==='A') t.push('体験・見学の日をスタッフに共有する（送迎・入浴）');
+  if(st==='A') t.push(q.what.includes('本利用希望')&&!has(q,['体験希望','見学希望'])?'利用開始の日をスタッフに共有する（送迎・入浴）':'体験・見学の日をスタッフに共有する（送迎・入浴）');
   if(st==='B') t.push('基本情報を受け取ったら可否を判断して返事する');
   if(st==='C') t.push('返事を待つ：'+(q.res.wait||'誰の返事か選択'));
   if(st==='D') t.push('お礼を伝え「次回ぜひ」と一言添える');
@@ -534,7 +534,7 @@ function summaryRows(q){ if(q.kind==='r') return summaryRowsR(q); const w=q.who;
    ['疾患など',[...p.dis,...p.med].join('・')],['ニーズ',p.needs.join('・')],
    ['希望',[q.want.freq||'',q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,dates].filter(Boolean).join('　')],
    ['他事業所',q.other],['採否',q.adopt?q.adopt+(q.adoptAt?`（${q.adoptAt}）`:''):''],['本利用',q.hon?q.hon+' 本利用':''],
-   ['結果',{A:'A 体験・見学が決定',B:'B 施設長に確認して返事',C:'C 返事待ち',D:'D 他事業所に決定'}[q.res.st]||''],
+   ['結果',{A:'A 利用・体験・見学が決定',B:'B 施設長に確認して返事',C:'C 返事待ち',D:'D 他事業所に決定'}[q.res.st]||''],
    ['返事する人',q.res.reply],['受付者',q.by],['対応済み',doneLabel(q)],['メモ',q.memo]]; }
 function memoPanel(q){ const rows=summaryRows(q).map(([k,v])=>`<div class="mrow"><div class="k">${k}</div><div class="v ${v?'':'none'}">${v?esc(v):'—'}</div></div>`).join('');
   const f=flags(q).map(([c,m])=>`<div class="flag ${c}">${esc(m)}</div>`).join('');
@@ -553,7 +553,8 @@ function getPath(o,p){ return p.split('.').reduce((a,k)=>a[k],o); }
 function setPath(o,p,v){ const ks=p.split('.'); const l=ks.pop(); ks.reduce((a,k)=>a[k],o)[l]=v; }
 function bindOpts(root,q,after){ root.querySelectorAll('.opts[data-n]').forEach(g=>{ const n=g.dataset.n, m=g.dataset.m==='1';
   g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const v=b.dataset.v;
-    if(m){ const a=getPath(q,n); const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); }
+    if(m){ const a=getPath(q,n); const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1);
+      if(n==='what'&&v==='その場で決定'){ if(i<0&&!q.res.st) q.res.st='A'; else if(i>=0&&q.res.st==='A') q.res.st=''; } }
     else { setPath(q,n,getPath(q,n)===v?'':v); window._adv={n,v:getPath(q,n)}; }
     autosave(); (after||render)(); }); }); }
 // 受付中のもの：一覧にあるもの（一覧から開いた）はそのまま上書き。新しく始めたものは「下書き」としてこのiPadにだけ置き、
@@ -583,7 +584,7 @@ function stepWho(q){ const w=q.who; let h=`<div class="field"><label>どこか�
   if(w.type==='ご家族') h+=`<div class="field"><label>続柄</label>${opts('who.rel',['息子','娘','妻','夫','嫁','孫','兄弟姉妹','その他'],w.rel)}</div>`;
   if(w.type==='他機関') h+=`<div class="field"><label>どこから？</label>${opts('who.org',['地域包括支援センター','病院・医療相談室','市役所','障がい相談支援','その他'],w.org)}</div>`;
   return h+`<div class="say">「お電話ありがとうございます。デイサービスシャインです。恐れ入りますが、事業所名とお名前をうかがってもよろしいでしょうか。」</div>`; }
-function stepWhat(q){ return `<div class="field"><label>用件（いくつでも）</label>${opts('what',[{v:'体験希望',l:'🌱 体験希望',s:'いちばん多い'},{v:'見学希望',l:'👀 見学希望'},{v:'空き状況の確認',l:'📅 空き状況'},{v:'施設の情報収集',l:'💬 情報収集'}],q.what,true,'big')}</div>
+function stepWhat(q){ return `<div class="field"><label>用件（いくつでも）</label>${opts('what',[{v:'体験希望',l:'🌱 体験希望',s:'いちばん多い'},{v:'見学希望',l:'👀 見学希望'},{v:'本利用希望',l:'🏠 本利用',s:'利用をはじめたい'},{v:'その場で決定',l:'✅ その場で決定',s:'結果もAになります'},{v:'空き状況の確認',l:'📅 空き状況'},{v:'施設の情報収集',l:'💬 情報収集'}],q.what,true,'big')}</div>
   ${q.what.includes('施設の情報収集')?`<div class="field"><label>よく聞かれること（タップで答えを表示）</label>${['入浴','利用時間','送迎'].map(k=>`<button class="opt" data-faq="${k}">${k}</button>`).join(' ')}<div id="faq"></div></div>`:''}
   <div class="say">見学や情報収集でも、興味がありそうなら「一度体験してみませんか？」とご案内しましょう。</div>`; }
 function stepPerson(q){ const p=q.p; const areaOpts=[]; let lastSec='';
@@ -610,7 +611,7 @@ function stepDate(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   <div class="field"><label>当日のスタッフ状況</label>${opts('asked',['人員OK（送迎・入浴）','行事と重ならない','定員に空きあり'],q.asked,true)}</div>
   <div class="say">「◯日でしたらお受けできます。」　難しい日は「◯日はいっぱいですが、◯曜日でしたらいかがでしょうか。」</div>`; }
 function stepAfter(q){ const t=todos(q);
-  return `<div class="field"><label>結果</label>${opts('res.st',[{v:'A',l:'🌱 A 体験・見学が決定'},{v:'B',l:'🤔 B 施設長に確認して返事'},{v:'C',l:'⏳ C 返事待ち'},{v:'D',l:'🙇 D 他事業所に決定'}],q.res.st,false,'wide')}</div>
+  return `<div class="field"><label>結果</label>${opts('res.st',[{v:'A',l:'🌱 A 利用・体験・見学が決定'},{v:'B',l:'🤔 B 施設長に確認して返事'},{v:'C',l:'⏳ C 返事待ち'},{v:'D',l:'🙇 D 他事業所に決定'}],q.res.st,false,'wide')}</div>
   ${q.res.st==='C'?`<div class="field"><label>誰の返事待ち？</label>${opts('res.wait',['ケアマネの返事','ご家族の了承','ご本人の気持ち','主治医の意見'],q.res.wait)}</div>`:''}
   <div class="field"><label>先方へ返事する人</label>${opts('res.reply',ROLES,q.res.reply)}</div>
   <div class="field"><label>やること（自動で作成・終わったらタップ）</label><div class="todo">${t.map(x=>`<button data-td="${esc(x)}" class="${q.res.done.includes(x)?'on':''}"><span class="bx">${q.res.done.includes(x)?'✓':''}</span><span class="tx">${esc(x)}</span></button>`).join('')}</div></div>
