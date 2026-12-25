@@ -2349,8 +2349,12 @@ function applyPlan(P,fromFile){
     const oldPlan=S.plan[d], att=S.att[d];
     const handEdited=!fromFile && att && !(oldPlan && same(att.filter(id=>!S.entries.some(e=>e.d===d&&e.uid===id)), oldPlan.filter(id=>!S.entries.some(e=>e.d===d&&e.uid===id))));
     S.plan[d]=ids; S.bathPlan[d]=P.people.filter(p=>p.bath.includes(dd)).map(p=>idOf[p.n]);
-    if(handEdited) continue;
     if(!fromFile&&d<ymd(new Date())) continue;   // 自動で届いた予定表では、今日より前の日の利用者は変えない（記録の日のまま残す）
+    if(handEdited){   // 手で直した日（申し送りのお休みなど）は、その直しを残したまま予定表で増えた人・減った人だけ反映
+      const op=oldPlan||[], add=ids.filter(id=>!op.includes(id)), rm=op.filter(id=>!ids.includes(id)&&!S.entries.some(e=>e.d===d&&e.uid===id));
+      if(add.length||rm.length) S.att[d]=[...new Set(att.filter(id=>!rm.includes(id)).concat(add))];
+      continue;
+    }
     const had=[...new Set(S.entries.filter(e=>e.d===d).map(e=>e.uid))];
     if(ids.length||had.length) S.att[d]=[...new Set(ids.concat(had))]; else delete S.att[d];
   }
