@@ -2334,12 +2334,12 @@ function ymOf(y,m){ return y+'-'+String(m).padStart(2,'0'); }
 /* 予定表をこの端末の名簿・「本日の利用者」に入れる。
    fromFile=false（管理アプリから取ってきた時）は、その日に手で利用者を変えていたら、その変更を残す */
 function applyPlan(P,fromFile){
-  const key=n=>String(n).replace(/[\s　]/g,'');
+  const key=n=>noTaiken(n).replace(/[\s　]/g,'');
   if(S.demo){ S.users=[]; S.entries=[]; S.renraku={}; S.att={}; S.demo=false; }
   S.plan=S.plan||{}; S.bathPlan=S.bathPlan||{};
   const idOf={};
   P.people.forEach((p,i)=>{ let u=S.users.find(u=>key(u.n)===key(p.n));
-    if(!u){ u={id:nameId(p.n),n:p.n,lv:p.lv,warn:''}; S.users.push(u); } else if(p.lv&&u.lv!==p.lv) u.lv=p.lv;
+    if(!u){ u={id:nameId(noTaiken(p.n)),n:noTaiken(p.n),lv:p.lv,warn:''}; S.users.push(u); } else if(p.lv&&u.lv!==p.lv) u.lv=p.lv;
     idOf[p.n]=u.id; });
   const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
   const last=new Date(P.y,P.m,0).getDate();
@@ -2382,6 +2382,7 @@ async function pullPlan(force){
   }
   planBusy=false;
 }
+function noTaiken(n){ return String(n).replace(/^[\s　]*[（(]体験[）)][\s　]*/,''); }
 function parsePlan(rows){
   let y=0,m=0;
   for(const r of rows.slice(0,6)) for(const c of r){ const t=String(c).match(/令和\s*(\d+)\s*年\s*(\d+)\s*月/); if(t){ y=2018+ +t[1]; m=+t[2]; } }
@@ -2393,8 +2394,10 @@ function parsePlan(rows){
   const people=[]; let curP=null;
   rows.slice(hi+1).forEach(r=>{
     const item=String(r[ic]).trim();
-    if(item==='利用'&&String(r[nc]).trim()){ curP={n:String(r[nc]).trim(),lv:String(r[lc]||'').trim(),days:marks(r),bath:[]}; if(curP.days.length) people.push(curP); }
-    else if(item==='入浴'&&curP) curP.bath=marks(r);
+    if(item==='利用'&&String(r[nc]).trim()){ const n=noTaiken(String(r[nc]).trim()), ex=people.find(p=>p.n.replace(/[\s　]/g,'')===n.replace(/[\s　]/g,''));   // 「（体験）」は外して同じ人にまとめる
+      if(ex){ ex.days=[...new Set(ex.days.concat(marks(r)))].sort((a,b)=>a-b); curP=ex; }
+      else { curP={n,lv:String(r[lc]||'').trim(),days:marks(r),bath:[]}; if(curP.days.length) people.push(curP); } }
+    else if(item==='入浴'&&curP) curP.bath=[...new Set(curP.bath.concat(marks(r)))].sort((a,b)=>a-b);
   });
   return {y,m,people};
 }
