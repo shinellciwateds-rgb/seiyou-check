@@ -40,7 +40,7 @@ function kirokuSheet_(name, header){
 function kirokuFolder_(parent, name){ var it = parent.getFoldersByName(name); return it.hasNext() ? it.next() : parent.createFolder(name); }
 function kirokuRoot_(name){ var it = DriveApp.getRootFolder().getFoldersByName(name); return it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(name); }
 function kirokuToday_(){ return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'); }
-function kirokuKey_(s){ return String(s||'').replace(/[\s　]/g,'').replace(/(様|さま|さん)$/,'').replace(/^（障）/,'').replace(/髙/g,'高').replace(/﨑/g,'崎'); }
+function kirokuKey_(s){ return String(s||'').replace(/[\s　]/g,'').replace(/^[（(]体験[）)]/,'').replace(/(様|さま|さん)$/,'').replace(/^（障）/,'').replace(/髙/g,'高').replace(/﨑/g,'崎'); }
 
 /* ===== GET（管理アプリの doGet から呼ばれる。介護記録用でなければ null） ===== */
 function kirokuGet_(e){
@@ -682,7 +682,7 @@ function kirokuUserSyncPlan_(){
     var u = byKey[k];
     if (!u) {
       if (m.end) return;
-      var nu = {id: kirokuNameId_(m.n), n: m.n, lv: m.lv, warn: ''};
+      var nn = m.n.replace(/^[\s　]*[（(]体験[）)][\s　]*/, ''), nu = {id: kirokuNameId_(nn), n: nn, lv: m.lv, warn: ''};
       if (conf.users.some(function(x){ return x.id === nu.id; })) return;
       ops.push({t: 'u', k: nu.id, d: '', v: nu, why: '追加'}); return;
     }
@@ -709,8 +709,13 @@ function kirokuPlanParse_(rows){
   var people = [], cur = null;
   rows.slice(hi + 1).forEach(function(r){
     var item = String(r[ic]).trim();
-    if (item === '利用' && String(r[nc]).trim() && kirokuLooksName_(r[nc])) { cur = {n: String(r[nc]).trim(), lv: lc >= 0 ? String(r[lc] || '').trim() : '', days: marks(r), bath: []}; if (cur.days.length) people.push(cur); }
-    else if (item === '入浴' && cur) cur.bath = marks(r);
+    if (item === '利用' && String(r[nc]).trim() && kirokuLooksName_(r[nc])) {
+      var n = String(r[nc]).trim().replace(/^[\s　]*[（(]体験[）)][\s　]*/, ''), ex = null;   // 「（体験）」は外して同じ人にまとめる
+      people.forEach(function(p){ if (p.n.replace(/[\s　]/g, '') === n.replace(/[\s　]/g, '')) ex = p; });
+      if (ex) { marks(r).forEach(function(d){ if (ex.days.indexOf(d) < 0) ex.days.push(d); }); ex.days.sort(function(a, b){ return a - b; }); cur = ex; }
+      else { cur = {n: n, lv: lc >= 0 ? String(r[lc] || '').trim() : '', days: marks(r), bath: []}; if (cur.days.length) people.push(cur); }
+    }
+    else if (item === '入浴' && cur) { marks(r).forEach(function(d){ if (cur.bath.indexOf(d) < 0) cur.bath.push(d); }); cur.bath.sort(function(a, b){ return a - b; }); }
   });
   return {y: y, m: m, people: people};
 }
