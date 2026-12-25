@@ -643,6 +643,12 @@ function kirokuStt_(b){
    ・終了者欄が入った人 → 「利用終了」にする（記録・利用者は消さない）。この仕組みで終了にした人だけ、終了者欄が空に戻ったら再開
    ・記録アプリにしかいない人、生年月日・電話番号などはさわらない */
 var KIROKU_SOGEI_WHO = '送迎管理から更新';
+// 名前の欄に書かれたメモ（「洗濯お願いしたい」など）を利用者として入れないための判定
+function kirokuLooksName_(n){
+  var s = String(n || '').replace(/[\s　]/g, '').replace(/^[（(][^）)]*[）)]/, '');
+  if (!s || s.length > 12) return false;
+  return !/お願い|したい|して|ください|です|ます|ません|こと|ため|予定|確認|連絡|洗濯|メモ|休み|入院|退院|送迎|[。、！？!?・※:：0-9０-９]/.test(s);
+}
 function kirokuNameId_(n){   // 記録アプリの nameId と同じ計算
   var h = 0x811c9dc5, s = String(n).replace(/[\s　]/g, '');
   for (var i = 0; i < s.length; i++) { var c = s.codePointAt(i); if (c > 0xffff) i++; h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
@@ -659,7 +665,7 @@ function kirokuSogeiMaster_(){
   var col = function(name){ return v[hr].indexOf(name); }, cN = col('氏名'), cL = col('区分'), cE = col('終了者'), out = [];
   for (var i = hr + 1; i < v.length; i++) {
     var n = String(v[i][cN] || '').replace(/^[\s　]+|[\s　]+$/g, '');
-    if (!n) continue;
+    if (!n || !kirokuLooksName_(n)) continue;
     var lv = cL >= 0 ? String(v[i][cL] || '').trim() : '';
     out.push({n: n, lv: /^(要介護[1-5１-５]|要支援[12１２]|事業対象者?)$/.test(lv) ? lv.replace(/[1-5]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0xFEE0); }) : '',
       end: cE >= 0 ? String(v[i][cE] || '').trim() : ''});
@@ -703,7 +709,7 @@ function kirokuPlanParse_(rows){
   var people = [], cur = null;
   rows.slice(hi + 1).forEach(function(r){
     var item = String(r[ic]).trim();
-    if (item === '利用' && String(r[nc]).trim()) { cur = {n: String(r[nc]).trim(), lv: lc >= 0 ? String(r[lc] || '').trim() : '', days: marks(r), bath: []}; if (cur.days.length) people.push(cur); }
+    if (item === '利用' && String(r[nc]).trim() && kirokuLooksName_(r[nc])) { cur = {n: String(r[nc]).trim(), lv: lc >= 0 ? String(r[lc] || '').trim() : '', days: marks(r), bath: []}; if (cur.days.length) people.push(cur); }
     else if (item === '入浴' && cur) cur.bath = marks(r);
   });
   return {y: y, m: m, people: people};
