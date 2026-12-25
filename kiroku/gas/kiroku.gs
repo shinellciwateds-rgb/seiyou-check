@@ -45,6 +45,7 @@ function kirokuKey_(s){ return String(s||'').replace(/[\s　]/g,'').replace(/(�
 /* ===== GET（管理アプリの doGet から呼ばれる。介護記録用でなければ null） ===== */
 function kirokuGet_(e){
   var p = e.parameter;
+  if (p.action && !adminDeny_(p.key)) kirokuEnsureBackup_();   // 合言葉の合うアクセスのついでに、毎日のバックアップを確かめる
   if (['ping','photos','photo','plan'].indexOf(p.action) >= 0) { var deny = adminDeny_(p.key); if (deny) return deny; }
   if (p.action === 'plan') return kirokuJson_(kirokuGetPlan_(p.ym));
   if (p.action === 'kConfig' || p.action === 'kDays') {
@@ -379,14 +380,15 @@ function kirokuWriteLog_(logs){
   add.forEach(function(a, i){ if (a.ck) cache.put(a.ck, String(start + i), 120); });
 }
 
-/* ===== 毎月の自動バックアップ（毎月1日 3時ごろ。前の月の記録・変更ログ・設定を別のスプレッドシートに写し、PDFではなく丸ごとコピーで残す） =====
-   置き場所：マイドライブ / 介護記録_バックアップ / 介護記録_バックアップ_YYYY-MM（前月）
-   最初に1回だけ「介護記録_毎月バックアップをONにする」を実行する */
-var KIROKU_BACKUP_ROOT = '介護記録_バックアップ';
-function kirokuBackupMonth_(ym){
+/* ===== 毎日の自動バックアップ（毎日 3時ごろ） =====
+   その月の記録・変更ログ・設定・予定を、別のスプレッドシートに丸ごとコピーして残す。
+     毎日の分：マイドライブ / 介護記録_バックアップ / 毎日 / 介護記録_バックアップ_YYYY-MM-DD（直近14日分を残す）
+     月の確定分：毎月1日に、前の月を マイドライブ / 介護記録_バックアップ / 介護記録_バックアップ_YYYY-MM として残す（消さない）
+   スケジュールは、介護記録アプリが管理アプリにつながったときに自動で入る（手で入れる場合は「介護記録_毎日バックアップをONにする」を実行） */
+var KIROKU_BACKUP_ROOT = '介護記録_バックアップ', KIROKU_BACKUP_KEEP_DAYS = 14;
+function kirokuBackupCopy_(ym, folder, title){
   var ss = SpreadsheetApp.getActiveSpreadsheet(), names = ['介護記録_' + ym, '介護記録_変更ログ_' + ym, '介護記録_設定', '介護記録_予定'];
-  var folder = kirokuRoot_(KIROKU_BACKUP_ROOT), title = '介護記録_バックアップ_' + ym;
-  var old = folder.getFilesByName(title); while (old.hasNext()) old.next().setTrashed(true);   // 同じ月を作り直すときは古い方をゴミ箱へ
+  var old = folder.getFilesByName(title); while (old.hasNext()) old.next().setTrashed(true);   // 同じ名前を作り直すときは古い方をゴミ箱へ
   var bk = SpreadsheetApp.create(title), first = bk.getSheets()[0], n = 0;
   names.forEach(function(nm){
     var sh = ss.getSheetByName(nm); if (!sh) return;
@@ -396,15 +398,42 @@ function kirokuBackupMonth_(ym){
   DriveApp.getFileById(bk.getId()).moveTo(folder);
   return {status:'ok', name: title, sheets: n, id: bk.getId()};
 }
-function kirokuBackupMonthly(){
-  var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
-  kirokuBackupMonth_(Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM'));
+function kirokuBackupMonth_(ym){ return kirokuBackupCopy_(ym, kirokuRoot_(KIROKU_BACKUP_ROOT), '介護記録_バックアップ_' + ym); }
+function kirokuBackupDaily(){
+  var now = new Date(), y = new Date(now.getTime() - 24 * 3600 * 1000);          // 3時に動くので「きのう」までの分を写す
+  var day = Utilities.formatDate(y, 'Asia/Tokyo', 'yyyy-MM-dd'), ym = day.slice(0, 7);
+  var daily = kirokuFolder_(kirokuRoot_(KIROKU_BACKUP_ROOT), '毎日');
+  kirokuBackupCopy_(ym, daily, '介護記録_バックアップ_' + day);
+  if (Utilities.formatDate(now, 'Asia/Tokyo', 'd') === '1') kirokuBackupMonth_(ym);  // 1日は前の月の確定分も残す
+  var limit = new Date(now.getTime() - KIROKU_BACKUP_KEEP_DAYS * 24 * 3600 * 1000), it = daily.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (/^介護記録_バックアップ_\d{4}-\d{2}-\d{2}$/.test(f.getName()) && f.getDateCreated() < limit) f.setTrashed(true); }
 }
-function 介護記録_毎月バックアップをONにする(){
-  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'kirokuBackupMonthly') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('kirokuBackupMonthly').timeBased().onMonthDay(1).atHour(3).inTimezone('Asia/Tokyo').create();
-  kirokuBackupMonth_(Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM'));   // 動くか確かめるため、今月分を1回作る
+function kirokuBackupMonthly(){ kirokuBackupDaily(); }   // 以前の毎月のスケジュールが残っていても動くように
+function kirokuSetDailyBackup_(){
+  var has = false;
+  ScriptApp.getProjectTriggers().forEach(function(t){
+    var h = t.getHandlerFunction();
+    if (h === 'kirokuBackupMonthly') ScriptApp.deleteTrigger(t);
+    else if (h === 'kirokuBackupDaily') has = true;
+  });
+  if (!has) ScriptApp.newTrigger('kirokuBackupDaily').timeBased().atHour(3).everyDays(1).inTimezone('Asia/Tokyo').create();
+  return !has;
 }
+// 介護記録アプリから管理アプリにつながったときに、毎日のバックアップが入っているか確かめる（6時間に1回だけ）
+function kirokuEnsureBackup_(){
+  try {
+    var c = CacheService.getScriptCache(); if (c.get('kirokuBackupChecked')) return;
+    var lock = LockService.getScriptLock(); if (!lock.tryLock(3000)) return;
+    try { kirokuSetDailyBackup_(); c.put('kirokuBackupChecked', '1', 21600); } finally { lock.releaseLock(); }
+  } catch (err) { console.warn('毎日のバックアップの設定に失敗: ' + err); }
+}
+function 介護記録_毎日バックアップをONにする(){
+  kirokuSetDailyBackup_();
+  var r = kirokuBackupCopy_(Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM'), kirokuFolder_(kirokuRoot_(KIROKU_BACKUP_ROOT), '毎日'),
+    '介護記録_バックアップ_' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'));   // 動くか確かめるため、今日の分を1回作る
+  Logger.log('毎日3時のバックアップをONにしました（試しに作ったもの：' + r.name + '）');
+}
+function 介護記録_毎月バックアップをONにする(){ 介護記録_毎日バックアップをONにする(); }   // 古い名前でも毎日になる
 function kirokuSavePhoto_(b){
   var d = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date)) ? b.date : kirokuToday_();
   var folder = kirokuFolder_(kirokuRoot_(KIROKU_PHOTO_ROOT), d);
