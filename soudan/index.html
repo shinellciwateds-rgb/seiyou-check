@@ -205,6 +205,9 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .cd.lv-full .big b{font-size:19px;padding:6px 0;letter-spacing:.1em}
 .cd.on{box-shadow:0 0 0 4px #1f2d3d inset} .cd.on::after{color:#fff} .cd.lv-mid.on::after{color:#1f2d3d}
 .cd.closed{background:transparent;border:1px dashed var(--line)} .cd.closed .big{color:var(--sub)} .cd.closed .d{color:var(--sub)} .cd.closed .big b{font-size:14px;font-weight:700;padding:8px 0;letter-spacing:.1em}
+.cd.est{background:var(--bg);color:var(--ink);border:2px solid var(--line)} .cd.est .big b{font-size:22px} .cd.est .big b i{font-style:normal;font-size:13px} .cd.est .big small{color:var(--sub);display:block;margin-bottom:2px} .cd.est.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 3px var(--accent) inset} .cd.est.on::after{color:var(--accent)}
+.calnav{min-height:44px;padding:8px 14px} .calnav:disabled{opacity:.35}
+.calsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;font-weight:700} .calsel button{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--accent);background:var(--accent-bg);color:var(--ink);font-weight:800;font-size:16px}
 .cdlegend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;color:var(--sub);margin:0 0 12px}
 .cdlegend span{display:inline-flex;align-items:center;gap:6px}
 .cdlegend i{width:14px;height:14px;border-radius:4px;display:inline-block}
@@ -475,6 +478,28 @@ function cdLegend(){ return `<div class="cdlegend"><span><i style="background:#4
 function wdBig(s){ return `<div class="big lvl-${lvl(s.mn)[0]}">${s.mn>0?`のこり${s.mn}<small>人</small>`:'満員'}</div>`+(s.reg!=null?`<div style="font-size:11px;color:var(--sub);font-weight:700">登録${s.reg}人／予定ではのこり${s.amn}</div>`:''); }
 function todayKey(){ const t=new Date(); return t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(); }
 function dKey(D,d){ return D.y*10000+D.m*100+d.d; }
+/* ---------- 希望日カレンダー（月を送って選べる。予定表がまだない月は登録人数からの目安） ---------- */
+const CALW=['日','月','火','水','木','金','土'];
+function kParts(k){ const y=Math.floor(k/10000),m=Math.floor(k/100)%100,d=k%100; return {y,m,d,w:CALW[new Date(y,m-1,d).getDay()]}; }
+function kLbl(k){ const p=kParts(k); return `${p.m}/${p.d}(${p.w})`; }
+function monthOf(y,m){ const D=days(); if(D.y===y&&D.m===m) return D; const n=new Date(y,m,0).getDate(), ds=[];
+  for(let d=1;d<=n;d++) ds.push({d,w:CALW[new Date(y,m-1,d).getDay()],n:null}); return {y,m,days:ds,est:true}; }
+function dateFlags(q){ const f=[],D=days(); for(const k of q.want.dates){ const p=kParts(k); const x=D.days.find(y=>dKey(D,y)===k);
+    if(nyOff(p,p)) f.push(['red',`📅 ${kLbl(k)}は年末年始のお休み（12/29〜1/3）`]); else if(x&&x.n!=null&&CAP-x.n<=0) f.push(['red',`📅 ${kLbl(k)}は満員。別の日を提案`]); } return f; }
+function calYms(){ const t=new Date(),r=[]; for(let i=0;i<7;i++){ const x=new Date(t.getFullYear(),t.getMonth()+i,1); r.push(x.getFullYear()*100+x.getMonth()+1); } return r; }
+function calOpen(D,d){ return dKey(D,d)>=todayKey()&&d.w!=='日'&&!nyOff(D,d)&&!d.sp&&(D.est||d.n!=null); }
+function calYm(q){ const ys=calYms(); if(window._cm&&window._cm.id===q.id&&ys.includes(window._cm.ym)) return window._cm.ym;
+  return ys.find(v=>{ const D=monthOf(Math.floor(v/100),v%100); return D.days.some(d=>calOpen(D,d)); })||ys[0]; }
+function estCell(D,d,on,dim){ const k=dKey(D,d); if(d.w==='日'||nyOff(D,d)) return `<div class="cd closed"><div class="d">${d.d}</div><div class="big"><b>休み</b></div></div>`;
+  const past=k<todayKey(), g=WK&&WK.wk&&WK.wk[d.w]!=null?CAP-WK.wk[d.w]:null;
+  return `<button class="cd est ${past?'past':''} ${on?'on':''}" data-k="${k}" ${past?'disabled':''} style="${dim?'opacity:.45':''}"><div class="d">${d.d}</div><div class="big">${g==null?'':`<small>目安</small><b>${g>0?g+'<i>人</i>':'満員'}</b>`}</div></button>`; }
+function pickCal(q){ const ys=calYms(), ym=calYm(q), i=ys.indexOf(ym), D=monthOf(Math.floor(ym/100),ym%100);
+  let cal=CALW.map((w,j)=>`<div class="h ${j==0?'sun':j==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(CALW.indexOf(D.days[0].w));
+  for(const d of D.days){ const on=q.want.dates.includes(dKey(D,d)), dim=!!q.want.wd.length&&!q.want.wd.includes(d.w)&&!on;
+    cal+=D.est?estCell(D,d,on,dim):cdCell(D,d,{click:1,on,dim}); }
+  const nav=(v,l)=>`<button class="btn ghost calnav" ${v?`data-cym="${v}"`:'disabled'}>${l}</button>`;
+  const sel=q.want.dates.length?`<div class="calsel"><span>選んだ日</span>${q.want.dates.map(k=>`<button data-kx="${k}" aria-label="${kLbl(k)}を取り消す">${kLbl(k)} ✕</button>`).join('')}</div>`:'';
+  return `<div class="calhead">${nav(ys[i-1],'◀ 前の月')}${ymTag(D)}${nav(ys[i+1],'次の月 ▶')}</div><div class="cal">${cal}</div>${sel}<div class="hint" style="margin-top:6px">${D.est?'この月の予定表はまだありません。「目安」は曜日ごとの登録人数から出した、のこり人数です。':esc(D.src||'')}</div>`; }
 
 /* ---------- auto flags & todo ---------- */
 function flags(q){ if(q.kind==='r') return flagsR(q); const f=[]; const ai=areaInfo(q.p.area);
@@ -482,7 +507,7 @@ function flags(q){ if(q.kind==='r') return flagsR(q); const f=[]; const ai=areaI
   if(ai&&ai.st==='ask') f.push(['amber','🚐 送迎は要相談の地域。その場で断らず「確認してお返事します」']);
   if(q.p.med.length||q.p.dis.includes('座位保持が難しい')) f.push(['red','🩺 医療的ケアなど：基本情報を受け取ってから可否を判断（施設長に確認）']);
   if(q.p.dis.some(x=>/統合失調症|レビー|精神/.test(x))) f.push(['amber','🧠 現在の状況を詳しく伺う（症状・服薬・落ち着いているか）']);
-  const D=days(); for(const k of q.want.dates){ const d=D.days.find(x=>dKey(D,x)===k); if(d&&nyOff(D,d)) f.push(['red',`📅 ${d.d}日は年末年始のお休み（12/29〜1/3）`]); else if(d&&d.n!=null&&CAP-d.n<=0) f.push(['red',`📅 ${d.d}日は満員。別の日を提案`]); }
+  f.push(...dateFlags(q));
   if(q.other==='検討中'||q.other==='併用希望') f.push(['amber','🤝 他の事業所も'+q.other]);
   if(q.p.dis.includes('情報が少ない')) f.push(['amber','⚠️ 個人情報のため先に情報をくれない事業所もあります。こちらから確認']);
   return f; }
@@ -499,7 +524,7 @@ function todos(q){ if(q.kind==='r') return todosR(q); const t=[]; const st=q.res
 /* ---------- summary ---------- */
 function summaryRows(q){ if(q.kind==='r') return summaryRowsR(q); const w=q.who; const p=q.p; const D=days();
   const who=w.type==='ケアマネ'?[w.office,w.cm&&w.cm+' 様'].filter(Boolean).join(' '):w.type==='ご家族'?['ご家族',w.rel].filter(Boolean).join('（')+(w.rel?'）':''):w.type==='他機関'?['他機関',w.org].filter(Boolean).join('：'):w.type;
-  const dates=q.want.dates.map(k=>{const d=D.days.find(x=>dKey(D,x)===k); return d?`${D.m}/${d.d}(${d.w})`:'';}).filter(Boolean).join('・');
+  const dates=q.want.dates.map(kLbl).join('・');
   return [
    ['相手',who],['用件',q.what.join('・')],
    ['ご本人',[p.name&&p.name+' 様',p.sex,p.age].filter(Boolean).join('　')],
@@ -577,14 +602,10 @@ function stepPerson(q){ const p=q.p; const areaOpts=[]; let lastSec='';
 function stepDate(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
     return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div>${wdBig(s)}</button>`; }).join('');
-  const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
-  let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
-  for(const d of D.days){ const k=dKey(D,d); const past=k<tk; const want=q.want.wd.length&&!q.want.wd.includes(d.w);
-    cal+=cdCell(D,d,{click:1,on:q.want.dates.includes(k),dim:want&&!q.want.dates.includes(k)}); }
   return `<div class="field"><label>希望の曜日（空きは予定表から自動）</label><div class="wdgrid">${wd}</div></div>
   <div class="field"><label>週に何回利用したい？</label>${opts('want.freq',['週1回','週2回','週3回','週4回','週5回','週6回','未定'],q.want.freq||'')}</div>
   <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
-  <div class="field"><label>候補日（タップで選ぶ・いくつでも）</label><div class="calhead">${ymTag(D)}</div><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div></div>
+  <div class="field"><label>📅 利用の希望日（カレンダーをタップ・いくつでも）</label>${pickCal(q)}</div>
   <div class="field"><label>当日のスタッフ状況</label>${opts('asked',['人員OK（送迎・入浴）','行事と重ならない','定員に空きあり'],q.asked,true)}</div>
   <div class="say">「◯日でしたらお受けできます。」　難しい日は「◯日はいっぱいですが、◯曜日でしたらいかがでしょうか。」</div>`; }
 function stepAfter(q){ const t=todos(q);
@@ -641,11 +662,7 @@ function uUse(u){ if(!u) return ''; const w=['月','火','水','木','金','土'
 function wdCalHTML(q){ const D=days(); const st=wdStats(); const tk=todayKey();
   const wd=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
     return `<button class="wdc ${q.want.wd.includes(w)?'on':''}" data-wd="${w}"><div class="w">${w}</div>${wdBig(s)}</button>`; }).join('');
-  const lead=['日','月','火','水','木','金','土'].indexOf(D.days[0].w);
-  let cal=['日','月','火','水','木','金','土'].map((w,i)=>`<div class="h ${i==0?'sun':i==6?'sat':''}">${w}</div>`).join('')+'<div class="cd blank"></div>'.repeat(lead);
-  for(const d of D.days){ const k=dKey(D,d); const past=k<tk;
-    cal+=cdCell(D,d,{click:1,on:q.want.dates.includes(k)}); }
-  return {wd:`<div class="wdgrid">${wd}</div>`,cal:`<div class="calhead">${ymTag(D)}</div><div class="cal">${cal}</div><div class="hint" style="margin-top:6px">${esc(D.src||'')}</div>`}; }
+  return {wd:`<div class="wdgrid">${wd}</div>`,cal:pickCal(q)}; }
 function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📥 ${lab}<input type="file" class="xlr" accept=".xlsm,.xlsx" hidden></label>`; }
 function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
   if(us.length){ h+=`<div class="field"><label>利用者（あいうえお順）<span class="req">必須</span></label>${userPicker(q)}<div style="margin-top:8px">${rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
@@ -672,7 +689,7 @@ function rDet(q){ const d=q.d; let h=''; const u=uInfo(q.u);
     <div class="field"><label>時間</label>${opts('want.time',['終日','午前のみ','午後のみ'],q.want.time)}</div>
     <div class="field"><label>いつから？</label>${opts('d.when',['今週から','来週から','来月から','日にちを選ぶ','未定'],d.when)}</div>
     <div class="field"><label>どのくらい？</label>${opts('d.span',['ずっと','一時的に','1回だけ'],d.span)}</div>
-    ${d.when==='日にちを選ぶ'||d.span==='1回だけ'||q.what.includes('利用日を追加したい')?`<div class="field"><label>日にち（タップで選ぶ・いくつでも）</label>${B.cal}</div>`:''}`; }
+    <div class="field"><label>📅 利用の希望日（カレンダーをタップ・いくつでも）</label>${B.cal}</div>`; }
   if(has(q,R_REST)){ const end=q.what.includes('利用をやめたい');
     h+=`<h4 class="dsec">⏸ ${end?'利用の終了':'お休み'}</h4>
     <div class="field"><label>理由</label>${opts('d.rest.why',end?['施設に入所','他の事業所へ','体調・入院','家族と同居・転居','本人の気持ち','ご逝去','その他']:['入院','ショートステイ','体調不良','家族の都合','行事・用事','その他'],d.rest.why)}</div>
@@ -704,7 +721,7 @@ function rAfter(q){ const t=todos(q);
   <div class="field"><label>やること（相談の内容から自動で作成・終わったらタップ）</label><div class="todo">${t.map(x=>`<button data-td="${esc(x)}" class="${q.res.done.includes(x)?'on':''}"><span class="bx">${q.res.done.includes(x)?'✓':''}</span><span class="tx">${esc(x)}</span></button>`).join('')}</div></div>
   <div class="field"><label>備考（自由記入・なくてもOK）</label><textarea class="free" id="memo" placeholder="例：次の受診は12/20、娘さんの携帯に連絡 など">${esc(q.memo)}</textarea></div>`; }
 function flagsR(q){ const f=[]; const D=days(); const d=q.d;
-  for(const k of q.want.dates){ const x=D.days.find(y=>dKey(D,y)===k); if(x&&nyOff(D,x)) f.push(['red',`📅 ${x.d}日は年末年始のお休み（12/29〜1/3）`]); else if(x&&x.n!=null&&CAP-x.n<=0) f.push(['red',`📅 ${x.d}日は満員。別の日を提案`]); }
+  f.push(...dateFlags(q));
   const st=wdStats(); for(const w of q.want.wd){ if(st[w]&&st[w].mn<=0) f.push(['amber',`📅 ${w}曜は満員です。日にちを確認`]); }
   if(q.what.includes('苦情・要望')) f.push(['red','🙇 苦情・要望：施設長に必ず報告'+(d.tone==='強いお怒り'?'（すぐに）':'')]);
   if(q.what.includes('利用をやめたい')) f.push(['amber','⏹ 利用終了：理由を丁寧に伺い、施設長とケアマネに連絡']);
@@ -734,7 +751,7 @@ function todosR(q){ const t=[]; const add=x=>{ if(!t.includes(x)) t.push(x); }; 
   return t; }
 function summaryRowsR(q){ const w=q.who; const d=q.d; const D=days();
   const who=w.type==='ケアマネ'?[w.office,w.cm&&w.cm+' 様'].filter(Boolean).join(' '):w.type==='ご家族'?'ご家族'+(w.rel?`（${w.rel}）`:''):['医療機関','職員'].includes(w.type)?[w.type,w.org].filter(Boolean).join('：'):w.type;
-  const dates=q.want.dates.map(k=>{const x=D.days.find(y=>dKey(D,y)===k); return x?`${D.m}/${x.d}(${x.w})`:'';}).filter(Boolean).join('・');
+  const dates=q.want.dates.map(kLbl).join('・');
   const u=uInfo(q.u);
   return [['利用者',q.u?q.u+' 様'+(u&&u.lv?`（${u.lv}）`:''):''],['相手',who],['相談内容',q.what.join('・')],
    ['利用の希望',has(q,R_USE)?[q.want.freq,q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.time,d.when,d.span,dates].filter(Boolean).join('　'):''],
@@ -777,6 +794,8 @@ function renderWiz(m){ if(!cur){ m.innerHTML=`<div class="empty"><div style="fon
   if($('#dropQ')) $('#dropQ').onclick=dropDraft;
   ['#toList','#toList2'].forEach(id=>{ if($(id)) $(id).onclick=()=>{ autosave(); backToList(); }; });
   m.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ const a=q.want.wd,i=a.indexOf(b.dataset.wd); i<0?a.push(b.dataset.wd):a.splice(i,1); autosave(); render(); });
+  m.querySelectorAll('[data-cym]').forEach(b=>b.onclick=()=>{ window._cm={id:q.id,ym:+b.dataset.cym}; render(); });
+  m.querySelectorAll('[data-kx]').forEach(b=>b.onclick=()=>{ const a=q.want.dates,i=a.indexOf(+b.dataset.kx); if(i>=0) a.splice(i,1); autosave(); render(); });
   m.querySelectorAll('.cd[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k,a=q.want.dates,i=a.indexOf(k); i<0?a.push(k):a.splice(i,1); a.sort(); autosave(); render(); });
   m.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{ const a=q.res.done,i=a.indexOf(b.dataset.td); i<0?a.push(b.dataset.td):a.splice(i,1); markDoneAt(q); if(isDone(q)) toast(doneDate(q)+' 対応済みになりました'); autosave(); render(); });
   m.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{ window._oc=b.dataset.oc; render(); });
