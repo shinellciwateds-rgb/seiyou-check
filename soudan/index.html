@@ -209,6 +209,24 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .cd.est{background:var(--bg);color:var(--ink);border:2px solid var(--line)} .cd.est .big b{font-size:22px} .cd.est .big b i{font-style:normal;font-size:13px} .cd.est .big small{color:var(--sub);display:block;margin-bottom:2px} .cd.est.on{border-color:var(--accent);background:var(--accent-bg);box-shadow:0 0 0 3px var(--accent) inset} .cd.est.on::after{color:var(--accent)}
 .calnav{min-height:44px;padding:8px 14px} .calnav:disabled{opacity:.35}
 .calsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;font-weight:700} .calsel button{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--accent);background:var(--accent-bg);color:var(--ink);font-weight:800;font-size:16px}
+/* 受付一覧（カード） */
+.lhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px} .lhead h2{margin:0 6px 0 0;font-size:24px} .lhead .sp{flex:1}
+.lk{border:0;border-radius:999px;min-height:46px;padding:8px 20px;font-size:17px;font-weight:800;background:var(--card);color:var(--ink)} .lk.on{background:var(--ink);color:var(--card)}
+.laf{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--sub)} .laf select{min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:800;padding:0 10px}
+.lboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start} .lboard.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lcol{background:var(--gray-bg);background:color-mix(in srgb,var(--sub) 14%,var(--bg));border-radius:16px;padding:10px;min-height:300px}
+.lcol h3{margin:0 0 10px;background:var(--c);color:#fff;border-radius:11px;padding:9px 13px;font-size:19px;font-weight:800;display:flex;align-items:center} .lcol h3 b{margin-left:auto}
+.lc{background:var(--card);border-radius:13px;border-top:6px solid var(--c);box-shadow:var(--shadow);margin-bottom:10px;padding:11px 12px 12px}
+.lmain{display:block;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;padding:0} .lmain>span{display:block;overflow-wrap:anywhere}
+.ld{font-size:15px;font-weight:700;color:var(--sub)} .ln{font-size:21px;font-weight:800;margin:3px 0} .lw{font-size:16px;font-weight:800} .lh{font-size:15px;font-weight:700;margin-top:2px} .ls{font-size:14px;font-weight:600;color:var(--sub);margin-top:2px} .lday{font-size:14px;font-weight:800;margin-top:3px}
+.lkd{display:inline-block;border:2px solid var(--line);border-radius:7px;font-size:13px;font-weight:800;color:var(--sub);padding:0 7px;margin-left:3px} .lkd.y{border-color:var(--ok);color:var(--ok)} .lkd.n{border-color:var(--red);color:var(--red)}
+.lx{background:var(--gray-bg);background:color-mix(in srgb,var(--c) 15%,var(--card));border-radius:10px;padding:7px 10px;margin-top:8px;font-size:15px;font-weight:800;line-height:1.35} .lx small{display:block;white-space:nowrap;font-size:12.5px;color:var(--sub)}
+.lact{display:flex;gap:8px;margin-top:10px} .lfin{flex:1;min-height:46px;border:0;border-radius:11px;background:#2f7d57;color:#fff;font-size:15px;font-weight:800;padding:4px} .lfin.on{background:var(--gray-bg);color:var(--ok)}
+.lmore{flex:0 0 48px;min-height:46px;border:0;border-radius:11px;background:var(--gray-bg);color:var(--ink);font-size:22px;font-weight:800}
+.lnone{text-align:center;color:var(--sub);font-weight:700;padding:26px 0} .lall{width:100%;min-height:48px;border:2px dashed var(--sub);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:800}
+.lmenu{display:grid;gap:10px} .lmenu button{min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:800} .lmenu .y.on{background:var(--ok);color:#fff} .lmenu .n.on{background:var(--red);color:#fff} .lmenu .h.on{background:var(--accent);color:#fff}
+@media (max-width:900px){.lboard{gap:8px}.lcol{padding:7px}.lc{padding:9px 9px 10px}.lcol h3{font-size:16px;padding:8px 10px}.ln{font-size:19px}}
+@media (max-width:700px){.lboard,.lboard.n3{grid-template-columns:1fr}.lcol{min-height:0}}
 .cdlegend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;color:var(--sub);margin:0 0 12px}
 .cdlegend span{display:inline-flex;align-items:center;gap:6px}
 .cdlegend i{width:14px;height:14px;border-radius:4px;display:inline-block}
@@ -867,42 +885,46 @@ function mdNow(){ const d=new Date(); return `${d.getMonth()+1}/${d.getDate()}`;
 function doneDate(q){ return (q.fin&&q.fin!=='1')?q.fin:(q.doneAt||''); }
 function doneLabel(q){ if(!isDone(q)) return ''; const d=doneDate(q); return d?d+' 対応済み':'対応済み'; }
 function markDoneAt(q){ if(isDone(q)){ if(!q.doneAt) q.doneAt=mdNow(); } else q.doneAt=''; }
-function renderList(m){ const lf=S._lf||'all'; const af=lf==='r'?'all':(S._af||'all'); const df=lf==='r'&&S._df==='hon'?'all':(S._df||'all'); const inD=(q,k)=>k==='all'||(k==='hon'?q.kind!=='r'&&!!q.hon:(k==='done')===isDone(q));
-  const okA=q=>af==='all'||(q.kind!=='r'&&(af==='mi'?!q.adopt:q.adopt===af));
-  const inK=q=>lf==='all'||(lf==='r')===(q.kind==='r'); const keep=window._keep||(window._keep=new Set()); const okD=q=>keep.has(q.id)||inD(q,df);
-  const qs=S.q.filter(q=>inK(q)&&okA(q)&&okD(q)).sort((a,b)=>b.at<a.at?-1:1);
-  const NQ=S.q.filter(q=>q.kind!=='r'&&okD(q)); const cnt=k=>k==='all'?NQ.length:NQ.filter(q=>k==='mi'?!q.adopt:q.adopt===k).length;
-  const dc=k=>S.q.filter(q=>inK(q)&&okA(q)&&inD(q,k)).length;
-  const dbar=`<div class="hint" style="font-weight:800;margin:-4px 0 4px">対応の状況</div><div class="ctabs atabs">${[['all','すべて'],['todo','🟠 未対応'],['done','✔ 対応済み'],...(lf==='r'?[]:[['hon','🏠 本利用']])].map(([k,l])=>`<button class="ctab ${df===k?'on':''}" data-df="${k}">${l}<small>${dc(k)}件</small></button>`).join('')}</div>`;
-  const abar=lf==='r'?'':`<div class="hint" style="font-weight:800;margin:-4px 0 4px">新規の問い合わせの採用・不採用</div><div class="ctabs atabs">${[['all','すべて'],['mi','⏳ 未決定'],['採用','✅ 採用'],['不採用','✖ 不採用']].map(([k,l])=>`<button class="ctab ${af===k?'on':''} a-${k}" data-af="${k}">${l}<small>${cnt(k)}件</small></button>`).join('')}</div>`;
-  const fbar=`<div class="bar"><h2>受付一覧</h2><span class="count">${qs.length}件</span><button class="btn ghost" id="mvBtn" style="min-height:40px;padding:6px 12px">📦 データの引っ越し</button><div class="sp"></div><div class="ctabs" style="position:static;margin:0;flex:0 1 420px">${[['all','すべて'],['n','🌱 新規'],['r','👵 利用者の相談']].map(([k,l])=>`<button class="ctab ${lf===k?'on':''}" data-lf="${k}" style="font-size:16px;min-height:44px">${l}</button>`).join('')}</div></div>`;
-  const bindF=()=>{ const mb=$('#mvBtn'); if(mb) mb.onclick=moveSheet; m.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ S._lf=b.dataset.lf; save(); render(); }); m.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{ S._af=b.dataset.af; save(); render(); }); m.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{ window._keep=new Set(); S._df=b.dataset.df; S._af='all'; save(); render(); }); };
-  if(!qs.length){ const nf=(lf!=='all')+(af!=='all')+(df!=='all');
-    m.innerHTML=fbar+dbar+abar+`<div class="empty">${S.q.length?`この条件の受付はありません。${nf>1?'<br><span class="hint">ほかのタブ（新規・利用者の相談、採用・不採用）でも絞り込んでいます。</span>':''}<div style="margin-top:12px"><button class="btn primary" id="clrF">絞り込みをやめて全部見る</button></div>`:'まだ受付はありません。'}</div>`; bindF();
-    const cf=$('#clrF'); if(cf) cf.onclick=()=>{ S._lf='all'; S._af='all'; S._df='all'; save(); render(); }; return; }
-  m.innerHTML=fbar+dbar+abar+`<div class="qlist">`+qs.map(q=>{ const left=todos(q).filter(x=>!q.res.done.includes(x));
-    const R=q.kind==='r'; const nm=R?(q.u?q.u+' 様':'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）'); const fr=(R?summaryRows(q)[1][1]:summaryRows(q)[0][1])||'相手未選択';
-    const sub=R?(uInfo(q.u)||{}).lv||'':[q.p.lv,q.p.area].filter(Boolean).join('・');
-    return `<div class="qrow"><button class="qcard ${R?'r':''}" data-id="${q.id}"><div><div class="t"><span class="ktag ${R?'r':''}">${R?'利用者の相談':'新規'}</span>${isDone(q)?`<span class="adb y">✔ ${doneDate(q)?esc(doneDate(q))+' ':''}対応済み</span>`:''}${!R&&q.hon?`<span class="adb h">🏠 ${esc(q.hon)} 本利用</span>`:''}${q.adopt?`<span class="adb ${q.adopt==='採用'?'y':'n'}">${q.adopt==='採用'?'✅ 採用':'✖ 不採用'}${q.adoptAt?' '+esc(q.adoptAt):''}</span>`:''} ${esc(nm)} <span style="font-size:14px;color:var(--sub);font-weight:600">${esc(sub)}</span></div>
-     <div class="s">${fmtD(q.at)}　${esc(fr)}　受付：${esc(q.by||'-')}</div>
-     <div class="chips">${q.what.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${q.fin?'':left.map(x=>`<span class="chip red">□ ${esc(x)}</span>`).join('')}</div></div>
-     <span class="stag ${q.res.st||'N'}">${(R?{A:'A 対応済み',B:'B 施設長確認',C:'C 返事待ち',D:'D お断り'}:{A:'A 決定',B:'B 施設長確認',C:'C 返事待ち',D:'D 他事業所'})[q.res.st]||'途中'}</span></button>${R?'':`<div class="adcol"><button class="adbtn y ${q.adopt==='採用'?'on':''}" data-ad="採用" data-aid="${q.id}">✅<small>採用</small></button><button class="adbtn n ${q.adopt==='不採用'?'on':''}" data-ad="不採用" data-aid="${q.id}">✖<small>不採用</small></button></div>`}<div class="adcol"><button class="adbtn y ${isDone(q)?'on':''}" data-fin="${q.id}" style="flex-direction:column;gap:2px;font-size:20px">✔<small>${isDone(q)?(doneDate(q)?esc(doneDate(q))+'<br>':'')+'対応済み':'対応済みに'}</small></button>${R?'':`<button class="adbtn h ${q.hon?'on':''}" data-hon="${q.id}">🏠<small>本利用</small></button>`}</div><button class="qdel" data-del="${q.id}" aria-label="削除">🗑<small>削除</small></button></div>`; }).join('')+'</div>';
-  m.querySelectorAll('.qcard').forEach(b=>b.onclick=()=>{ window._back={y:scrollY}; cur=S.q.find(x=>x.id===b.dataset.id); step=cur.res.st?(cur.kind==='r'?3:4):0; window._oc=null; tab='new'; render(); scrollTo(0,0); });
-  bindF();
-  m.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.aid); const v=b.dataset.ad;
-    if(q.adopt===v){ q.adopt=''; q.adoptAt=''; toast('未決定に戻しました'); } else { q.adopt=v; const d=new Date(); q.adoptAt=`${d.getMonth()+1}/${d.getDate()}`; toast(v==='採用'?'採用にしました':'不採用にしました'); }
-    save(); render(); });
-  m.querySelectorAll('[data-fin]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.fin); window._keep.add(q.id);
-    if(q.fin){ q.fin=''; markDoneAt(q); toast(isDone(q)?'やることが全部済んでいるので、対応済みのままです':'未対応に戻しました'); }
-    else if(isDone(q)) toast('やることが全部済んでいるので対応済みです');
-    else { q.fin=mdNow(); q.doneAt=q.fin; toast(q.fin+' に対応済みにしました'); }
-    save(); render(); });
-  m.querySelectorAll('[data-hon]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.hon); window._keep.add(q.id);
-    if(q.hon){ q.hon=''; toast('本利用を取り消しました'); } else { q.hon=mdNow(); toast(q.hon+' 本利用にしました'); }
-    save(); render(); });
-  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const q=S.q.find(x=>x.id===b.dataset.del); const nm=q.kind==='r'?(q.u||'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
+// 受付の状況（1件に1つ）：本利用 → 対応済み → 返事待ち → 未対応 の順に決める
+const LST={todo:['未対応','#c8641f'],wait:['返事待ち','#8a6d00'],hon:['本利用','#2b6ea6'],done:['対応済み','#2f7d57']};
+function lstOf(q){ return q.kind!=='r'&&q.hon?'hon':isDone(q)?'done':q.res.st==='C'?'wait':'todo'; }
+function finToggle(q){ if(q.fin){ q.fin=''; markDoneAt(q); toast(isDone(q)?'やることが全部済んでいるので、対応済みのままです':'未対応に戻しました'); }
+  else if(isDone(q)) toast('やることが全部済んでいるので対応済みです');
+  else { q.fin=mdNow(); q.doneAt=q.fin; toast(q.fin+' に対応済みにしました'); } }
+function renderList(m){ const lf=S._lf||'all', af=lf==='r'?'all':(S._af||'all'), more=window._lmore||(window._lmore={}), MAX=10;
+  const okA=q=>af==='all'||(q.kind!=='r'&&(af==='mi'?!q.adopt:q.adopt===af)), inK=q=>lf==='all'||(lf==='r')===(q.kind==='r');
+  const qs=S.q.filter(q=>inK(q)&&okA(q)).sort((a,b)=>b.at<a.at?-1:1);
+  const head=`<div class="lhead"><h2>受付一覧</h2>${[['all','すべて'],['n','新規'],['r','利用者の相談']].map(([k,l])=>`<button class="lk ${lf===k?'on':''}" data-lf="${k}">${l}</button>`).join('')}<div class="sp"></div>${lf==='r'?'':`<label class="laf">採用<select id="lAf">${[['all','すべて'],['mi','未決定'],['採用','採用'],['不採用','不採用']].map(([k,l])=>`<option value="${k}" ${af===k?'selected':''}>${l}</option>`).join('')}</select></label>`}</div>`;
+  const card=q=>{ const R=q.kind==='r', dn=isDone(q), left=q.fin?[]:todos(q).filter(x=>!q.res.done.includes(x)), rows=summaryRows(q);
+    const nm=R?(q.u?uBase(q.u)+' 様':'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）'), fr=R?rows[1][1]:rows[0][1];
+    const t=new Date(q.at), hope=[q.want.wd.length?q.want.wd.join('・')+'曜':'',q.want.dates.map(kLbl).join('・')].filter(Boolean).join('　');
+    const sub=R?[(uInfo(q.u)||{}).lv]:[q.p.lv,q.p.area], day=lstOf(q)==='hon'?q.hon+' 本利用':dn&&doneDate(q)?doneDate(q)+' 対応済み':'';
+    return `<div class="lc"><button class="lmain" data-id="${q.id}"><span class="ld">${t.getMonth()+1}/${t.getDate()}(${WDJ[t.getDay()]}) <span class="lkd">${R?'相談':'新規'}</span>${q.adopt?`<span class="lkd ${q.adopt==='採用'?'y':'n'}">${q.adopt}</span>`:''}</span>
+      <span class="ln">${esc(nm)}</span><span class="lw">${esc(q.what.join('・')||'用件はまだ')}</span>${hope?`<span class="lh">📅 ${esc(hope)}</span>`:''}<span class="ls">${esc([fr&&fr+'から',...sub].filter(Boolean).join('　'))}</span>${day?`<span class="lday">${esc(day)}</span>`:''}
+      ${left.length?`<span class="lx"><small>つぎにやること${left.length>1?`・ほか${left.length-1}件`:''}</small>${esc(left[0])}</span>`:''}</button>
+      <div class="lact"><button class="lfin ${dn?'on':''}" data-fin="${q.id}">${dn?'✔ 済み':'対応済みに'}</button><button class="lmore" data-more="${q.id}" aria-label="採用・本利用・削除">⋯</button></div></div>`; };
+  const col=k=>{ const [l,c]=LST[k], L=qs.filter(q=>lstOf(q)===k), all=more[k]||k==='todo'||k==='wait', V=all?L:L.slice(0,MAX);
+    return `<section class="lcol" style="--c:${c}"><h3>${l}<b>${L.length}件</b></h3>${V.map(card).join('')||'<div class="lnone">ありません</div>'}${L.length>V.length?`<button class="lall" data-lall="${k}">ほか ${L.length-V.length}件を見る</button>`:''}</section>`; };
+  const ks=Object.keys(LST).filter(k=>!(lf==='r'&&k==='hon'));
+  m.innerHTML=head+(S.q.length?`<div class="lboard n${ks.length}">${ks.map(col).join('')}</div>`:'<div class="empty">まだ受付はありません。</div>');
+  const A=(x,fn)=>m.querySelectorAll(x).forEach(fn), find=id=>S.q.find(x=>x.id===id);
+  if($('#lAf')) $('#lAf').onchange=e=>{ S._af=e.target.value; save(); render(); };
+  A('[data-lf]',b=>b.onclick=()=>{ S._lf=b.dataset.lf; save(); render(); });
+  A('[data-lall]',b=>b.onclick=()=>{ more[b.dataset.lall]=true; render(); });
+  A('.lmain',b=>b.onclick=()=>{ window._back={y:scrollY}; cur=find(b.dataset.id); step=cur.res.st?(cur.kind==='r'?3:4):0; window._oc=null; tab='new'; render(); scrollTo(0,0); });
+  A('[data-fin]',b=>b.onclick=()=>{ finToggle(find(b.dataset.fin)); save(); render(); });
+  A('[data-more]',b=>b.onclick=()=>listMore(find(b.dataset.more))); }
+// 「⋯」：採用・不採用・本利用・削除
+function listMore(q){ const R=q.kind==='r', nm=R?(q.u?uBase(q.u)+' 様':'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
+  sheet(`<h3>${esc(nm)}</h3><div class="hint" style="margin-bottom:12px">${fmtD(q.at)} 受付</div><div class="lmenu">${R?'':`<button data-m="採用" class="y ${q.adopt==='採用'?'on':''}">✅ 採用${q.adopt==='採用'?'（押すと取り消し）':''}</button><button data-m="不採用" class="n ${q.adopt==='不採用'?'on':''}">✖ 不採用${q.adopt==='不採用'?'（押すと取り消し）':''}</button><button data-m="hon" class="h ${q.hon?'on':''}">🏠 本利用${q.hon?'（押すと取り消し）':''}</button>`}<button data-m="del" class="n">🗑 この受付を削除</button></div><div class="acts"><button class="btn ghost" id="lmc">閉じる</button></div>`);
+  $('#lmc').onclick=closeSheet;
+  $('#sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ const v=b.dataset.m; if(v==='del'){ listDel(q); return; }
+    if(v==='hon'){ if(q.hon){ q.hon=''; toast('本利用を取り消しました'); } else { q.hon=mdNow(); toast(q.hon+' 本利用にしました'); } }
+    else if(q.adopt===v){ q.adopt=''; q.adoptAt=''; toast('未決定に戻しました'); } else { q.adopt=v; q.adoptAt=mdNow(); toast(v+'にしました'); }
+    save(); closeSheet(); render(); }); }
+function listDel(q){ const nm=q.kind==='r'?(q.u||'（利用者未選択）'):(q.p.name?q.p.name+' 様':'（お名前未確認）');
     sheet(`<h3>🗑 この受付を削除しますか？</h3><div class="panel" style="margin:12px 0;box-shadow:none;background:var(--gray-bg)"><b>${esc(nm)}</b><div class="hint">${fmtD(q.at)}　${esc(summaryRows(q)[0][1]||'相手未選択')}</div></div><div class="hint">削除すると元に戻せません。</div><div class="acts"><button class="btn ghost" id="dno">やめる</button><button class="btn danger" id="dyes" style="background:var(--red);color:#fff">削除する</button></div>`);
-    $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }); }
+    $('#dno').onclick=closeSheet; $('#dyes').onclick=()=>{ binPut(q); S.q=S.q.filter(x=>x.id!==q.id); if(cur&&cur.id===q.id) cur=null; save(); closeSheet(); toast('削除しました'); render(); }; }
 function renderAki(m){ const D=days(); const st=wdStats(); const tk=todayKey();
   const ST={ok:'空きあり',mid:'少し空き',low:'残りわずか',full:'満員'};
   const cards=['月','火','水','木','金','土'].map(w=>{ const s=st[w]; if(!s) return ''; const L=lvl(s.mn);
