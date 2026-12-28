@@ -224,6 +224,9 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .lact{display:flex;gap:8px;margin-top:10px} .lfin{flex:1;min-height:46px;border:0;border-radius:11px;background:#2f7d57;color:#fff;font-size:15px;font-weight:800;padding:4px} .lfin.on{background:var(--gray-bg);color:var(--ok)}
 .lmore{flex:0 0 48px;min-height:46px;border:0;border-radius:11px;background:var(--gray-bg);color:var(--ink);font-size:22px;font-weight:800}
 .lnone{text-align:center;color:var(--sub);font-weight:700;padding:26px 0} .lall{width:100%;min-height:48px;border:2px dashed var(--sub);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:800}
+#sheet:has(.kbg){max-width:1120px;width:96vw;align-self:flex-start;margin-top:8px;padding:12px 14px} .kbg{font-size:15px;line-height:1.5}
+.kbgr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:6px 0} .kbgr>div{display:grid;grid-template-columns:26px 1fr;align-items:center} .kbgr small{grid-column:2;font-size:12px;color:var(--sub);overflow-wrap:anywhere;min-height:17px}
+.kbgr .nm,.kbe{height:42px;line-height:38px!important;font-size:18px} .kbe{border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)} .kbf{display:flex;align-items:center;justify-content:space-between}
 .lmenu{display:grid;gap:10px} .lmenu button{min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:800} .lmenu .y.on{background:var(--ok);color:#fff} .lmenu .n.on{background:var(--red);color:#fff} .lmenu .h.on{background:var(--accent);color:#fff}
 @media (max-width:900px){.lboard{gap:8px}.lcol{padding:7px}.lc{padding:9px 9px 10px}.lcol h3{font-size:16px;padding:8px 10px}.ln{font-size:19px}}
 @media (max-width:700px){.lboard,.lboard.n3{grid-template-columns:1fr}.lcol{min-height:0}}
@@ -1042,15 +1045,16 @@ function settings(){ const names=S.staff||STAFF;
   $('#csv').onclick=()=>{ const head=['受付日時',...summaryRows(newQ()).map(r=>r[0]),'注意']; const rows=S.q.map(q=>[fmtD(q.at),...summaryRows(q).map(r=>r[1]),flags(q).map(f=>f[1]).join(' / ')]);
     const csv='﻿'+[head,...rows].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='問い合わせ受付.csv'; a.click(); }; }
-// 文字入力のテスト：変換できないときに、iPadで何が起きているかを画面に出す（どこにも送らない・残さない）
+// 文字入力のテスト：欄の作りを変えた6つを並べ、どれなら候補をスペースで選べるかを調べる（どこにも送らない・残さない）
 function kbTest(){ const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-  sheet(`<h3>⌨ 文字入力のテスト</h3><p style="margin:6px 0 10px;line-height:1.7">下の枠に <b>「きたかみ」</b> と入れて <b>「北上」</b> に変換してみてください。そのあと、この画面の写真（スクリーンショット）を送ってください。</p><input class="nm" id="kbI" placeholder="ここに入力"><textarea class="free" id="kbT" style="margin-top:8px" placeholder="こちらにも入力"></textarea><div id="kbL" style="margin-top:8px;padding:10px;border-radius:10px;background:var(--bg);font:12px/1.5 ui-monospace,Menlo,monospace;height:210px;overflow:auto;white-space:pre-wrap;word-break:break-all"></div><div class="acts"><button class="btn primary" id="kbC">閉じる</button></div>`);
-  const L=[], t0=Date.now(), info=(st?'ホーム画面のアイコン':'Safariなど')+' / 入力対策あり(12-28) / '+(navigator.userAgent.match(/Version\/[\d.]+|OS [\d_]+/g)||[]).join(' ')+' / '+innerWidth+'x'+innerHeight;
-  const ty=['compositionstart','compositionupdate','compositionend','input','keydown','focusin','focusout'], box=$('#kbL'); box.textContent=info;
-  const log=e=>{ if(!['kbI','kbT'].includes(e.target.id)) return; const n={compositionstart:'変換はじめ',compositionupdate:'変換中',compositionend:'変換おわり',input:'入力',keydown:'キー',focusin:'欄に入る',focusout:'欄を出る'}[e.type];
-    L.unshift(((Date.now()-t0)/1000).toFixed(1)+' '+n+' '+(e.type==='keydown'?e.key+'/'+e.keyCode:e.type==='input'?(e.inputType||'')+' ['+e.target.value+']':e.data||'')+(e.isComposing?' *':'')); L.length=Math.min(L.length,60); box.textContent=info+'\n'+L.join('\n'); };
-  ty.forEach(x=>document.addEventListener(x,log,true));
-  $('#kbC').onclick=()=>{ ty.forEach(x=>document.removeEventListener(x,log,true)); closeSheet(); }; }
+  const F=['<textarea rows="1" class="nm one" data-kb></textarea>','<textarea class="nm" rows="1" data-kb style="resize:none"></textarea>','<textarea class="nm" rows="1" data-kb style="resize:none" autocomplete="off" autocorrect="on" autocapitalize="none" spellcheck="true"></textarea>','<input class="nm" type="text" data-kb autocomplete="off" autocorrect="on" autocapitalize="none" spellcheck="true">','<input class="nm" type="search" data-kb enterkeyhint="search">','<div class="kbe" contenteditable="true" data-kb></div>'];
+  sheet(`<div class="kbg"><b>⌨ 文字入力のテスト</b>　①〜⑥に「きたかみ」と打ち、<b>スペースを2回</b>押してください（Enterは押さず次の枠へ）。<div class="kbgr">${F.map((h,i)=>`<div><span>${'①②③④⑤⑥'[i]}</span>${h}<small data-kr="${i}">まだ</small></div>`).join('')}</div><div class="kbf"><small>${esc((st?'アイコン':'Safari')+' '+(navigator.userAgent.match(/Version\/[\d.]+/)||[''])[0]+' '+innerWidth+'x'+innerHeight)}</small><button class="btn primary" id="kbC">閉じる</button></div></div>`);
+  $('#sheet').querySelectorAll('[data-kb]').forEach((el,i)=>{ const L=[], out=$('#sheet').querySelector(`[data-kr="${i}"]`), val=()=>el.value===undefined?el.textContent:el.value;
+    const add=x=>{ if(L[L.length-1]!==x||x==='␣') L.push(x); out.textContent=L.slice(-7).join(' → '); };
+    el.addEventListener('keydown',e=>{ if(e.key===' '||e.key==='\u3000'||e.code==='Space') add('␣'); });
+    el.addEventListener('compositionend',e=>add('確定:'+(e.data||'')));
+    el.addEventListener('input',()=>{ const v=val(); if(L.length&&!/[␣確]/.test(L[L.length-1][0])) L.pop(); add(v||'(空)'); }); });
+  $('#kbC').onclick=closeSheet; }
 function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>${q.kind==='r'?'利用者の相談 受付メモ':'新規問い合わせ 受付メモ'}</h1><div class="sub">${FACILITY}　受付 ${fmtD(q.at)}</div><table>${summaryRows(q).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)||'　'}</td></tr>`).join('')}</table>
   <div class="fl"><b>注意・やること</b>${[...flags(q).map(f=>f[1]),...todos(q).map(t=>(q.res.done.includes(t)?'☑ ':'☐ ')+t)].map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`;
   let framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
