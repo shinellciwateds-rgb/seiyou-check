@@ -321,7 +321,9 @@ h4.dsec{margin:18px 0 0;font-size:17px;padding:6px 12px;background:var(--gray-bg
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:#28323c;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
 textarea.free{width:100%;min-height:70px;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
-input.nm{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:18px}
+textarea.one{display:block;resize:none;overflow:hidden;white-space:nowrap}
+textarea.nm{line-height:48px!important}
+input.nm,textarea.nm{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:18px}
 
 /* print preview in sheet */
 .pgv h1{font-size:20px;margin:0 0 4px} .pgv .sub{color:var(--sub);font-size:13px;margin-bottom:10px}
@@ -593,9 +595,9 @@ function offList(){ const ol=[];let lg='';for(const o of OFFICES){ if(o.c.slice(
   const my=myOffs(); if(my.length){ ol.push({sep:'このiPadで入れた事業所'}); my.forEach(n=>ol.push({v:n,s:'自分で入力'})); } return ol; }
 function cmList(w){ const o=OFFICES.find(x=>x.name===w.office); const base=o?o.cms:[]; const my=((S.myCm||{})[w.office]||[]).filter(n=>!base.includes(n)); return [...base,...my]; }
 function cmField(w){ if(!w.office) return ''; const l=cmList(w); const known=!w.cm||l.includes(w.cm);
-  return `<div class="field" id="cmF"><label>担当ケアマネ（${esc(w.office)}）</label>${l.length?opts('who.cm',l,w.cm):''}<input class="nm" id="cmname" style="margin-top:8px" value="${esc(known?'':w.cm)}" placeholder="✏️ 一覧にないケアマネはここにお名前を入力"></div>`; }
+  return `<div class="field" id="cmF"><label>担当ケアマネ（${esc(w.office)}）</label>${l.length?opts('who.cm',l,w.cm):''}<textarea rows="1" class="nm one" id="cmname" style="margin-top:8px" placeholder="✏️ 一覧にないケアマネはここにお名前を入力">${esc(known?'':w.cm)}</textarea></div>`; }
 function offInput(w){ const known=!w.office||OFFICES.some(o=>o.name===w.office)||myOffs().includes(w.office);
-  return `<input class="nm" id="offname" style="margin-top:8px" value="${esc(known?'':w.office)}" placeholder="✏️ 一覧にない事業所はここに入力">`; }
+  return `<textarea rows="1" class="nm one" id="offname" style="margin-top:8px" placeholder="✏️ 一覧にない事業所はここに入力">${esc(known?'':w.office)}</textarea>`; }
 function stepWho(q){ const w=q.who; let h=`<div class="field"><label>どこから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ケアマネ',l:'📋 ケアマネ・包括'},{v:'ご家族',l:'👪 ご家族'},{v:'他機関',l:'🏥 他機関'},{v:'ご本人',l:'🙋 ご本人'}],w.type,false,'big')}</div>`;
   if(w.type==='ケアマネ'){ const sel=OFFICES.find(x=>x.name===w.office); if(!window._oc) window._oc=sel?sel.c.slice(0,2):'北上';
     const ol=offList(); h+=cmField(w);
@@ -609,7 +611,7 @@ function stepWhat(q){ return `<div class="field"><label>用件（いくつでも
 function stepPerson(q){ const p=q.p; const areaOpts=[]; let lastSec='';
   for(const g of AREAS){ const sec=g.city+'　'+g.sec; if(sec!==lastSec){ areaOpts.push({sep:sec}); lastSec=sec; } g.list.forEach(a=>areaOpts.push({v:a,st:g.st})); }
   return `<div class="warn"><b>⚠️ 聞き方に注意！</b> 個人情報のため、先に情報をくれない事業所もあります。下の項目は<b>こちらから一つずつ確認</b>しましょう。</div>
-  <div class="field"><label>お名前（分かれば・iPadのマイクで話して入力できます）</label><input class="nm" id="pname" value="${esc(p.name)}" placeholder="例：北上 花子（あとでもOK）"></div>
+  <div class="field"><label>お名前（分かれば・iPadのマイクで話して入力できます）</label><textarea rows="1" class="nm one" id="pname" placeholder="例：北上 花子（あとでもOK）">${esc(p.name)}</textarea></div>
   <div class="field"><label>性別・年代</label>${opts('p.sex',['男性','女性'],p.sex)}<div style="height:8px"></div>${opts('p.age',['60代','70代前半','70代後半','80代前半','80代後半','90代以上'],p.age)}</div>
   <div class="field"><label>住所（送迎できるかが自動で出ます）</label>${opts('p.area',areaOpts,p.area)}</div>
   <div class="field"><label>介護度</label>${opts('p.lv',['事業対象者','要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5','申請中','未申請'],p.lv)}</div>
@@ -713,7 +715,7 @@ function rosterBtn(lab){ return `<label class="btn ghost" style="display:inline-
 function rWho(q){ const us=S.users||[]; const w=q.who; let h='';
   if(us.length){ h+=`<div class="field"><label>利用者（あいうえお順）<span class="req">必須</span></label>${userPicker(q)}<div style="margin-top:8px">${S.rosAt?`<span class="hint">🔄 今の利用者 ${us.length}人（送迎管理から自動で最新・${fmtD(S.rosAt)} 確認）</span>`:rosterBtn('名簿を新しくする（予定表Excel）')}</div></div>`; }
   else h+=`<div class="note-banner">📋 <span>利用者の名簿がまだありません。ナーシングネットの<b>「利用月間予定表（合計）」のExcel</b>を読み込むと、利用者がボタンで並びます（このiPadの中だけに保存）。</span></div><div style="margin-bottom:10px">${rosterBtn('予定表Excelを読み込む')}</div>`;
-  h+=`<div class="field"><label>${us.length?'名簿にない方は':'利用者のお名前'}（iPadのマイクで話して入力できます）</label><input class="nm" id="uname" value="${esc(us.some(u=>u.n===q.u)?'':q.u)}" placeholder="例：北上 花子"></div>`;
+  h+=`<div class="field"><label>${us.length?'名簿にない方は':'利用者のお名前'}（iPadのマイクで話して入力できます）</label><textarea rows="1" class="nm one" id="uname" placeholder="例：北上 花子">${esc(us.some(u=>u.n===q.u)?'':q.u)}</textarea></div>`;
   h+=`<div class="field" id="rwhoType"><label>だれから？ <span class="req">必須</span></label>${opts('who.type',[{v:'ご本人',l:'🙋 ご本人'},{v:'ご家族',l:'👪 ご家族'},{v:'ケアマネ',l:'📋 ケアマネ'},{v:'医療機関',l:'🏥 病院・医療'},{v:'職員',l:'🧑‍🤝‍🧑 職員から'},{v:'その他',l:'その他'}],w.type,false,'big')}</div>`;
   if(w.type==='ご家族') h+=`<div class="field"><label>続柄</label>${opts('who.rel',['息子','娘','妻','夫','嫁','孫','兄弟姉妹','その他'],w.rel)}</div>`;
   if(w.type==='ケアマネ'){ const sel=OFFICES.find(x=>x.name===w.office); if(!window._oc) window._oc=sel?sel.c.slice(0,2):'北上';
@@ -818,6 +820,9 @@ let softWait=false;
 let composing=false;
 document.addEventListener('compositionstart',()=>{ composing=true; },true);
 document.addEventListener('compositionend',()=>{ composing=false; },true);
+// 1行の欄（textarea.one）：iPadOS 27 で <input> だと外付けキーボードの漢字変換ができないことがあるため textarea を使う。Enterで入力おわり、改行は入れない
+document.addEventListener('keydown',e=>{ const t=e.target; if(e.key!=='Enter'||!t.classList||!t.classList.contains('one')||e.isComposing||composing||e.keyCode===229) return; e.preventDefault(); t.blur(); });
+document.addEventListener('change',e=>{ const t=e.target; if(t.classList&&t.classList.contains('one')&&/\n/.test(t.value)) t.value=t.value.replace(/\s*\n\s*/g,' ').trim(); },true);
 function typing(){ const a=document.activeElement; return composing||!!a&&$('#main').contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'); }
 function softRender(){ if(typing()){ softWait=true; return; } softWait=false; render(); }
 document.addEventListener('focusout',()=>{ if(softWait) setTimeout(()=>{ if(softWait) softRender(); },500); });
@@ -1263,7 +1268,7 @@ function renderPlan(m){
   <div class="kd-sum">${box('red','期限切れあり',cnt.red,'r')}${box('amber','30日以内に期限',cnt.amber,'a')}${box('nocp','ケアプランなし',cnt.nocp,'')}${box('nodp','通所介護計画書なし',cnt.nodp,'')}</div>`;
   const stc=KD_STS.map(x=>[x,P.filter(p=>{ const y=kdStOf(p.n); return y&&y[0]===x[0]; }).length]);
   h+=`<div class="kd-stbar"><span class="kd-hint" style="margin:0">いまの状況：</span>${stc.map(([x,n])=>`<button class="kd-stc ${kdF==='st:'+x[0]?'on':''}" style="${kdF==='st:'+x[0]?'background:'+x[2]:'color:'+x[2]+';border-color:'+x[2]}${n?'':';opacity:.45'}" data-kf="st:${x[0]}">${x[1]} <b>${n}</b>人</button>`).join('')}</div>`;
-  h+=`<div class="kd-tools"><input class="kd-search" id="kdQ" placeholder="🔍 名前でさがす" value="${esc(kdQ)}">${kdF!=='all'?`<button class="kd-chip" data-kf="all">✕ 絞り込みをやめる</button>`:'<span class="kd-hint" style="margin:0">あいうえお順。上の数字を押すと絞り込めます。</span>'}</div><div class="kd-dl">`;
+  h+=`<div class="kd-tools"><textarea rows="1" class="kd-search one" id="kdQ" placeholder="🔍 名前でさがす">${esc(kdQ)}</textarea>${kdF!=='all'?`<button class="kd-chip" data-kf="all">✕ 絞り込みをやめる</button>`:'<span class="kd-hint" style="margin:0">あいうえお順。上の数字を押すと絞り込めます。</span>'}</div><div class="kd-dl">`;
   h+=L.map(p=>{
     const c=p.cp, ce=kdCpEnd(p); let ex=''; if(c){ if(c.note) ex=esc(c.note); else if(c.cert&&c.cert<c.end) ex='認定期間の終わり'; }
     const kp=p.kp?`<div class="kd-pl ${kdSt(kdKpEnd(p))}"><div class="k">個別機能訓練計画書（3か月ごと）${kdq('kp')}</div><div class="v">${kdWa(kdKpEnd(p))}まで</div><div>${kdLeft(kdKpEnd(p))}　作成 ${kdWa(p.kp.made)}</div></div>`:'';
