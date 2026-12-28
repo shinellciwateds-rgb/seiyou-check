@@ -1025,17 +1025,27 @@ function binSheet(){ const b=S._bin||[];
 function settings(){ const names=S.staff||STAFF;
   sheet(`<h3>⚙︎ 設定</h3>
   <div class="field"><label>受付する人の名前（1行に1人）</label><textarea class="free" id="stf">${esc(names.join('\n'))}</textarea></div>
-  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="mv">📦 データの引っ越し</button><button class="btn ghost" id="csv">⬇ CSVで保存</button>${(S._bin||[]).length?`<button class="btn ghost" id="binr">🗂 消した受付を戻す（${S._bin.length}件）</button>`:''}${SYNC?'':'<button class="btn danger" id="clr">🗑 受付をすべて消す</button>'}<button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
+  <div class="field"><label>データ</label><div class="opts"><button class="btn ghost" id="kbt">⌨ 文字入力のテスト</button><button class="btn ghost" id="mv">📦 データの引っ越し</button><button class="btn ghost" id="csv">⬇ CSVで保存</button>${(S._bin||[]).length?`<button class="btn ghost" id="binr">🗂 消した受付を戻す（${S._bin.length}件）</button>`:''}${SYNC?'':'<button class="btn danger" id="clr">🗑 受付をすべて消す</button>'}<button class="btn ghost" id="rst">予定表を最初の状態に戻す</button></div>
   <div class="hint" style="margin-top:6px">${SYNC?'受付は全員で共有し、スプレッドシートにも保存しています。':'受付はこのiPad（この開き方）の中だけに保存されます。別の場所へ移すときは「データの引っ越し」を使います。'}</div></div>
   <div class="acts"><button class="btn ghost" onclick="closeSheet()">閉じる</button><button class="btn primary" id="sv">保存</button></div>`);
   $('#sv').onclick=()=>{ S.staff=$('#stf').value.split('\n').map(s=>s.trim()).filter(Boolean); save(); closeSheet(); toast('保存しました'); };
   const br=$('#binr'); if(br) br.onclick=binSheet;
   const cb=$('#clr'); if(cb) cb.onclick=()=>{ if(confirm('受付をすべて消します。よろしいですか？')){ S.q.forEach(binPut); S.q=[]; cur=null; save(); closeSheet(); render(); } };
   $('#mv').onclick=moveSheet;
+  $('#kbt').onclick=kbTest;
   $('#rst').onclick=()=>{ S.days=null; save(); closeSheet(); render(); toast('元の予定表に戻しました'); };
   $('#csv').onclick=()=>{ const head=['受付日時',...summaryRows(newQ()).map(r=>r[0]),'注意']; const rows=S.q.map(q=>[fmtD(q.at),...summaryRows(q).map(r=>r[1]),flags(q).map(f=>f[1]).join(' / ')]);
     const csv='﻿'+[head,...rows].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='問い合わせ受付.csv'; a.click(); }; }
+// 文字入力のテスト：変換できないときに、iPadで何が起きているかを画面に出す（どこにも送らない・残さない）
+function kbTest(){ const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  sheet(`<h3>⌨ 文字入力のテスト</h3><p style="margin:6px 0 10px;line-height:1.7">下の枠に <b>「きたかみ」</b> と入れて <b>「北上」</b> に変換してみてください。そのあと、この画面の写真（スクリーンショット）を送ってください。</p><input class="nm" id="kbI" placeholder="ここに入力"><textarea class="free" id="kbT" style="margin-top:8px" placeholder="こちらにも入力"></textarea><div id="kbL" style="margin-top:8px;padding:10px;border-radius:10px;background:var(--bg);font:12px/1.5 ui-monospace,Menlo,monospace;height:210px;overflow:auto;white-space:pre-wrap;word-break:break-all"></div><div class="acts"><button class="btn primary" id="kbC">閉じる</button></div>`);
+  const L=[], t0=Date.now(), info=(st?'ホーム画面のアイコン':'Safariなど')+' / 入力対策あり(12-28) / '+(navigator.userAgent.match(/Version\/[\d.]+|OS [\d_]+/g)||[]).join(' ')+' / '+innerWidth+'x'+innerHeight;
+  const ty=['compositionstart','compositionupdate','compositionend','input','keydown','focusin','focusout'], box=$('#kbL'); box.textContent=info;
+  const log=e=>{ if(!['kbI','kbT'].includes(e.target.id)) return; const n={compositionstart:'変換はじめ',compositionupdate:'変換中',compositionend:'変換おわり',input:'入力',keydown:'キー',focusin:'欄に入る',focusout:'欄を出る'}[e.type];
+    L.unshift(((Date.now()-t0)/1000).toFixed(1)+' '+n+' '+(e.type==='keydown'?e.key+'/'+e.keyCode:e.type==='input'?(e.inputType||'')+' ['+e.target.value+']':e.data||'')+(e.isComposing?' *':'')); L.length=Math.min(L.length,60); box.textContent=info+'\n'+L.join('\n'); };
+  ty.forEach(x=>document.addEventListener(x,log,true));
+  $('#kbC').onclick=()=>{ ty.forEach(x=>document.removeEventListener(x,log,true)); closeSheet(); }; }
 function printQ(q){ $('#print').innerHTML=`<div class="pg"><h1>${q.kind==='r'?'利用者の相談 受付メモ':'新規問い合わせ 受付メモ'}</h1><div class="sub">${FACILITY}　受付 ${fmtD(q.at)}</div><table>${summaryRows(q).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)||'　'}</td></tr>`).join('')}</table>
   <div class="fl"><b>注意・やること</b>${[...flags(q).map(f=>f[1]),...todos(q).map(t=>(q.res.done.includes(t)?'☑ ':'☐ ')+t)].map(x=>`<div>${esc(x)}</div>`).join('')}</div></div>`;
   let framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
