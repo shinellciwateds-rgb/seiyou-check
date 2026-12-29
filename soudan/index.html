@@ -672,7 +672,7 @@ function rosFrom(users){ if(!Array.isArray(users)) return null; const a=users.fi
 function rosPut(L,p){ const y=rosYomi(p.n); let i=-1; if(y){ i=L.findIndex(x=>{ const z=rosYomi(x.n); return z&&z>y; }); } if(i<0) L.push(p); else L.splice(i,0,p); }
 // 計画書のデータ（base）を今の利用者に合わせる：終了した人を外し、新しい人を足し、介護度を新しくする
 function rosMerge(base,ros){ if(!ros) return base; const m=new Map(ros.map(u=>[rosK(u.n),u])), have=new Set(base.map(p=>rosK(p.n)));
-  const L=base.filter(p=>m.has(rosK(p.n))).map(p=>{ const u=m.get(rosK(p.n)); return p.cat!=='shou'&&u.lv?Object.assign({},p,{lv:rosLv(u.lv)}):p; });
+  const L=base.filter(p=>m.has(rosK(p.n))).map(p=>{ const u=m.get(rosK(p.n)); if(/申請/.test(u.lv||'')&&/^要/.test(p.lv||'')&&p.ins&&p.ins>=kdToday()) return p; return p.cat!=='shou'&&u.lv?Object.assign({},p,{lv:rosLv(u.lv)}):p; });   // 名簿が「申請中」のままでも、有効な保険証があればその要介護度を使う
   ros.forEach(u=>{ if(have.has(rosK(u.n))) return; const sh=/^（障）/.test(u.n), o={n:u.n.replace(/^（[^）]*）/,'').trim(),g:u.g||'',cat:sh?'shou':'kaigo'}; if(!sh) o.lv=rosLv(u.lv); if(/^（体験）/.test(u.n)) o.trial=true; rosPut(L,o); });
   return L; }
 // 利用者の相談の名簿（S.users）を作り直す。曜日はドライブの最新の月間予定表から（介護記録アプリと同じもの）
